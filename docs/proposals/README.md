@@ -26,3 +26,5 @@ and its doc is deleted. This folder only holds open proposals.
 | [Public order, reworked](public-order.md) | Proposed | One order percentage worked out each turn, two lines, and riots that warn before a revolt |
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
 | [Skirmishers](skirmishers.md) | Proposed | A javelin line with shields and real melee: hunts archers and militia, loses to spearmen, swordsmen and cavalry |
+| [Generals hire mercenaries](generals-hire-mercenaries.md) | Proposed | Only an army with a general hires or tops up mercenaries, and only outside a city |
+| [Generals build watchtowers](generals-build-watchtowers.md) | Proposed | A watchtower is built only where an army with a general stands |
