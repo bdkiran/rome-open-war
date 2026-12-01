@@ -81,7 +81,6 @@ const canvas = byId<HTMLCanvasElement>("map");
 const dockMain = byId<HTMLElement>("dock-main");
 const dockPopup = byId<HTMLElement>("dock-popup");
 const cityScreen = byId<HTMLElement>("city-screen");
-const turnPanel = byId<HTMLElement>("turn-panel");
 const reportElements = {
   root: byId<HTMLElement>("reports"),
   count: byId<HTMLElement>("reports-count"),
@@ -344,7 +343,6 @@ const input = attachInput(canvas, camera, (p) => mapView.pick(p), {
 
 window.addEventListener("resize", () => {
   mapView.resize();
-  placeReports();
   requestRedraw();
 });
 
@@ -962,20 +960,12 @@ function renderInfo(state: GameState): void {
   cityScreen.hidden = !cityScreenOpen;
 }
 
-/** The reports tray sits just under the turn panel, whose height changes with the faction list. */
-function placeReports(): void {
-  const top = turnPanel.offsetTop + turnPanel.offsetHeight + 12;
-  reportElements.root.style.top = `${top}px`;
-  reportElements.root.style.maxHeight = `calc(100vh - ${top}px - var(--bar-space))`;
-}
-
 function refreshAll(state: GameState): void {
   refreshVision(state);
   syncRetrainQueue(state);
   syncChosen(state);
   refreshHighlights(state);
   updateTurnPanel(turnElements, ctx, state, humanId);
-  placeReports();
   collectReports(state);
   drawReports();
   renderInfo(state);

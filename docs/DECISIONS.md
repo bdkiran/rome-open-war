@@ -1064,7 +1064,8 @@ in detail, and `npm run levers` covers the economy.
   right; ◀ Cities ▶ and End turn in the corner. Orders that don't apply are disabled with
   the reason, not hidden, so the buttons don't move about. Building, recruiting and
   retraining stay in the city screen, which the bar's Build / Recruit / Retrain open;
-  the city screen keeps the full figures, the income lines and the tax rate. Watchtowers
+  the city screen keeps the full figures, the income lines and the tax rate. Reports sit at the top left, where the side panel was, so
+  the faction list keeps its full height. Watchtowers
   aren't selectable: a tower has no orders, so its tile is selected instead. The game
   needs a window of at least 1280 × 720, so the layout has one size range to fit.
 

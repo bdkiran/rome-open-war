@@ -119,7 +119,7 @@ to look at the map, but no more orders go through, or play again.
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
   army's upkeep)
-- **Reports** (right, under the faction list, which scrolls when it's long): at the start of each turn, what happened since
+- **Reports** (top left, under the title): at the start of each turn, what happened since
   your last one arrives as notifications: battles, sieges and cities involving
   you, your finished buildings and recruits, and world news (cities changing
   hands, factions falling). Click one to read it, × to dismiss it. They

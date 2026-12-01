@@ -168,12 +168,12 @@ button.secondary:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 }
 
 /* Reports: notifications at the start of each turn */
-/* Under the turn panel: main.ts sets its top and max-height from the turn panel's height. */
+/* Top left, under the title, kept clear of the bottom bar; the list scrolls when it's long. */
 #reports {
-  right: 20px;
-  top: 420px;
+  left: 20px;
+  top: 76px;
   width: 380px;
-  max-height: calc(100vh - 420px - var(--bar-space));
+  max-height: calc(100vh - 76px - var(--bar-space));
   display: flex;
   flex-direction: column;
   padding: 10px 12px;
@@ -243,14 +243,14 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
   color: var(--bone-dim);
 }
 
-/* Kept clear of the bottom bar, with room left under it for the reports: the faction list scrolls. */
+/* Kept clear of the bottom bar: the faction list scrolls if the window is too short for it. */
 #turn-panel {
   top: 16px;
   right: 20px;
   width: 380px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 16px - var(--bar-space) - 132px);
+  max-height: calc(100vh - 16px - var(--bar-space));
 }
 #turn-panel .faction-list { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
 .turn-header {
