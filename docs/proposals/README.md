@@ -24,3 +24,4 @@ and its doc is deleted. This folder only holds open proposals.
 | [Events](events.md) | Proposed | Seeded events: good and poor harvests that move order, and rebel armies that rise and attack |
 | [Public order, reworked](public-order.md) | Proposed | One order percentage worked out each turn, two lines, and riots that warn before a revolt |
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
+| [Skirmishers](skirmishers.md) | Proposed | A javelin line with shields and real melee: hunts archers and militia, loses to spearmen, swordsmen and cavalry |
