@@ -583,7 +583,7 @@ function savingForBuilding(ctx: GameContext, state: GameState, factionId: Factio
 
 /**
  * The order the AI builds in a city: government, farms, the unit buildings
- * (spear yard, archery range, stables), a mine (only with enough hills or
+ * (spear yard, barracks, archery range, stables), a mine (only with enough hills or
  * mountains to dig), a port (only with sea), walls, then roads. With enemies
  * near, walls come first. Farms come before the military buildings so the
  * economy isn't starved early. Roads move up beside the port when the city
@@ -598,7 +598,7 @@ export function aiBuildOrder(state: GameState, cityId: CityId, threatened: boole
   const port: BuildingType[] = city.coast > 0 ? ["port"] : [];
   const trade: BuildingType[] = trades ? [...port, "roads"] : port;
   const late: BuildingType[] = trades ? [] : ["roads"];
-  const military: BuildingType[] = ["spearYard", "archeryRange", "stables"];
+  const military: BuildingType[] = ["spearYard", "barracks", "archeryRange", "stables"];
   const market: BuildingType[] = tradeRoutes(state, city).length > 0 ? ["market"] : [];
   return threatened
     ? ["walls", "government", "farms", ...military, ...mine, ...trade, ...market, ...late]

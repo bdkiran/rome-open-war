@@ -257,12 +257,13 @@ but needs enough people first.
 | Senate       | 3          | 15,000 people  | all its land holds | 1,200 gold | 6     |
 
 Capitals start at level 2 with their Forum; other cities start at level 1.
-No city starts with a Spear yard, Archery range or Stables: every city trains
+No city starts with a Spear yard, Barracks, Archery range or Stables: every city trains
 militia until it builds one.
 
 | Building | Effect per level (1 / 2 / 3)                               | Cost (1 / 2 / 3)     | Turns     |
 |----------|------------------------------------------------------------|----------------------|-----------|
 | Spear yard    | Trains basic / advanced / elite spearmen | 135 / 300 / 500 gold | 2 / 3 / 4 |
+| Barracks      | Trains basic / advanced / elite swordsmen | 180 / 350 / 550 gold | 2 / 3 / 4 |
 | Archery range | Trains basic / advanced / elite archers  | 180 / 350 / 550 gold | 2 / 3 / 4 |
 | Stables       | Trains basic / advanced / elite cavalry  | 225 / 400 / 650 gold | 2 / 3 / 4 |
 | Walls    | +15% / +30% / +50% defense, on top of the city's 10%       | 180 / 400 / 700 gold | 2 / 3 / 4 |
@@ -396,17 +397,19 @@ remaining city becomes its capital.
 ## Armies
 
 Every unit is a set of battle stats (see **Battles** for how they're used).
-They make spearmen beat cavalry, archers beat spearmen and cavalry beat
-archers. Militia are big, cheap regiments of poor fighters.
+They make swordsmen beat spearmen, spearmen beat cavalry, and cavalry beat
+swordsmen and archers; archers beat spearmen and militia. Militia are big,
+cheap regiments of poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
 | Militia  | 12       | 20     | 20    | none                     | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
 | Spearmen | 12       | 30     | 30    | Anti-cavalry +60         | 180 soldiers | 162 gold                  | about 3 gold a turn         | a Spear yard     |
+| Swordsmen | 12      | 35     | 30    | +30 against spearmen; shields halve arrows | 140 soldiers | 189 gold | about 3 gold a turn | a Barracks |
 | Archers  | 12       | 10     | 10    | Ranged 60                | 160 soldiers | 216 gold                  | about 3 gold a turn         | an Archery range |
-| Cavalry  | 16       | 60     | 20    | Charge +20, mounted      | 120 soldiers | 216 gold                  | about 3 gold a turn         | Stables          |
+| Cavalry  | 16       | 60     | 20    | Charge +20, +30 against swordsmen, mounted | 120 soldiers | 216 gold                  | about 3 gold a turn         | Stables          |
 
-Any city can train militia. Spearmen, archers and cavalry each need their own
+Any city can train militia. Spearmen, swordsmen, archers and cavalry each need their own
 building, which even a level-1 city can build. Each level of that building
 unlocks a better **tier** of its unit:
 
@@ -463,6 +466,7 @@ marked with a gold dot:
 |-------------|----------|--------------------|
 | Militia     | 198 gold | about 4 gold a turn |
 | Spearmen    | 324 gold | about 6 gold a turn |
+| Swordsmen   | 378 gold | about 6 gold a turn |
 | Archers     | 432 gold | about 6 gold a turn |
 | Cavalry     | 432 gold | about 7 gold a turn |
 
@@ -591,10 +595,12 @@ A battle is fought in **rounds**:
 
 1. **Volleys.** For two rounds only archers fight. Arrows ignore armor, which
    is why archers beat well-armored spearmen. Horsemen close fast: only the
-   first volley reaches them, at half effect.
+   first volley reaches them, at half effect. Swordsmen's shields halve
+   arrows.
 2. **Melee.** Then every regiment fights each round, killing soldiers by its
    attack over the target's armor. Spearmen add their anti-cavalry against
-   horsemen. Attacking cavalry add their charge in the first melee round, on
+   horsemen, swordsmen their bonus against spearmen, and cavalry theirs
+   against swordsmen. Attacking cavalry add their charge in the first melee round, on
    open ground (plains or desert) and never against a city.
 3. Each regiment's blows are spread over the enemy's regiments by size, and
    each round has a large element of luck.
@@ -739,8 +745,8 @@ to expect from them:
   trains only when it's empty or threatened, and an empty or threatened city
   that can't train hires mercenaries, and a damaged mercenary regiment is
   topped up where it stands), build walls near their
-  borders, advance their cities, build farms, then a spear yard, archery
-  range and stables, then mines and ports, then a market once a city has a
+  borders, advance their cities, build farms, then a spear yard, barracks,
+  archery range and stables, then mines and ports, then a market once a city has a
   trade route, then walls and roads (roads come with the port where a city
   borders one of their own, since they carry trade there). They train
   the best tier of a unit they can afford to keep, and militia only where

@@ -5,6 +5,7 @@
 export type BuildingType =
   | "government"
   | "spearYard"
+  | "barracks"
   | "archeryRange"
   | "stables"
   | "walls"
@@ -54,6 +55,15 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
       { name: "Spear yard", cost: 135, turns: 2 },
       { name: "Phalanx school", cost: 300, turns: 3 },
       { name: "Veterans' hall", cost: 500, turns: 4 },
+    ],
+  },
+  barracks: {
+    name: "Barracks",
+    purpose: "Trains swordsmen: basic, then advanced, then elite.",
+    levels: [
+      { name: "Barracks", cost: 180, turns: 2 },
+      { name: "Drill ground", cost: 350, turns: 3 },
+      { name: "Legion camp", cost: 550, turns: 4 },
     ],
   },
   archeryRange: {
@@ -134,6 +144,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILDING_ORDER: readonly BuildingType[] = [
   "government",
   "spearYard",
+  "barracks",
   "archeryRange",
   "stables",
   "walls",

@@ -54,6 +54,7 @@ export function createCity(
     buildings: {
       government: isCapital ? 2 : 1,
       spearYard: 0,
+      barracks: 0,
       archeryRange: 0,
       stables: 0,
       walls: 0,

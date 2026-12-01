@@ -87,7 +87,7 @@ function body(p: Painter, color: string, tier: Tier): void {
   p.circle(32, 16.5, 6.6, SKIN, INK, 1.4);
 }
 
-function drawFootSoldier(p: Painter, unit: "militia" | "spearmen" | "archers", color: string, tier: Tier): void {
+function drawFootSoldier(p: Painter, unit: "militia" | "spearmen" | "swordsmen" | "archers", color: string, tier: Tier): void {
   if (unit === "spearmen") {
     // The spear stands behind him; the shield hangs on his near arm.
     p.line(47, 4, 47, 60, WOOD, 2.4);
@@ -123,6 +123,25 @@ function drawFootSoldier(p: Painter, unit: "militia" | "spearmen" | "archers", c
     p.circle(23, 35, 11.5, null, BRONZE, 2.2);
     p.circle(23, 35, 11.5, null, INK, 0.9);
     p.circle(23, 35, 2.8, BRONZE, INK, 0.9);
+    return;
+  }
+
+  if (unit === "swordsmen") {
+    // An iron helmet with a neck guard and a crest in his colours
+    p.path("M25 17.5 Q25 8.6 32 8.4 Q39.2 8.6 39.2 17 L37.5 17 L37 13.5 L27.5 13.5 L27.5 20 L25 21.5 Z", IRON, INK, 1.2);
+    p.path("M24.5 17.5 L22 20.5 L25.5 21 Z", IRON, INK, 1);
+    if (tier === 3) p.path("M26 9.5 Q32 -1 39.5 6.5 Q36 6 32 8.3 Q28.5 8.2 26 9.5 Z", color, INK, 1.1);
+    else p.path("M29.5 8.6 L32 3.5 L34.5 8.6 Z", color, INK, 1);
+    // A short sword held forward
+    p.line(39.5, 30, 45, 34, SKIN, 3.6);
+    p.path("M45 33 L57 24.5 L58.5 26 L46.5 35 Z", IRON, INK, 1);
+    p.line(44, 31.5, 47.5, 36.5, BRONZE, 2.2);
+    // A tall curved shield covering him from shoulder to knee, with a boss
+    p.path("M14.5 26 Q22 23.5 29.5 26 L29.5 52 Q22 54.5 14.5 52 Z", color, INK, 1.6);
+    p.path("M22 24.6 Q26 24.8 29.5 26 L29.5 52 Q26 53.4 22 53.6 Z", shade(color, -0.22), null);
+    p.path("M14.5 26 Q22 23.5 29.5 26 L29.5 52 Q22 54.5 14.5 52 Z", null, INK, 1.6);
+    p.line(22, 27, 22, 51.5, BRONZE, 1.4);
+    p.circle(22, 39, 3, BRONZE, INK, 0.9);
     return;
   }
 
