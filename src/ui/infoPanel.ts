@@ -328,14 +328,15 @@ function cityDetails(input: InfoPanelInput, city: City): string {
         <dt>Defense</dt><dd>+${Math.round(cityDefense(city) * 100)}%</dd>
         <dt>Walls</dt><dd>${city.buildings.walls ? escapeHtml(BUILDINGS.walls.levels[city.buildings.walls - 1].name) : "None"}</dd>
       </dl>
+      ${mine ? unrestWarning(input, city) : ""}
       ${mine ? incomeTable(stats, besieged) : ""}
       ${!mine && input.visible && !input.visible.has(city.tile) ? `<p class="hint">Garrison out of sight.</p>` : ""}
       ${siegeStatus(state, city)}`;
 }
 
 /**
- * The city's public order and its band, with any riot or revolt coming, and
- * what makes it up in the tooltip. Only the owner sees it.
+ * The city's public order and its band, with what makes it up in the
+ * tooltip. Only the owner sees it.
  */
 function orderFact(input: InfoPanelInput, city: City): string {
   const t = cityOrder(input.ctx, input.state, city);
@@ -353,11 +354,18 @@ function orderFact(input: InfoPanelInput, city: City): string {
   part("Siege", t.siege);
   part(`${t.tilesFromCapital} tiles from the capital`, t.distance);
   if (t.soldiers > 0) part(`${formatNumber(t.soldiers)} soldiers, ${(t.soldierShare * 100).toFixed(1)}% of the people:`, t.garrison);
-  const threat = unrestThreat(input.ctx, input.state, city);
-  const coming = threat === "revolt" ? " · Rioting · revolt next turn" : threat === "riot" ? " · Riot next turn" : "";
-  const title = `${parts.join(", ")}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: ×${ORDER.unrest.gold} gold, no growth, no training; it riots, then revolts, if it stays.` : ""}`;
+  const sum = t.base + t.taxes + t.capital + t.conquered + t.cowed + t.siege + t.distance + t.garrison;
+  const capped = sum > 100 ? ", capped at 100" : sum < 0 ? ", but never below 0" : "";
+  const title = `${parts.join(", ")}${capped}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: ×${ORDER.unrest.gold} gold, no growth, no training; it riots, then revolts, if it stays.` : ""}`;
   const warn = band === "unrest" ? " &#9888;" : "";
-  return `<dt>Order</dt><dd class="order-${band}" title="${escapeHtml(title)}">${t.total}% · ${ORDER_BAND_NAMES[band]}${coming}${warn}</dd>`;
+  return `<dt>Order</dt><dd class="order-${band}" title="${escapeHtml(title)}">${t.total}% · ${ORDER_BAND_NAMES[band]}${warn}</dd>`;
+}
+
+/** "Riot next turn." or "Rioting: revolt next turn.", under the facts, while one is coming. */
+function unrestWarning(input: InfoPanelInput, city: City): string {
+  const threat = unrestThreat(input.ctx, input.state, city);
+  if (!threat) return "";
+  return `<p class="hint order-warning">${threat === "revolt" ? "Rioting: revolt next turn." : "Riot next turn."}</p>`;
 }
 
 /**

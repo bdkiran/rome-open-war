@@ -389,8 +389,8 @@ malus**. Rebels aren't a faction in the race: they never win, they're left off
 the scoreboard, and a key city they hold counts for no one.
 
 Only the owner sees a city's order. The city panel shows it ("Order 52% ·
-Uneasy", with "Riot next turn" or "Rioting · revolt next turn" when one is
-coming), and its tooltip lists each cause with its points, the garrison as
+Uneasy", with "Riot next turn." or "Rioting: revolt next turn." under it when
+one is coming), and its tooltip lists each cause with its points, the garrison as
 "580 soldiers, 5.8% of the people: +23". The tax arrows' tooltips show the
 order each rate would give. The money breakdown shows Unrest's effect on gold,
 and a raised fist on the name plate marks a city that's Uneasy (yellow) or in

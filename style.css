@@ -88,6 +88,7 @@ html, body {
 .city-plate .work .order { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
 .settlement-details .order-uneasy { color: #f0c36f; }
 .settlement-details .order-unrest { color: #f0806f; }
+:is(#tile-info, #city-screen) .hint.order-warning { margin-top: 6px; color: #f0806f; font-weight: 600; }
 .city-plate .work .order.uneasy { color: #f0c36f; }
 .city-plate .work .order.unrest { color: #f0806f; }
 .city-plate .work svg {
