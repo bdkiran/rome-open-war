@@ -130,7 +130,7 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
 
     case "trainRegiment": {
       const tier = action.tier ?? 1;
-      const check = canTrain(state, factionId, action.cityId, action.unit, tier);
+      const check = canTrain(ctx, state, factionId, action.cityId, action.unit, tier);
       if (!check.ok) return check;
       return { ok: true, state: queueTraining(state, factionId, action.cityId, action.unit, tier) };
     }

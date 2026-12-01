@@ -660,7 +660,7 @@ window.addEventListener("keydown", (e) => {
 byId<HTMLElement>("treasury").addEventListener("click", (e) => {
   if (!(e.target instanceof Element) || !e.target.closest("[data-toggle-breakdown]")) return;
   turnElements.breakdown.hidden = !turnElements.breakdown.hidden;
-  updateTurnPanel(turnElements, controller.getState(), humanId);
+  updateTurnPanel(turnElements, ctx, controller.getState(), humanId);
 });
 
 // ---- Reports ------------------------------------------------------------
@@ -959,7 +959,7 @@ function refreshAll(state: GameState): void {
   syncRetrainQueue(state);
   syncChosen(state);
   refreshHighlights(state);
-  updateTurnPanel(turnElements, state, humanId);
+  updateTurnPanel(turnElements, ctx, state, humanId);
   placeReports();
   collectReports(state);
   drawReports();

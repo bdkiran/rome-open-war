@@ -3,7 +3,7 @@ import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
 import { MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
 import { ORDER } from "@/data/order.js";
-import { REBELS } from "@/data/rebels.js";
+import { REBELS, isRebels } from "@/data/rebels.js";
 import { SCOUT } from "@/data/scouts.js";
 import { SIEGE } from "@/data/siege.js";
 import { TERRAIN } from "@/data/terrain.js";
@@ -83,7 +83,11 @@ export function brokenRules(state: GameState): string[] {
     }
     const level = city.buildings.government;
     if (!(level >= 1 && level <= 3)) broken.push(`${at}: ${city.name} is level ${level}`);
-    if (!(Number.isInteger(city.order) && city.order >= 0 && city.order <= 100)) broken.push(`${at}: ${city.name} has order ${city.order}`);
+    if (!(Number.isInteger(city.unrestTurns) && city.unrestTurns >= 0 && city.unrestTurns <= ORDER.riotAfter)) {
+      broken.push(`${at}: ${city.name} has ${city.unrestTurns} turns of unrest`);
+    }
+    if (isRebels(city.owner) && city.unrestTurns !== 0) broken.push(`${at}: rebel ${city.name} counts turns of unrest`);
+    if (city.cowedOn !== null && city.cowedOn > state.turn) broken.push(`${at}: ${city.name} was cowed on turn ${city.cowedOn}`);
     if (city.formerOwner === city.owner) broken.push(`${at}: ${city.name}'s former owner is its owner`);
     if (city.conqueredOn !== null && (city.formerOwner === null || city.conqueredOn > state.turn)) {
       broken.push(`${at}: ${city.name} was conquered on turn ${city.conqueredOn} from ${city.formerOwner}`);

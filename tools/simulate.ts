@@ -11,6 +11,7 @@
  * --garrison gives the passive player a strong garrison in each city, so the
  * AIs fight each other instead of just overrunning the player.
  */
+import type { GameContext } from "@/core/context.js";
 import { armiesOf, armySoldiers, citiesOf, type GameState } from "@/core/state.js";
 import { factionUpkeep } from "@/systems/armies.js";
 import { factionIncome } from "@/systems/cities.js";
@@ -22,6 +23,8 @@ const option = (name: string) => {
   return at >= 0 ? Number(args[at + 1]) : undefined;
 };
 
+// The map's context, handed over as the game starts: income needs it for public order.
+let ctx: GameContext;
 const snapshotTurns = [25, 50, 75];
 const out: string[] = [];
 const summary = (state: GameState) =>
@@ -29,7 +32,7 @@ const summary = (state: GameState) =>
     .filter((f) => f.id !== "rebels" || citiesOf(state, f.id).length > 0)
     .map((f) => {
       const soldiers = armiesOf(state, f.id).reduce((n, a) => n + armySoldiers(a), 0);
-      const net = Math.round(factionIncome(state, f.id) - factionUpkeep(state, f.id));
+      const net = Math.round(factionIncome(ctx, state, f.id) - factionUpkeep(state, f.id));
       const fallen = f.alive || f.id === "rebels" ? "" : " (fallen)";
       return `  ${f.shortName}${fallen}: ${citiesOf(state, f.id).length} cities, ${soldiers} soldiers, ${f.gold} gold, ${net >= 0 ? "+" : ""}${net}/turn`;
     })
@@ -39,6 +42,10 @@ const result = simulate({
   turns: option("turns") ?? 100,
   seed: option("seed"),
   garrison: args.includes("--garrison"),
+  prepare: (c, state) => {
+    ctx = c;
+    return state;
+  },
   onRound: (state) => {
     if (snapshotTurns.includes(state.turn)) out.push(`Turn ${state.turn}:\n${summary(state)}`);
   },

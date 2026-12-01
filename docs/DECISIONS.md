@@ -779,6 +779,30 @@ so.
     why revolts don't happen. A garrison weight of +2 per 1% (fade 40) made cities
     Restless 10% of the time but needed ~5 regiments for a 10,000-person capture; +6
     (fade 20, distance per 3 tiles) barely registered (2%).
+  - **Reworked for legibility, not weight** (same causes and numbers): order is now one
+    percentage worked out fresh from its causes (`cityOrder`), with no target and no
+    10-a-turn drift, because two numbers (order and a target only the tooltip showed) were
+    hard to read. Two lines: Content from 60% (the base, so a city with no trouble is
+    Content), Unrest under 30%, and Uneasy in between does nothing: it's a warning.
+    Restless's ×0.8 gold, ×0.75 growth went; Content gives no bonus, its reward is room
+    for a smaller garrison or higher taxes.
+    - **Riots before revolts:** the revolt line (under 10) sat inside Unrest, so a city
+      could stay low for ever with nothing on screen saying how close a revolt was. Now
+      each end of turn in Unrest counts (`City.unrestTurns`): the 1st warns, the 2nd
+      riots (−5% people, −10% soldiers per garrison regiment, each general 25% to fall,
+      from `rngState`; gold still flows at ×0.5), the 3rd revolts. Two turns to act, both
+      shown.
+    - **A put-down revolt cows the city** (+20 fading over 10 turns, `City.cowedOn`):
+      with order instant, "back at 30" had nothing to set, and a bare restart of the
+      count would riot again two turns later. **A captured city** simply has its causes,
+      the −30 conquest malus among them ("starts at 30" existed only for the drift).
+    - **Measured** (100 turns against the code before; 16 seeds open, 8 garrisoned):
+      riots and revolts 0 / 0, AI city-turns in Unrest 0% / 0%, Uneasy 5% / 7% (Restless
+      was 3% / 3%, but the band is now 30–59, not 30–49, and costs nothing). AI income +8%
+      / −11% (8 open seeds gave +34%; the ranges overlap throughout, so noise), cities not
+      with their first owner −3% / 0%, factions fallen 5 → 5 / 5 → 5, garrisons 3
+      regiments median as before; no invalid orders, stuck turns or debt. Levers: the
+      conquest balance test passes unchanged.
 
 - **Growth floor: a small city grows as if it had 1,000 people.** Growth is
   a share of the people already there, so a city drained to a few hundred

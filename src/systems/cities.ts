@@ -19,6 +19,7 @@ import { ORDER, orderBand } from "@/data/order.js";
 import { isRebels } from "@/data/rebels.js";
 import { TRADE } from "@/data/trade.js";
 import { maxSupplies } from "@/systems/siege.js";
+import { cityOrder, type OrderAssumptions } from "@/systems/order.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { cheapestPath } from "@/systems/pathfinding.js";
 import type { MapTopology, TileId } from "@/map/topology.js";
@@ -65,7 +66,8 @@ export function createCity(
     },
     constructionQueue: [],
     unsettled: false,
-    order: ORDER.base,
+    unrestTurns: 0,
+    cowedOn: null,
     formerOwner: null,
     conqueredOn: null,
     fishingGrounds: tilesWithin(ctx.topology, tile, GAME_SETUP.territoryRadius).filter(
@@ -249,13 +251,18 @@ export interface IncomeBreakdown {
   taxes: number;
   /** The market's multiplier on trade, e.g. 2 with a market square. It touches nothing else. */
   tradeMarket: number;
-  /** Public order's multiplier, e.g. 0.8 while the city is Restless. */
+  /** Public order's multiplier, e.g. 0.5 while the city is in Unrest. */
   order: number;
   /** (subtotal + trade × tradeMarket) × taxes × order, rounded. */
   total: number;
 }
 
-export function cityStats(state: GameState, city: City): CityStats {
+/**
+ * A city's capacity, growth and gold. Its public order (systems/order.ts)
+ * counts, so `assume` can stand in for its garrison or taxes, as for the
+ * order (the peacetime economy model has no armies).
+ */
+export function cityStats(ctx: GameContext, state: GameState, city: City, assume: OrderAssumptions = {}): CityStats {
   const tiles = cityTiles(state, city.id);
   // The sea within reach feeds the city like land does.
   let capacity = city.fishingGrounds * TERRAIN.water.capacity;
@@ -274,7 +281,7 @@ export function cityStats(state: GameState, city: City): CityStats {
   const tax = TAX_RATES[city.taxRate];
   const farms = BUILDING_EFFECTS.farmsGrowth[city.buildings.farms];
   const port = BUILDING_EFFECTS.portGrowth[city.buildings.port] * seaShare(state, city);
-  const orderEffect = ORDER.effects[orderBand(city.order)];
+  const orderEffect = orderBand(cityOrder(ctx, state, city, assume).total) === "unrest" ? ORDER.unrest : { gold: 1, growth: 1 };
   const growthRate = baseGrowthRate * tax.growth * orderEffect.growth * (1 + farms + port);
   const levelLimit = LEVEL_POPULATION_LIMIT[city.buildings.government];
   const fedCapacity = Math.min(capacity, levelLimit);
@@ -527,10 +534,10 @@ export function populationGrowth(population: number, capacity: number, rate: num
 }
 
 /** Total gold a faction gains per turn. Besieged cities pay nothing. */
-export function factionIncome(state: GameState, factionId: FactionId): number {
+export function factionIncome(ctx: GameContext, state: GameState, factionId: FactionId): number {
   return citiesOf(state, factionId)
     .filter((city) => !city.besiegedBy)
-    .reduce((sum, city) => sum + cityStats(state, city).gold, 0);
+    .reduce((sum, city) => sum + cityStats(ctx, state, city).gold, 0);
 }
 
 /** Total population across a faction's cities. */
@@ -541,15 +548,16 @@ export function factionPopulation(state: GameState, factionId: FactionId): numbe
 /**
  * End-of-turn economy for one faction: every city adds its gold to the
  * treasury, then its population grows toward capacity. A besieged city is
- * cut off: no gold, no growth.
+ * cut off: no gold, no growth. `assume` stands in for each city's garrison
+ * or taxes in its order (see cityStats).
  */
-export function processCities(_ctx: GameContext, state: GameState, factionId: FactionId): GameState {
+export function processCities(ctx: GameContext, state: GameState, factionId: FactionId, assume: OrderAssumptions = {}): GameState {
   let cities = state.cities;
   let income = 0;
 
   for (const city of citiesOf(state, factionId)) {
     if (city.besiegedBy) continue;
-    const stats = cityStats(state, city);
+    const stats = cityStats(ctx, state, city, assume);
     income += stats.gold;
     cities = { ...cities, [city.id]: { ...city, population: Math.max(1, city.population + stats.growth) } };
   }
@@ -588,7 +596,7 @@ function reportCutRoads(state: GameState, factionId: FactionId): GameState {
 
 /**
  * Hands a city, and all the land it claims, to a new owner. Any siege ends,
- * and its people are restless under the new owner (see systems/order.ts). A
+ * and its people resent the new owner (see systems/order.ts). A
  * captured capital stops being a capital: the old owner's largest remaining
  * city becomes its capital instead.
  */
@@ -619,7 +627,8 @@ export function captureCity(state: GameState, cityId: CityId, newOwner: FactionI
         // The conqueror decides what becomes of it.
         unsettled: true,
         cutRoads: [],
-        order: ORDER.afterCapture,
+        unrestTurns: 0,
+        cowedOn: null,
         formerOwner: city.owner,
         // Taking a city back from the rebels carries no conquest malus.
         conqueredOn: isRebels(city.owner) ? null : state.turn,

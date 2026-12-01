@@ -10,9 +10,10 @@ import { buildingAvailable, canBuild } from "@/systems/buildings.js";
 import { cityStats, mineableTiles, plainsTiles, populationGrowth, seaShare } from "@/systems/cities.js";
 import { ECONOMY } from "@/data/economy.js";
 
+const map = ROMAN_WORLD.mapEngine.createMap();
+const ctx: GameContext = { topology: map.topology };
+
 function newGame(): GameState {
-  const map = ROMAN_WORLD.mapEngine.createMap();
-  const ctx: GameContext = { topology: map.topology };
   return createGame(ctx, map, ROMAN_WORLD);
 }
 
@@ -105,13 +106,13 @@ describe("ports and roads", () => {
   it("scales a port's growth by the city's share of sea, on top of its farms", () => {
     let state = newGame();
     const city = Object.values(state.cities).find((c) => c.coast > 0)!;
-    const base = cityStats(state, city).growthRate;
+    const base = cityStats(ctx, state, city).growthRate;
     const withBoth = { ...city, buildings: { ...city.buildings, farms: 1, port: 1 } };
     state = withCity(state, withBoth);
     const share = seaShare(state, withBoth);
     assert.ok(share > 0 && share < 1);
     const expected = base * (1 + BUILDING_EFFECTS.farmsGrowth[1] + BUILDING_EFFECTS.portGrowth[1] * share);
-    assert.ok(Math.abs(cityStats(state, withBoth).growthRate - expected) < 1e-12);
+    assert.ok(Math.abs(cityStats(ctx, state, withBoth).growthRate - expected) < 1e-12);
   });
 });
 
@@ -119,11 +120,11 @@ describe("gold from farms", () => {
   it("adds gold for every plains tile with farms, and for every fishing ground with a port, before taxes", () => {
     let state = newGame();
     const city = Object.values(state.cities).find((c) => c.coast > 0 && plainsTiles(state, c.id) > 0)!;
-    const before = cityStats(state, city).income;
+    const before = cityStats(ctx, state, city).income;
     for (const level of [1, 2, 3] as const) {
       const built = { ...city, taxRate: "high" as const, buildings: { ...city.buildings, farms: level, port: level, market: 1 } };
       state = withCity(state, built);
-      const income = cityStats(state, built).income;
+      const income = cityStats(ctx, state, built).income;
       assert.equal(income.farms, Math.round(plainsTiles(state, city.id) * BUILDING_EFFECTS.farmsGoldPerPlainsTile[level]));
       assert.equal(income.port, Math.round(city.fishingGrounds * BUILDING_EFFECTS.portGoldPerFishingGround[level]));
       assert.ok(income.port > 0);
@@ -135,9 +136,9 @@ describe("gold from farms", () => {
   it("gives no farm gold to a city with no plains, and none from farms or trade unbuilt", () => {
     const state = newGame();
     const noPlains = Object.values(state.cities).find((c) => plainsTiles(state, c.id) === 0)!;
-    assert.equal(cityStats(state, { ...noPlains, buildings: { ...noPlains.buildings, farms: 3 } }).income.farms, 0);
+    assert.equal(cityStats(ctx, state, { ...noPlains, buildings: { ...noPlains.buildings, farms: 3 } }).income.farms, 0);
     for (const city of Object.values(state.cities)) {
-      const income = cityStats(state, city).income;
+      const income = cityStats(ctx, state, city).income;
       assert.equal(income.farms + income.trade, 0, city.name);
     }
   });

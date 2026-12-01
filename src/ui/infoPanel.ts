@@ -14,7 +14,7 @@ import {
 } from "@/core/state.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, LINE_UNITS, MERCENARIES, TIERS, UNIT_TYPES, UNITS, type UnitType, regimentSize, unitName } from "@/data/units.js";
-import { TAX_ORDER, TAX_RATES } from "@/data/economy.js";
+import { TAX_ORDER, TAX_RATES, type TaxRate } from "@/data/economy.js";
 import {
   BUILDING_EFFECTS,
   BUILDING_ORDER,
@@ -37,7 +37,7 @@ import { canRetrain, canTrain, canTrainScout, retrainCost, trainableOptions, uni
 import { besiegeTargets, maxSupplies } from "@/systems/siege.js";
 import { SIEGE } from "@/data/siege.js";
 import { ORDER, ORDER_BAND_NAMES, orderBand } from "@/data/order.js";
-import { capitalMoveEffect, orderTarget } from "@/systems/order.js";
+import { capitalMoveEffect, cityOrder, unrestThreat } from "@/systems/order.js";
 import { isRebels } from "@/data/rebels.js";
 import { canMoveCapital, cityStats, mineableTiles, plainsTiles, tradeRoutes, type CityStats, type TradeRoute } from "@/systems/cities.js";
 import { canBuildWatchtower, towerOwner, towerSighter } from "@/systems/watchtowers.js";
@@ -204,7 +204,7 @@ function citySection(input: InfoPanelInput, city: City): string {
       ${cityHeading(city)}
       ${cityDetails(input, city)}`;
   if (mine) {
-    html += taxToggle(city, input.playerTurn);
+    html += taxToggle(input, city);
     html += capitalButton(input, city);
     html += underWay(city);
     if (input.playerTurn) html += cityScreenButtons();
@@ -234,7 +234,7 @@ export function renderCityScreen(input: InfoPanelInput): string {
       <div class="city-screen-body">
         <aside class="city-screen-facts settlement">
           ${cityDetails(input, city)}
-          ${taxToggle(city, input.playerTurn)}
+          ${taxToggle(input, city)}
           ${capitalButton(input, city)}
         </aside>
         <section class="city-screen-main">${cityTabs(input, city)}</section>
@@ -254,7 +254,7 @@ function capitalButton(input: InfoPanelInput, city: City): string {
   return `<button type="button" class="secondary make-capital" data-make-capital="${city.id}" ${enabled ? "" : "disabled"} title="${escapeHtml(title)}">Make capital</button>`;
 }
 
-/** "Order targets: +8 in 4 cities, −6 in 3." */
+/** "Order: +8 in 4 cities, −6 in 3." */
 function capitalMoveSummary(input: InfoPanelInput, city: City): string {
   const effects = capitalMoveEffect(input.ctx, input.state, city.owner, city.id);
   const cities = (n: number) => `${n} ${n === 1 ? "city" : "cities"}`;
@@ -263,7 +263,7 @@ function capitalMoveSummary(input: InfoPanelInput, city: City): string {
   const up = ups.reduce((sum, e) => sum + e.moved - e.now, 0);
   const down = downs.reduce((sum, e) => sum + e.now - e.moved, 0);
   const parts = [ups.length ? `+${up} in ${cities(ups.length)}` : "", downs.length ? `−${down} in ${cities(downs.length)}` : ""].filter(Boolean);
-  return parts.length ? `Order targets: ${parts.join(", ")}.` : "No change to order.";
+  return parts.length ? `Order: ${parts.join(", ")}.` : "No change to order.";
 }
 
 /** The city's name, level and whether it's a capital. */
@@ -303,7 +303,7 @@ function underWay(city: City): string {
 function cityDetails(input: InfoPanelInput, city: City): string {
   const { state, humanId } = input;
   const owner = getFaction(state, city.owner);
-  const stats = cityStats(state, city);
+  const stats = cityStats(input.ctx, state, city);
   const mine = city.owner === humanId;
   const besieged = Boolean(city.besiegedBy);
   // A rebel city is frozen: it pays no one and doesn't grow.
@@ -328,18 +328,19 @@ function cityDetails(input: InfoPanelInput, city: City): string {
         <dt>Defense</dt><dd>+${Math.round(cityDefense(city) * 100)}%</dd>
         <dt>Walls</dt><dd>${city.buildings.walls ? escapeHtml(BUILDINGS.walls.levels[city.buildings.walls - 1].name) : "None"}</dd>
       </dl>
+      ${mine ? unrestWarning(input, city) : ""}
       ${mine ? incomeTable(stats, besieged) : ""}
       ${!mine && input.visible && !input.visible.has(city.tile) ? `<p class="hint">Garrison out of sight.</p>` : ""}
       ${siegeStatus(state, city)}`;
 }
 
 /**
- * The city's public order and its band, with the target and what makes it
- * up in the tooltip. Only the owner sees it.
+ * The city's public order and its band, with what makes it up in the
+ * tooltip. Only the owner sees it.
  */
 function orderFact(input: InfoPanelInput, city: City): string {
-  const t = orderTarget(input.ctx, input.state, city);
-  const band = orderBand(city.order);
+  const t = cityOrder(input.ctx, input.state, city);
+  const band = orderBand(t.total);
   const parts: string[] = [];
   const part = (label: string, n: number) => {
     const points = Math.round(n);
@@ -349,14 +350,22 @@ function orderFact(input: InfoPanelInput, city: City): string {
   part(`${TAX_RATES[city.taxRate].name} taxes`, t.taxes);
   part("Capital", t.capital);
   part("Conquered", t.conquered);
+  part("Revolt put down", t.cowed);
   part("Siege", t.siege);
   part(`${t.tilesFromCapital} tiles from the capital`, t.distance);
-  part(`Garrison of ${formatNumber(t.soldiers)}`, t.garrison);
-  const heading = t.total > city.order ? "rising" : t.total < city.order ? "falling" : "steady";
-  const revolt = t.total < ORDER.revoltBelow ? " Below 10, it revolts." : "";
-  const title = `Heading for ${t.total} (${heading}): ${parts.join(", ")}.${revolt}`;
+  if (t.soldiers > 0) part(`${formatNumber(t.soldiers)} soldiers, ${(t.soldierShare * 100).toFixed(1)}% of the people:`, t.garrison);
+  const sum = t.base + t.taxes + t.capital + t.conquered + t.cowed + t.siege + t.distance + t.garrison;
+  const capped = sum > 100 ? ", capped at 100" : sum < 0 ? ", but never below 0" : "";
+  const title = `${parts.join(", ")}${capped}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: ×${ORDER.unrest.gold} gold, no growth, no training; it riots, then revolts, if it stays.` : ""}`;
   const warn = band === "unrest" ? " &#9888;" : "";
-  return `<dt>Order</dt><dd class="order-${band}" title="${escapeHtml(title)}">${city.order} · ${ORDER_BAND_NAMES[band]}${warn}</dd>`;
+  return `<dt>Order</dt><dd class="order-${band}" title="${escapeHtml(title)}">${t.total}% · ${ORDER_BAND_NAMES[band]}${warn}</dd>`;
+}
+
+/** "Riot next turn." or "Rioting: revolt next turn.", under the facts, while one is coming. */
+function unrestWarning(input: InfoPanelInput, city: City): string {
+  const threat = unrestThreat(input.ctx, input.state, city);
+  if (!threat) return "";
+  return `<p class="hint order-warning">${threat === "revolt" ? "Rioting: revolt next turn." : "Riot next turn."}</p>`;
 }
 
 /**
@@ -392,8 +401,9 @@ function incomeTable(stats: CityStats, besieged: boolean): string {
     ${besieged ? `<p class="hint">Besieged: no gold this turn.</p>` : ""}`;
 }
 
-/** ◀ Normal tax rate ▶, and what the current rate does. */
-function taxToggle(city: City, enabled: boolean): string {
+/** ◀ Normal tax rate ▶, and what the current rate does. The arrows' tooltips say what they'd do to order. */
+function taxToggle(input: InfoPanelInput, city: City): string {
+  const enabled = input.playerTurn;
   const index = TAX_ORDER.indexOf(city.taxRate);
   const lower = TAX_ORDER[index - 1];
   const higher = TAX_ORDER[index + 1];
@@ -402,12 +412,15 @@ function taxToggle(city: City, enabled: boolean): string {
     city.taxRate === "normal"
       ? "Standard gold and growth."
       : `${tax.gold > 1 ? "+" : ""}${Math.round((tax.gold - 1) * 100)}% gold, ${tax.growth > 1 ? "+" : ""}${Math.round((tax.growth - 1) * 100)}% growth.`;
+  const now = cityOrder(input.ctx, input.state, city).total;
+  const tip = (rate: TaxRate | undefined, label: string) =>
+    rate ? `${label}: order ${now}% → ${cityOrder(input.ctx, input.state, city, { taxRate: rate }).total}%` : label;
 
   return `
     <div class="tax-toggle">
-      <button type="button" class="tax-arrow" data-tax="${lower ?? ""}" ${lower && enabled ? "" : "disabled"} aria-label="Lower taxes">&#9664;</button>
+      <button type="button" class="tax-arrow" data-tax="${lower ?? ""}" ${lower && enabled ? "" : "disabled"} aria-label="Lower taxes" title="${tip(lower, "Lower taxes")}">&#9664;</button>
       <div class="tax-label"><strong>${tax.name} tax rate</strong><span>${effect}</span></div>
-      <button type="button" class="tax-arrow" data-tax="${higher ?? ""}" ${higher && enabled ? "" : "disabled"} aria-label="Raise taxes">&#9654;</button>
+      <button type="button" class="tax-arrow" data-tax="${higher ?? ""}" ${higher && enabled ? "" : "disabled"} aria-label="Raise taxes" title="${tip(higher, "Raise taxes")}">&#9654;</button>
     </div>`;
 }
 
@@ -559,7 +572,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
     const def = UNITS[unit];
     const name = unitName(unit, tier);
     const cost = regimentCost(unit, tier);
-    const check = canTrain(state, humanId, city.id, unit, tier);
+    const check = canTrain(input.ctx, state, humanId, city.id, unit, tier);
     const specials = describeSpecials(unit, tier);
     const stats = `${describeAttackArmor(unit, tier)}${specials ? ` · ${specials}` : ""}.`;
     const drilled = tier > 1 ? ` Stats ×${TIERS[tier].stats}.` : "";
@@ -590,7 +603,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
         <span class="unit-stat">Sight ${VISION.scout}</span>
       </button>`;
 
-  const checks = options.map(({ unit, tier }) => canTrain(state, humanId, city.id, unit, tier));
+  const checks = options.map(({ unit, tier }) => canTrain(input.ctx, state, humanId, city.id, unit, tier));
   const blocked = checks.find((c) => !c.ok);
   const note = checks.every((c) => !c.ok) && blocked && !blocked.ok ? escapeHtml(blocked.reason) : "";
   // What its buildings would unlock next: the lowest tier it lacks, cheapest unit first.

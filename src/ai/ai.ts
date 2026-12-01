@@ -47,7 +47,7 @@ import { battlefieldAt, battleSides, battleStrength } from "@/systems/combat.js"
 import { canBesiege } from "@/systems/siege.js";
 import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
-import { capitalMoveEffect, orderTarget } from "@/systems/order.js";
+import { capitalMoveEffect, cityOrder } from "@/systems/order.js";
 import { bestTier, canRetrain, canTrain, canTrainScout, trainableUnits, unitUnlocked } from "@/systems/recruitment.js";
 import { BUILDING_EFFECTS, type BuildingType } from "@/data/buildings.js";
 import { fogged, visibleTiles } from "@/systems/vision.js";
@@ -104,7 +104,7 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
     launchAction(ctx, real, seen, factionId, plan) ??
     advanceAction(ctx, real, seen, factionId, plan) ??
     trainingAction(ctx, seen, factionId, plan, "defense") ??
-    (armyIsCheap(seen, factionId) ? trainingAction(ctx, seen, factionId, plan, "field") : null) ??
+    (armyIsCheap(ctx, seen, factionId) ? trainingAction(ctx, seen, factionId, plan, "field") : null) ??
     constructionAction(ctx, seen, factionId, plan) ??
     scoutAction(ctx, real, factionId, plan) ??
     watchtowerAction(ctx, real, factionId, plan) ??
@@ -166,9 +166,9 @@ export function aiTaxRate(
   atWar: boolean,
   soldiers?: number,
 ): TaxRate | null {
-  if (orderTarget(ctx, state, city, { taxRate: "normal", soldiers }).total < AI.orderFloor) return "low";
-  const wanted = gold < 0 || atWar || city.population >= cityStats(state, city).capacity * AI.fullCity ? "high" : null;
-  const highHolds = orderTarget(ctx, state, city, { taxRate: "high", soldiers }).total >= AI.orderFloor;
+  if (cityOrder(ctx, state, city, { taxRate: "normal", soldiers }).total < AI.orderFloor) return "low";
+  const wanted = gold < 0 || atWar || city.population >= cityStats(ctx, state, city).capacity * AI.fullCity ? "high" : null;
+  const highHolds = cityOrder(ctx, state, city, { taxRate: "high", soldiers }).total >= AI.orderFloor;
   if (wanted === "high") return highHolds ? "high" : "normal";
   if (city.taxRate === "low" || (city.taxRate === "high" && !highHolds)) return "normal";
   return gold > AI.recoveredGold ? "normal" : null;
@@ -463,7 +463,7 @@ function trainingAction(
 ): Action | null {
   const faction = getFaction(state, factionId);
   if (!faction || faction.gold <= 0) return null;
-  const spareIncome = factionIncome(state, factionId) * (1 - AI.upkeepHeadroom) - factionUpkeep(state, factionId);
+  const spareIncome = factionIncome(ctx, state, factionId) * (1 - AI.upkeepHeadroom) - factionUpkeep(state, factionId);
 
   const regimentsAt = (tile: TileId) => {
     const army = armyAt(state, tile);
@@ -475,7 +475,7 @@ function trainingAction(
   if (phase === "defense" && relief?.muster) {
     const main = relief.besiegers.sort((a, b) => b.regiments.length - a.regiments.length)[0];
     const unit = trainAgainst(relief.muster, main) ?? leastRepresented(relief.muster, armyAt(state, relief.muster.tile));
-    const order = unitOrMilitia(state, factionId, relief.muster.id, unit) ?? hireAction(state, factionId, relief.muster.id, unit);
+    const order = unitOrMilitia(ctx, state, factionId, relief.muster.id, unit) ?? hireAction(ctx, state, factionId, relief.muster.id, unit);
     if (order) return order;
   }
 
@@ -518,25 +518,25 @@ function trainingAction(
     const emergency = regimentsAt(city.tile) === 0 || enemyRegimentsNear(ctx, state, factionId, city.tile) > 0;
     if (!emergency && city.population < AI.minRecruitPopulation) continue;
     if (emergency) {
-      const order = unitOrMilitia(state, factionId, city.id, unit) ?? hireAction(state, factionId, city.id, unit);
+      const order = unitOrMilitia(ctx, state, factionId, city.id, unit) ?? hireAction(ctx, state, factionId, city.id, unit);
       if (order) return order;
       continue;
     }
-    const tier = affordableTier(state, factionId, city.id, unit, spareIncome);
+    const tier = affordableTier(ctx, state, factionId, city.id, unit, spareIncome);
     if (tier) {
       return { type: "trainRegiment", cityId: city.id, unit, tier };
     }
   }
 
   if (phase === "defense") return null;
-  if (!armyIsCheap(state, factionId) && savingForBuilding(ctx, state, factionId)) return null;
+  if (!armyIsCheap(ctx, state, factionId) && savingForBuilding(ctx, state, factionId)) return null;
 
   // Then a field regiment at the muster city, countering the target's defenders.
   const { target, muster } = plan;
   if (target && muster && regimentsAt(muster.tile) < ARMY_RULES.maxRegiments && muster.population >= AI.minRecruitPopulation) {
     // Counter the garrison if we can see it; otherwise build a balanced stack.
     const unit = trainAgainst(muster, armyAt(state, target.tile)) ?? leastRepresented(muster, armyAt(state, muster.tile));
-    const tier = affordableTier(state, factionId, muster.id, unit, spareIncome);
+    const tier = affordableTier(ctx, state, factionId, muster.id, unit, spareIncome);
     if (tier) {
       return { type: "trainRegiment", cityId: muster.id, unit, tier };
     }
@@ -550,10 +550,10 @@ function trainingAction(
  * Whether the army comes before optional buildings: its upkeep is a small share
  * of income, there's gold to spare, and no government building is being saved for.
  */
-function armyIsCheap(state: GameState, factionId: FactionId): boolean {
+function armyIsCheap(ctx: GameContext, state: GameState, factionId: FactionId): boolean {
   if ((getFaction(state, factionId)?.gold ?? 0) < AI.armyFirstGold) return false;
   if (governmentToSave(state, factionId)) return false;
-  return factionUpkeep(state, factionId) < factionIncome(state, factionId) * AI.armyUpkeepShare;
+  return factionUpkeep(state, factionId) < factionIncome(ctx, state, factionId) * AI.armyUpkeepShare;
 }
 
 /**
@@ -568,7 +568,7 @@ function savingForBuilding(ctx: GameContext, state: GameState, factionId: Factio
 
   const faction = getFaction(state, factionId);
   if (!faction) return false;
-  const income = Math.max(1, factionIncome(state, factionId) - factionUpkeep(state, factionId));
+  const income = Math.max(1, factionIncome(ctx, state, factionId) - factionUpkeep(state, factionId));
   // Pretend the treasury is full, to ask "could it be built, gold aside?"
   const rich = updateFaction(state, factionId, (f) => ({ ...f, gold: Number.MAX_SAFE_INTEGER }));
   return cities.some((city) =>
@@ -658,7 +658,7 @@ function constructionAction(ctx: GameContext, state: GameState, factionId: Facti
 function scoutAction(ctx: GameContext, real: GameState, factionId: FactionId, plan: Assessment): Action | null {
   // Scouts can't die, so a collapsing faction would pay for them for ever: it sends them home.
   const scouts = scoutsOf(real, factionId);
-  const broke = (getFaction(real, factionId)?.gold ?? 0) < 0 || factionIncome(real, factionId) < factionUpkeep(real, factionId);
+  const broke = (getFaction(real, factionId)?.gold ?? 0) < 0 || factionIncome(ctx, real, factionId) < factionUpkeep(real, factionId);
   if (broke && scouts.length > 0) return { type: "dismissScout", scoutId: scouts[0].id };
 
   const target = plan.target;
@@ -681,7 +681,7 @@ function scoutAction(ctx: GameContext, real: GameState, factionId: FactionId, pl
   if (scouts.length + queued >= AI.baseScouts + Math.floor(cities.length / AI.citiesPerExtraScout)) return null;
   const gold = getFaction(real, factionId)?.gold ?? 0;
   if (gold < SCOUT.cost + AI.buildReserve) return null;
-  const spareIncome = factionIncome(real, factionId) * (1 - AI.upkeepHeadroom) - factionUpkeep(real, factionId);
+  const spareIncome = factionIncome(ctx, real, factionId) * (1 - AI.upkeepHeadroom) - factionUpkeep(real, factionId);
   if (spareIncome < SCOUT.upkeep) return null;
   const able = cities.filter((c) => canTrainScout(real, factionId, c.id).ok);
   if (able.length === 0) return null;
@@ -756,9 +756,9 @@ function leastRepresented(city: City, army: Army | undefined): UnitType {
  * tier the gold allows, or militia if the unit can't be afforded at all. Help
  * that's cheap and here is better than good troops that never come.
  */
-function unitOrMilitia(state: GameState, factionId: FactionId, cityId: string, unit: UnitType): Action | null {
+function unitOrMilitia(ctx: GameContext, state: GameState, factionId: FactionId, cityId: string, unit: UnitType): Action | null {
   for (const choice of [unit, "militia"] as const) {
-    const tier = affordableTier(state, factionId, cityId, choice, Infinity);
+    const tier = affordableTier(ctx, state, factionId, cityId, choice, Infinity);
     if (tier) return { type: "trainRegiment", cityId, unit: choice, tier };
   }
   return null;
@@ -772,9 +772,9 @@ function unitOrMilitia(state: GameState, factionId: FactionId, cityId: string, u
  * with them, so hiring can't put the faction into debt. Never for the field
  * campaign.
  */
-function hireAction(state: GameState, factionId: FactionId, cityId: string, unit: UnitType): Action | null {
+function hireAction(ctx: GameContext, state: GameState, factionId: FactionId, cityId: string, unit: UnitType): Action | null {
   const gold = getFaction(state, factionId)?.gold ?? 0;
-  const net = factionIncome(state, factionId) - factionUpkeep(state, factionId);
+  const net = factionIncome(ctx, state, factionId) - factionUpkeep(state, factionId);
   for (const choice of [unit, "militia"] as const) {
     if (gold - mercenaryCost(choice) < AI.buildReserve) continue;
     if (net - upkeepFor(choice, regimentSize(choice), 1, true) <= 0) continue;
@@ -791,6 +791,7 @@ function hireAction(state: GameState, factionId: FactionId, cityId: string, unit
  * none does.
  */
 function affordableTier(
+  ctx: GameContext,
   state: GameState,
   factionId: FactionId,
   cityId: string,
@@ -803,7 +804,7 @@ function affordableTier(
   for (let tier = best; tier >= 1; tier--) {
     const t = tier as Tier;
     if (upkeepFor(unit, regimentSize(unit), t) > spareIncome) continue;
-    if (canTrain(state, factionId, cityId, unit, t).ok) return t;
+    if (canTrain(ctx, state, factionId, cityId, unit, t).ok) return t;
   }
   return null;
 }

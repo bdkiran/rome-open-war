@@ -91,6 +91,7 @@ interface GameMetrics {
   capitalsChosen: number;
   rebelCities: number;
   restlessTurns: number;
+  riots: number;
   unrestTurns: number;
   highTaxTurns: number;
   lowTaxTurns: number;
@@ -151,6 +152,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "generalTraits", label: "...traits each at the end, median ×10" },
   { key: "generalArmiesWin", label: "...battles won when led, %" },
   { key: "wagesShare", label: "Generals' wages, % of AI upkeep" },
+  { key: "riots", label: "Riots" },
   { key: "revolts", label: "Revolts" },
   { key: "revoltsPutDown", label: "...put down by the garrison" },
   { key: "revoltsReturned", label: "...handing the city back" },
@@ -158,7 +160,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "capitalsMoved", label: "Capitals moved after a fall" },
   { key: "capitalsChosen", label: "Capitals moved by choice" },
   { key: "rebelCities", label: "Rebel cities at the end" },
-  { key: "restlessTurns", label: "AI city-turns Restless, %" },
+  { key: "restlessTurns", label: "AI city-turns Restless/Uneasy, %" },
   { key: "unrestTurns", label: "AI city-turns in Unrest, %" },
   { key: "highTaxTurns", label: "AI city-turns on high taxes, %" },
   { key: "lowTaxTurns", label: "AI city-turns on low taxes, %" },
@@ -190,14 +192,26 @@ async function runWorker(): Promise<void> {
   const root = option("root")!;
   const load = (path: string) => import(pathToFileURL(join(root, "build", path)).href);
   const { simulate } = await load("tools/simulation.js");
-  const { factionIncome, cityStats } = await load("src/systems/cities.js");
+  const cities_ = await load("src/systems/cities.js");
+  // The map's context, handed over as the game starts (see prepare below).
+  let ctx: unknown;
+  // Since public order is worked out from the map, cityStats and factionIncome take the context first.
+  const withCtx = Boolean((await load("src/systems/order.js").catch(() => ({}))).cityOrder);
+  const cityStats = (s: GameState, c: object) => (withCtx ? cities_.cityStats(ctx, s, c) : cities_.cityStats(s, c));
+  const factionIncome = (s: GameState, id: string): number => (withCtx ? cities_.factionIncome(ctx, s, id) : cities_.factionIncome(s, id));
+  // A city's order: worked out (since the rework) or stored (before it). Versions before public order have none.
+  const orderModule = await load("src/systems/order.js").catch(() => ({}));
+  const ORDER_DATA = (await load("src/data/order.js").catch(() => ({}))).ORDER as { bands?: { content: number } } | undefined;
+  const contentFrom = ORDER_DATA?.bands?.content ?? 50;
+  const orderOf = (s: GameState, city: object): number | undefined =>
+    orderModule.cityOrder ? orderModule.cityOrder(ctx, s, city).total : (city as { order?: number }).order;
   const { factionUpkeep } = await load("src/systems/armies.js");
   // Versions before trade have no routes: every trade row shows 0.
   type Route = { by: string; cut?: boolean };
   const tradeRoutes: (s: GameState, city: object) => Route[] = (await load("src/systems/cities.js")).tradeRoutes ?? (() => []);
   const routeTurns = { all: 0, cut: 0 };
   // Versions before public order have no order: those rows show 0.
-  const order = { revolts: 0, putDown: 0, returned: 0, toRebels: 0, capitals: 0, chosen: 0, cityTurns: 0, restless: 0, unrest: 0, high: 0, low: 0 };
+  const order = { revolts: 0, putDown: 0, returned: 0, toRebels: 0, riots: 0, capitals: 0, chosen: 0, cityTurns: 0, restless: 0, unrest: 0, high: 0, low: 0 };
   const garrisons: number[] = [];
   const conqueredGarrisons: number[] = [];
   const takenOn = new Map<string, number>();
@@ -218,13 +232,17 @@ async function runWorker(): Promise<void> {
     turns: Number(option("turns")),
     seed,
     garrison: flag("garrison"),
+    prepare: (c: unknown, s: GameState) => {
+      ctx = c;
+      return s;
+    },
     onRound: (s: GameState) => {
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
       for (const city of Object.values(s.cities)) {
         if (city.owner === "rome") continue;
         order.cityTurns++;
-        const level = (city as { order?: number }).order;
-        if (level !== undefined && level < 50 && level >= 30) order.restless++;
+        const level = orderOf(s, city);
+        if (level !== undefined && level < contentFrom && level >= 30) order.restless++;
         if (level !== undefined && level < 30) order.unrest++;
         if (city.taxRate === "high") order.high++;
         if (city.taxRate === "low") order.low++;
@@ -251,6 +269,7 @@ async function runWorker(): Promise<void> {
         if (entry.text.includes("The garrison put it down")) order.putDown++;
         if (entry.text.includes(" and returned to ")) order.returned++;
         if (entry.text.includes(" and declared for no one")) order.toRebels++;
+        if (entry.text.includes(" is rioting: ")) order.riots++;
         if (entry.text.includes(" capital moves to ")) action.type === "moveCapital" ? order.chosen++ : order.capitals++;
       }
       const was = generalsIn(before);
@@ -404,6 +423,7 @@ async function runWorker(): Promise<void> {
     capitalsChosen: order.chosen,
     rebelCities: cities.filter((c) => c.owner === "rebels").length,
     restlessTurns: percent(order.restless, order.cityTurns),
+    riots: order.riots,
     unrestTurns: percent(order.unrest, order.cityTurns),
     highTaxTurns: percent(order.high, order.cityTurns),
     lowTaxTurns: percent(order.low, order.cityTurns),

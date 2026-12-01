@@ -42,7 +42,7 @@ export function showSettlement(el: SettlementElements, ctx: GameContext, state: 
         <strong class="settle-name">${def.name}</strong>
         <span class="settle-gold">+${formatNumber(outcome.gold)} gold</span>
         <span class="settle-people">${people}</span>
-        <span class="settle-hold" title="Order after the conquest, on normal taxes. The unrest fades over ${-ORDER.conquered} turns.">${hold}</span>
+        <span class="settle-hold" title="Order of ${ORDER.bands.content}% or more after the conquest, on normal taxes. The conquest malus fades over ${ORDER.conquestFadeTurns} turns.">${hold}</span>
         <span class="settle-text">${escapeHtml(def.description)}</span>
       </button>`;
   }).join("");
