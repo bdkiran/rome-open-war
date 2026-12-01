@@ -43,14 +43,14 @@ Agreed with the player: rows 1, 2, 3, 4, 7 and 8. The rest are recommendations.
 |---|---|---|---|
 | 1 | What a boat is | A piece on the water. Part of an army. A one-turn ferry. | **Agreed: a piece on the water**, in `state.fleets`, moving on sea tiles as scouts move on land. It can stay at sea between turns. |
 | 2 | Where it's trained | The Port, in its recruitment queue, at basic / advanced / elite by Port level (Jetty / Harbour / Great harbour), as unit buildings train regiments. | **Agreed.** |
-| 3 | Grouping | Boats stack into a **fleet**, as regiments into an army: one fleet per sea tile, at most 10 boats. Fleets merge and split like armies. | **Agreed.** A fleet of 10 boats carries 10 armies. |
-| 4 | Load | Every boat carries the same, whatever its tier. | **Agreed: one boat carries a full army**, up to 10 regiments. A fleet carries one army per boat. |
+| 3 | Grouping | Boats stack into a **fleet**, as regiments into an army: one fleet per sea tile, at most 10 boats. Fleets merge and split like armies. | **Agreed.** Whatever its size, 1 boat or 10, a fleet carries one army at most. |
+| 4 | Load | Every boat carries the same, whatever its tier. | **Agreed: a single boat carries a full army**, up to 10 regiments, and a fleet carries one army at most. Extra boats add nothing yet; they're the fleet's strength once sea battles exist (*Later*). |
 | 5 | What the tier changes | **a)** Speed. **b)** Nothing yet; strength in sea battles later. | **a) Speed:** 8 / 10 / 12 sea tiles a turn. A fleet moves at its slowest boat. Later, the tier also sets strength at sea, as it does for regiments. |
 | 6 | Names | Basic **Barges**, advanced **Transports**, elite **Galleys**. | Names only; they're one unit at three tiers. |
 | 7 | Fighting | None in this proposal. | **Agreed.** Fleets can't fight, can't be attacked, and block other fleets' tiles (one per tile). Sea battles come later. |
 | 8 | Cost | 120 gold, 2 gold a turn, 2 turns to build, at basic. | **Agreed.** Advanced and elite cost the tier multipliers (`TIERS`: ×1.5, ×2.1): 120 / 180 / 252 gold, upkeep 2 / 3 / 4. |
-| 9 | Boarding | An army on a land tile next to its own fleet boards it with a move. | **Boarding ends the army's movement; the fleet can still sail that turn.** An army boards only if it has movement left and the fleet has an empty boat. |
-| 10 | Landing | Each boat's army lands on its own empty land tile next to the fleet, or in your own city there. | **Landing uses the army's whole turn**: it lands only with full movement and then has none. It can't attack or lay siege the turn it lands. Never into an enemy city or onto an army. |
+| 9 | Boarding | An army on a land tile next to its own fleet boards it with a move. | **Boarding ends the army's movement; the fleet can still sail that turn.** An army boards only if it has movement left and the fleet isn't already carrying an army. |
+| 10 | Landing | The army lands on an empty land tile next to the fleet, or in your own city there. | **Landing uses the army's whole turn**: it lands only with full movement and then has none. It can't attack or lay siege the turn it lands. Never into an enemy city or onto an army. |
 | 11 | Launch | A finished boat appears on an empty sea tile next to the city, joining a fleet of yours there if there's room. | **This one.** If every sea tile next to the city is taken, it waits in the queue. |
 | 12 | Losing the port | Nothing happens to fleets at sea when their port falls. | **This one.** A faction that falls loses its fleets, and the regiments aboard, as it loses its armies. |
 | 13 | AI (step 1) | **a)** Builds and uses boats. **b)** Player only until step 2. | **a)**: if only the player sails, the player gets an edge the AI hasn't. And step 2 needs an AI that sails. See *AI*. |
@@ -62,11 +62,11 @@ Agreed with the player: rows 1, 2, 3, 4, 7 and 8. The rest are recommendations.
 | Trained in | A Port's recruitment queue (basic at a Jetty, up to advanced at a Harbour, up to elite at a Great harbour) |
 | Cost, basic / advanced / elite | 120 / 180 / 252 gold, upkeep 2 / 3 / 4 a turn, 2 turns |
 | Speed | 8 / 10 / 12 sea tiles a turn (each sea tile costs 1 point); a fleet moves at its slowest boat |
-| Load | One army (up to 10 regiments) a boat; at most 10 boats a fleet, so up to 10 armies aboard |
+| Load | One army (up to 10 regiments) a fleet, whether it has 1 boat or 10; at most 10 boats a fleet |
 | Sight | 3 tiles, water and shore, like an army's |
 | Moves on | Sea tiles only. One fleet per tile; never onto another faction's fleet |
-| Boarding | An army next to its own fleet, with movement left, takes an empty boat. Ends its movement. Some of its regiments may board and the rest stay ashore |
-| Landing | An army aboard with full movement lands from its boat on an empty land tile next to the fleet, or in its own city there (merging if there's room). Armies from one fleet land one boat at a time, each on its own tile. Then it has no movement, and it can't attack or lay siege that turn |
+| Boarding | An army next to its own fleet, with movement left, boards a fleet that carries no army. Ends its movement. Some of its regiments may board and the rest stay ashore |
+| Landing | An army aboard with full movement lands on an empty land tile next to the fleet, or in its own city there (merging if there's room). Then it has no movement, and it can't attack or lay siege that turn |
 | Aboard | Regiments pay upkeep as usual, can't be replenished or retrained, gain nothing, and can't be attacked |
 | Fleeing | A beaten army never flees onto boats (unchanged) |
 | Zone of control | None at sea. A fleet next to an enemy army or city is safe |
@@ -89,9 +89,9 @@ moves (`AGENTS.md`).
 1. **Data**: `src/data/boats.ts`, with `BOAT` (cost, upkeep, turns, speed by tier, sight,
    most boats a fleet). The Port's `purpose` in `data/buildings.ts` names boats.
 2. **State** (`src/core/state.ts`), plain data:
-   - `Boat { id; tier: Tier; cargo: Army | null }`.
-   - `Fleet { id; owner; tile; boats: Boat[]; movementLeft: number }`.
-     An army aboard keeps its regiments, its id and its general (if any).
+   - `Boat { id; tier: Tier }`.
+   - `Fleet { id; owner; tile; boats: Boat[]; movementLeft: number; cargo: Army | null }`.
+     The army aboard keeps its regiments, its id and its general (if any).
    - `GameState.fleets: Record<FleetId, Fleet>` and `nextFleetNumber`.
 3. **New `src/systems/boats.ts`**:
    - `reachableSeaTiles(ctx, state, fleet)`: a search over water tiles up to the fleet's
@@ -103,8 +103,8 @@ moves (`AGENTS.md`).
      next to each city are mapped at setup, like `City.seaDistances`, so it needs no
      topology).
 4. **Actions** (`src/core/actions.ts`): `trainBoat { cityId; tier }`,
-   `moveFleet { fleetId; boatIds; to }`, `board { armyId; regimentIds; fleetId }` (into
-   an empty boat), `land { fleetId; boatId; to }`.
+   `moveFleet { fleetId; boatIds; to }`, `board { armyId; regimentIds; fleetId }` (onto
+   a fleet with no army aboard), `land { fleetId; to }`.
 5. **Everything that walks every regiment** must also walk fleet cargo: upkeep
    (`factionUpkeep`), mercenary desertion, faction elimination
    (`eliminateIfDefeated`), regiment counts on the scoreboard, generals, and the
@@ -123,7 +123,7 @@ moves (`AGENTS.md`).
 New `tests/boats.test.ts`, below, plus these:
 
 - `tests/invariants.ts`: no army on water; no fleet on land; at most 10 boats a fleet;
-  at most one army and 10 regiments a boat; no two fleets on a tile; every regiment id unique
+  at most one army (10 regiments) aboard a fleet; no two fleets on a tile; every regiment id unique
   across armies and fleet cargo.
 - `tests/simulation.test.ts` needs no change: it already fails on any invalid AI order or
   AI debt, so AI boat orders and boat upkeep are checked by every game.
@@ -170,11 +170,10 @@ function shore(state: GameState): { sea: string; land: string } {
   }
   throw new Error("no shore");
 }
-/** A fleet of Rome's; the first boat carries `cargo`, the rest are empty. */
 function withFleet(state: GameState, tile: string, boats: number, tier: 1 | 2 | 3 = 1, cargo: Army | null = null): GameState {
   const fleet: Fleet = {
-    id: "f1", owner: "rome", tile, movementLeft: BOAT.speed[tier],
-    boats: Array.from({ length: boats }, (_, i) => ({ id: `b${i}`, tier, cargo: i === 0 ? cargo : null })),
+    id: "f1", owner: "rome", tile, movementLeft: BOAT.speed[tier], cargo,
+    boats: Array.from({ length: boats }, (_, i) => ({ id: `b${i}`, tier })),
   };
   return { ...state, fleets: { ...state.fleets, f1: fleet } };
 }
@@ -236,25 +235,22 @@ describe("a fleet", () => {
 });
 
 describe("boarding and landing", () => {
-  it("puts a whole army of 10 regiments in one boat, ending its move", () => {
+  it("carries a whole army of 10 regiments in a single boat, ending its move", () => {
     const { sea, land } = shore(newGame());
     const units = Array.from({ length: 10 }, (): UnitType => "spearmen");
     const s = withArmy(withFleet(newGame(), sea, 1), land, units);
     const after = apply(s, { type: "board", armyId: "a1", regimentIds: units.map((_, i) => `r${i}`), fleetId: "f1" });
-    const cargo = after.fleets.f1.boats[0].cargo!;
+    const cargo = after.fleets.f1.cargo!;
     assert.equal(cargo.regiments.length, 10);
     assert.ok(cargo.regiments.every((r) => r.movementLeft === 0));
     assert.equal(after.armies.a1, undefined, "nothing left ashore");
   });
 
-  it("needs an empty boat: a second army can't share one", () => {
+  it("carries one army at most, however many boats it has", () => {
     const { sea, land } = shore(newGame());
     const first: Army = { id: "a0", owner: "rome", tile: sea, destination: null, regiments: [{ id: "q0", unit: "spearmen", tier: 1, soldiers: 180, experience: 0, movementLeft: 12, pinned: false }] };
-    const s = withArmy(withFleet(newGame(), sea, 1, 1, first), land, ["archers"]);
+    const s = withArmy(withFleet(newGame(), sea, BOAT.maxBoats, 1, first), land, ["archers"]);
     assert.equal(try_(s, { type: "board", armyId: "a1", regimentIds: ["r0"], fleetId: "f1" }).ok, false);
-    const roomy = withArmy(withFleet(newGame(), sea, 2, 1, first), land, ["archers"]);
-    const after = apply(roomy, { type: "board", armyId: "a1", regimentIds: ["r0"], fleetId: "f1" });
-    assert.equal(after.fleets.f1.boats.filter((b) => b.cargo).length, 2);
   });
 
   it("lets the fleet sail after the army boards", () => {
@@ -272,11 +268,11 @@ describe("boarding and landing", () => {
       id: "a1", owner: "rome", tile: sea, destination: null,
       regiments: [{ id: "r0", unit: "spearmen", tier: 1, soldiers: 180, experience: 0, movementLeft, pinned: false }],
     });
-    assert.equal(try_(withFleet(newGame(), sea, 1, 1, aboard(0)), { type: "land", fleetId: "f1", boatId: "b0", to: land }).ok, false, "boarded this turn");
-    const after = apply(withFleet(newGame(), sea, 1, 1, aboard(12)), { type: "land", fleetId: "f1", boatId: "b0", to: land });
+    assert.equal(try_(withFleet(newGame(), sea, 1, 1, aboard(0)), { type: "land", fleetId: "f1", to: land }).ok, false, "boarded this turn");
+    const after = apply(withFleet(newGame(), sea, 1, 1, aboard(12)), { type: "land", fleetId: "f1", to: land });
     const army = Object.values(after.armies).find((a) => a.tile === land)!;
     assert.ok(army.regiments.every((r) => r.movementLeft === 0));
-    assert.equal(after.fleets.f1.boats[0].cargo, null);
+    assert.equal(after.fleets.f1.cargo, null);
   });
 
   it("never lands on an army or in an enemy city", () => {
@@ -284,7 +280,7 @@ describe("boarding and landing", () => {
     const enemyCity = Object.values(s.cities).find((c) => c.owner !== "rome" && adjacent(c.tile).some(water))!;
     const sea = adjacent(enemyCity.tile).find(water)!;
     const cargo: Army = { id: "a1", owner: "rome", tile: sea, destination: null, regiments: [{ id: "r0", unit: "spearmen", tier: 1, soldiers: 180, experience: 0, movementLeft: 12, pinned: false }] };
-    assert.equal(try_(withFleet(s, sea, 1, 1, cargo), { type: "land", fleetId: "f1", boatId: "b0", to: enemyCity.tile }).ok, false);
+    assert.equal(try_(withFleet(s, sea, 1, 1, cargo), { type: "land", fleetId: "f1", to: enemyCity.tile }).ok, false);
   });
 });
 
@@ -340,8 +336,10 @@ little, the levers are boat price and speed, and an AI that sails more readily.
 
 ## Open questions for review
 
-- At 120 gold a boat carrying a whole army, is the boat cheap next to what it carries
+- At 120 gold for one boat that carries a whole army, is it cheap next to what it carries
   (a full army costs about 2,000 gold)? Price is the first lever if the AI sails too much.
+- Until sea battles exist, a fleet has no reason to hold more than one boat (and a slower
+  boat slows it). Fine for step 1, or should extra boats do something now?
 - Speed as what the tier changes, before sea battles exist: or no difference yet?
 - Landing then waiting a turn before attacking or laying siege: or allow a siege on the
   turn it lands?
