@@ -819,14 +819,18 @@ so.
   from 3,000 to 1,100 before it was ever taken. In 8 AI games: cities taken
   390 (was 304), median AI income 450 a turn (was 391), factions fallen 15
   (unchanged); peacetime numbers unchanged, since no city starts that small.
-- **Training can take a city down to 400 people** (`ARMY_RULES.minCityPopulation`, was
-  1,000), so a small city can still raise a regiment or two. The AI's own floor of 2,000
-  outside emergencies is unchanged, so this mostly matters to the player and to the AI's
-  emergency training. In 8 seeds × 100 turns (without / with `--garrison`), against 1,000:
-  AI soldiers −1% / +4%, regiments alive 0% / +6%, factions fallen 5 to 6 / 5 to 5,
-  cities changing hands +3% / 0%, level-3 cities unchanged; AI income +14% / −36%, but
-  with ranges overlapping (220–911 vs 382–770, 135–823 vs 259–766), so that's noise
-  between seeds. No invalid orders, stuck turns or AI debt.
+- **No city goes below 400 people** (`ECONOMY.minCityPopulation`, through `peopleToSpare`).
+  Training stopped at 1,000, while sacking, enslaving, siege hunger, riots and revolts
+  stopped only at 1 person, so a city sacked again and again sat at 100–250 people. Now one
+  floor of 400 covers all of them, and training can take a small city lower than before, so
+  it can still raise a regiment or two. Plunder is still counted from everyone there when
+  the city fell. The growth floor (1,000) stays, so a drained city still recovers quickly,
+  and so does the AI's own training floor (`AI.minRecruitPopulation`, 2,000 outside
+  emergencies). Training alone at 400, in 8 seeds × 100 turns (without / with
+  `--garrison`), against 1,000: AI soldiers −1% / +4%, regiments alive 0% / +6%, factions
+  fallen 5 to 6 / 5 to 5, cities changing hands +3% / 0%, level-3 cities unchanged; AI
+  income +14% / −36%, but with ranges overlapping (220–911 vs 382–770, 135–823 vs
+  259–766), so that's noise between seeds. No invalid orders, stuck turns or AI debt.
 
 - **Growth slows only near the limit** (`ECONOMY.growthCurve` 1.25): a city grows at
   its rate × (1 − (people / limit)^1.25), was ^1. In the first 30 turns no city but the 16

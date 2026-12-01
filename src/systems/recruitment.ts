@@ -13,6 +13,7 @@ import {
   type RecruitOrder,
   type Regiment,
   type RegimentId,
+  peopleToSpare,
 } from "@/core/state.js";
 import { BUILDINGS } from "@/data/buildings.js";
 import { inUnrest } from "@/systems/order.js";
@@ -98,7 +99,7 @@ export function canTrain(ctx: GameContext, state: GameState, factionId: FactionI
     return { ok: false, reason: `The army in ${city.name} would have more than ${ARMY_RULES.maxRegiments} regiments. Move some out first.` };
   }
   // People to spare, counting everyone already queued.
-  const spare = city.population - ARMY_RULES.minCityPopulation - queuedPeople(city);
+  const spare = peopleToSpare(city.population) - queuedPeople(city);
   if (spare < regimentSize(unit) * ARMY_RULES.populationPerSoldier) {
     return { ok: false, reason: `${city.name} can't spare another ${fmt(regimentSize(unit))} people.` };
   }
@@ -219,7 +220,7 @@ function retrainAll(state: GameState, factionId: FactionId, cityId: CityId): Gam
       continue;
     }
     const needed = (regimentSize(regiment.unit) - regiment.soldiers) * ARMY_RULES.populationPerSoldier;
-    if (city.population - ARMY_RULES.minCityPopulation < needed) {
+    if (peopleToSpare(city.population) < needed) {
       kept.push(order); // not enough people yet: try again next turn
       continue;
     }
@@ -258,7 +259,7 @@ function trainNext(ctx: GameContext, state: GameState, factionId: FactionId, cit
   const army = armyAt(next, city.tile);
   const own = army && army.owner === factionId ? army : undefined;
   const needed = regimentSize(order.unit) * ARMY_RULES.populationPerSoldier;
-  if (city.population - ARMY_RULES.minCityPopulation < needed) return next;
+  if (peopleToSpare(city.population) < needed) return next;
   if (own && own.regiments.length >= ARMY_RULES.maxRegiments) return next;
 
   next = setCity(next, {

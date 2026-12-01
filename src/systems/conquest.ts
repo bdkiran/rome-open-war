@@ -8,6 +8,7 @@ import {
   type CityId,
   type FactionId,
   type GameState,
+  peopleToSpare,
 } from "@/core/state.js";
 import { LOOT_PER_LEVEL, SETTLEMENT, type SettlementChoice } from "@/data/conquest.js";
 import { cityLevel } from "@/systems/buildings.js";
@@ -28,8 +29,11 @@ export function settlementOutcome(state: GameState, city: City, choice: Settleme
   const levelBonus = 1 + LOOT_PER_LEVEL * (cityLevel(city) - 1);
   const others = citiesOf(state, city.owner).filter((c) => c.id !== city.id);
   // With nowhere to send them, the enslaved are lost too.
-  const moved = others.length > 0 ? Math.round(city.population * def.moved) : 0;
-  const lost = Math.round(city.population * def.lost) + (others.length > 0 ? 0 : Math.round(city.population * def.moved));
+  // No fate takes the city below the minimum: the killed stop there first, then the carried off.
+  const spare = peopleToSpare(city.population);
+  const wantMoved = others.length > 0 ? Math.round(city.population * def.moved) : 0;
+  const lost = Math.min(spare, Math.round(city.population * def.lost) + (others.length > 0 ? 0 : Math.round(city.population * def.moved)));
+  const moved = Math.min(spare - lost, wantMoved);
   return { gold: Math.round((city.population / 1000) * def.goldPer1000 * levelBonus), moved, lost };
 }
 
@@ -54,7 +58,7 @@ export function settleCity(state: GameState, factionId: FactionId, cityId: CityI
   const city = state.cities[cityId];
   const outcome = settlementOutcome(state, city, choice);
   const cities = { ...state.cities };
-  cities[cityId] = { ...city, unsettled: false, population: Math.max(1, city.population - outcome.moved - outcome.lost) };
+  cities[cityId] = { ...city, unsettled: false, population: city.population - outcome.moved - outcome.lost };
 
   const others = citiesOf(state, factionId).filter((c) => c.id !== cityId);
   others.forEach((other, i) => {

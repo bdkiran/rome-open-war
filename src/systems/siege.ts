@@ -12,6 +12,7 @@ import {
   type City,
   type FactionId,
   type GameState,
+  peopleToSpare,
 } from "@/core/state.js";
 import { SIEGE } from "@/data/siege.js";
 import type { TileId } from "@/map/topology.js";
@@ -147,7 +148,7 @@ export function processSieges(ctx: GameContext, state: GameState, besiegerId: Fa
 function attrition(state: GameState, city: City): GameState {
   let next = setCity(state, {
     ...city,
-    population: Math.max(1, Math.round(city.population * (1 - SIEGE.populationAttrition))),
+    population: city.population - Math.min(peopleToSpare(city.population), Math.round(city.population * SIEGE.populationAttrition)),
   });
   const garrison = armyAt(next, city.tile);
   if (!garrison || garrison.owner !== city.owner) return next;

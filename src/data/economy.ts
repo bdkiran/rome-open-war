@@ -13,6 +13,12 @@ export const ECONOMY = {
    */
   growthFloorPopulation: 1000,
   /**
+   * Nothing takes a city below this many people: training, sacking,
+   * enslaving, siege hunger, riots and revolts all stop here. A city that
+   * somehow has fewer keeps what it has.
+   */
+  minCityPopulation: 400,
+  /**
    * How late growth slows as a city nears its limit: it grows at its rate ×
    * (1 − (people / limit) ^ growthCurve). 1 slows evenly all the way up;
    * higher keeps more of the rate until close to the limit (at 1.25, a city

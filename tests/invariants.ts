@@ -1,5 +1,6 @@
 import { armiesOf, citiesOf, type GameState } from "@/core/state.js";
 import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
+import { ECONOMY } from "@/data/economy.js";
 import { MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
 import { ORDER } from "@/data/order.js";
@@ -72,7 +73,7 @@ export function brokenRules(state: GameState): string[] {
     if (city.owner === REBELS.id && (city.unsettled || city.isCapital || city.recruitQueue.length > 0 || city.constructionQueue.length > 0)) {
       broken.push(`${at}: rebel ${city.name} is unsettled, a capital, or has queues`);
     }
-    if (!(city.population > 0)) broken.push(`${at}: ${city.name} has ${city.population} people`);
+    if (!(city.population >= ECONOMY.minCityPopulation)) broken.push(`${at}: ${city.name} has ${city.population} people, under the minimum`);
     if (city.recruitQueue.length > ARMY_RULES.recruitQueueSize) broken.push(`${at}: ${city.name}'s recruitment queue overflows`);
     if (city.constructionQueue.length > CONSTRUCTION_QUEUE_SIZE) broken.push(`${at}: ${city.name}'s construction queue overflows`);
     if (!(city.siegeWorks >= 0 && city.siegeWorks <= SIEGE.maxWorks)) broken.push(`${at}: ${city.name} has ${city.siegeWorks} siege works`);
