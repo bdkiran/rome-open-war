@@ -31,6 +31,8 @@ describe("the triangle, regiment against regiment", () => {
     ["spearmen", "cavalry"],
     ["archers", "spearmen"],
     ["cavalry", "archers"],
+    ["swordsmen", "spearmen"],
+    ["cavalry", "swordsmen"],
   ];
   for (const [counter, victim] of counters) {
     it(`${counter} beat ${victim}, attacking or defending, on open or rough ground`, () => {
@@ -71,6 +73,25 @@ describe("stats", () => {
     assert.ok(open < rough, `${open} on open ground, ${rough} on rough`);
     // Defending cavalry never charge: the ground doesn't matter to them.
     assert.equal(soldiersToBeat("militia", regiment("cavalry"), OPEN), soldiersToBeat("militia", regiment("cavalry"), ROUGH));
+  });
+
+  it("gives swordsmen their bonus only against spearmen, and cavalry theirs only against swordsmen", () => {
+    // Swordsmen beat spearmen, but take more soldiers than that ratio to beat militia.
+    const vsSpear = soldiersToBeat("swordsmen", regiment("spearmen")) / soldiersToBeat("militia", regiment("spearmen"));
+    const vsMilitia = soldiersToBeat("swordsmen", regiment("militia")) / soldiersToBeat("militia", regiment("militia"));
+    assert.ok(vsSpear < vsMilitia, `${vsSpear} vs ${vsMilitia}`);
+    const cavVsSword = soldiersToBeat("cavalry", regiment("swordsmen")) / soldiersToBeat("militia", regiment("swordsmen"));
+    const cavVsMilitia = soldiersToBeat("cavalry", regiment("militia")) / soldiersToBeat("militia", regiment("militia"));
+    assert.ok(cavVsSword < cavVsMilitia, `${cavVsSword} vs ${cavVsMilitia}`);
+  });
+
+  it("halves arrows against swordsmen's shields", () => {
+    // In the volleys alone, archers kill half as many swordsmen as spearmen (per soldier, same armour aside).
+    const volleys = (target: UnitType) => {
+      const r = resolveBattle([{ unit: "archers", soldiers: 160 }], [{ unit: target, soldiers: 10000 }], ROUGH, null);
+      return r.defenderLosses;
+    };
+    assert.ok(Math.abs(volleys("swordsmen") / volleys("spearmen") - 0.5) < 0.05);
   });
 
   it("gives spearmen their anti-cavalry only against horsemen", () => {

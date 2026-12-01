@@ -83,15 +83,25 @@ to look at the map, but no more orders go through, or play again.
 - Scroll to zoom; you can zoom out until the whole map fits, and the view
   stays on the map
 - Click a tile, city or army to inspect it; Escape clears the selection. The
-  panel at the top left shows its details; the **bar along the bottom**
-  shows its cards: **Army** for an army's regiments (a city's garrison, or a
-  field army) and **Town** for the buildings a city has built
-- Select one of your cities to open its panel: its details, the tax rate
-  (the arrows lower or raise it), what it's building and training, and
-  buttons for the **city screen**: a large window over the map with the
-  Construction (what it can build next), Recruitment and Retraining tabs.
-  Tab, Shift+Tab or its ◀ ▶ buttons step through your cities without
-  closing it; Escape, × or a click outside it goes back to the map
+  **bar along the bottom** shows it: on the left, what's selected (a city's
+  figures, an army's general and strength, a scout, or a tile's terrain); in
+  the middle, **Army** (an army's regiments: a city's garrison or a field
+  army) and **Town** (the buildings a city has built) in ten slots; on the
+  right, four order buttons; and in the corner ◀ Cities ▶ and **End turn**.
+  Orders that don't apply right now stay in place, disabled, with the reason
+  in their tooltip (another faction's city or army shows them all disabled)
+- With one of your cities selected, **Build**, **Recruit** and **Retrain**
+  open the **city screen** on that tab: a large window over the map with its
+  details, the tax rate (the arrows lower or raise it) and the Construction
+  (what it can build next), Recruitment and Retraining tabs. Tab, Shift+Tab
+  or its ◀ ▶ buttons step through your cities without closing it; Escape, ×
+  or a click outside it goes back to the map. **Hire** opens the
+  mercenaries for hire around the city
+- With one of your armies outside a city selected, the order buttons are
+  **Hire** (mercenaries), **Watchtower** (built on the tile it stands on),
+  **Besiege** (an enemy city next to it) and **Cancel march**
+- With an empty tile selected, the bar shows its terrain, and **Watchtower**
+  where you could build one
 - **Left click selects; right click gives orders.** Left-click one of your
   armies (its regiment cards in the bottom bar choose which regiments to
   order), then
@@ -102,14 +112,14 @@ to look at the map, but no more orders go through, or play again.
   city lays siege to it (marching up first if needed) and opens the siege
   screen
 - Right-click a distant tile to send the selected army marching there over
-  several turns; Cancel march in the army panel stops it
+  several turns; Cancel march in the bottom bar stops it
 - Tab and Shift+Tab (or the ◀ Cities ▶ buttons) step through your cities
 - The top-right panel lists every faction with its people, soldiers and gold;
   click the income line under your treasury for a breakdown of where your
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
   army's upkeep)
-- **Reports** (right, under the faction list): at the start of each turn, what happened since
+- **Reports** (top left, under the title): at the start of each turn, what happened since
   your last one arrives as notifications: battles, sieges and cities involving
   you, your finished buildings and recruits, and world news (cities changing
   hands, factions falling). Click one to read it, × to dismiss it. They
@@ -117,7 +127,9 @@ to look at the map, but no more orders go through, or play again.
 - In the bottom bar's Army tab: Merge combines damaged regiments of the same
   type. Leave some regiments unticked to split the army; move onto a
   friendly army to merge
-- End turn with the button or Enter
+- End turn with the button in the bar's corner or Enter
+
+The game needs a window at least 1280 × 720 (zoom the page out on a smaller screen).
 
 ## The map
 
@@ -189,7 +201,7 @@ it and isn't drawn. It can't share a tile with another of your scouts. Select it
 tile (with an army or city there, open the bottom bar's **Agents** tab) and its
 card is ticked: right-click a highlighted tile to move it, within one turn's
 reach, as it can't take march orders. Click the card to untick it. With the scout
-selected, the side panel shows **Dismiss…**, which asks before it sends the scout
+selected, the bar's order buttons show **Dismiss**, which asks before it sends the scout
 home. Enemy scouts show only within your sight, and not inside armies or cities.
 
 **Watchtowers.** Select a tile of your own region (any land drawn in your
@@ -259,12 +271,12 @@ but needs enough people first.
 | Senate       | 3          | 15,000 people  | all its land holds | 1,200 gold | 6     |
 
 Capitals start at level 2 with their Forum; other cities start at level 1.
-No city starts with a Spear yard, Archery range or Stables: every city trains
+No city starts with a Barracks, Archery range or Stables: every city trains
 militia until it builds one.
 
 | Building | Effect per level (1 / 2 / 3)                               | Cost (1 / 2 / 3)     | Turns     |
 |----------|------------------------------------------------------------|----------------------|-----------|
-| Spear yard    | Trains basic / advanced / elite spearmen | 135 / 300 / 500 gold | 2 / 3 / 4 |
+| Barracks      | Trains basic / advanced / elite spearmen and swordsmen | 180 / 350 / 550 gold | 2 / 3 / 4 |
 | Archery range | Trains basic / advanced / elite archers  | 180 / 350 / 550 gold | 2 / 3 / 4 |
 | Stables       | Trains basic / advanced / elite cavalry  | 225 / 400 / 650 gold | 2 / 3 / 4 |
 | Walls    | +15% / +30% / +50% defense, on top of the city's 10%       | 180 / 400 / 700 gold | 2 / 3 / 4 |
@@ -410,19 +422,21 @@ remaining city becomes its capital.
 ## Armies
 
 Every unit is a set of battle stats (see **Battles** for how they're used).
-They make spearmen beat cavalry, archers beat spearmen and cavalry beat
-archers. Militia are big, cheap regiments of poor fighters.
+They make swordsmen beat spearmen, spearmen beat cavalry, and cavalry beat
+swordsmen and archers; archers beat spearmen and militia. Militia are big,
+cheap regiments of poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
 | Militia  | 12       | 20     | 20    | none                     | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
-| Spearmen | 12       | 30     | 30    | Anti-cavalry +60         | 180 soldiers | 162 gold                  | about 3 gold a turn         | a Spear yard     |
+| Spearmen | 12       | 30     | 30    | Anti-cavalry +60         | 180 soldiers | 162 gold                  | about 3 gold a turn         | a Barracks       |
+| Swordsmen | 12      | 35     | 30    | +30 against spearmen; shields halve arrows | 140 soldiers | 189 gold | about 3 gold a turn | a Barracks |
 | Archers  | 12       | 10     | 10    | Ranged 60                | 160 soldiers | 216 gold                  | about 3 gold a turn         | an Archery range |
-| Cavalry  | 16       | 60     | 20    | Charge +20, mounted      | 120 soldiers | 216 gold                  | about 3 gold a turn         | Stables          |
+| Cavalry  | 16       | 60     | 20    | Charge +20, +30 against swordsmen, mounted | 120 soldiers | 216 gold                  | about 3 gold a turn         | Stables          |
 
-Any city can train militia. Spearmen, archers and cavalry each need their own
-building, which even a level-1 city can build. Each level of that building
-unlocks a better **tier** of its unit:
+Any city can train militia. Spearmen and swordsmen need a Barracks, archers
+an Archery range and cavalry Stables, which even a level-1 city can build.
+Each level of the building unlocks a better **tier** of its units:
 
 | Tier     | Building level | Stats | Gold and upkeep | People |
 |----------|----------------|-------|-----------------|--------|
@@ -466,8 +480,8 @@ and refunded at once.
 
 **Mercenaries.** Every city's territory has mercenaries for hire, up to
 440 soldiers, whoever owns it. An army of yours standing anywhere in a
-territory (or your own empty city) can hire them at once, in the army's
-panel: a basic regiment of any unit, buildings or not. They join the army
+territory (or your own city) can hire them at once, with **Hire** in the
+bottom bar: a basic regiment of any unit, buildings or not. They join the army
 straight away, with the army's moves left, so they march on with it, and
 take no people (hired into an empty city, they can't move until your next
 turn). They cost twice as much as trained ones, to hire and to keep, and are
@@ -477,6 +491,7 @@ marked with a gold dot:
 |-------------|----------|--------------------|
 | Militia     | 198 gold | about 4 gold a turn |
 | Spearmen    | 324 gold | about 6 gold a turn |
+| Swordsmen   | 378 gold | about 6 gold a turn |
 | Archers     | 432 gold | about 6 gold a turn |
 | Cavalry     | 432 gold | about 7 gold a turn |
 
@@ -605,10 +620,12 @@ A battle is fought in **rounds**:
 
 1. **Volleys.** For two rounds only archers fight. Arrows ignore armor, which
    is why archers beat well-armored spearmen. Horsemen close fast: only the
-   first volley reaches them, at half effect.
+   first volley reaches them, at half effect. Swordsmen's shields halve
+   arrows.
 2. **Melee.** Then every regiment fights each round, killing soldiers by its
    attack over the target's armor. Spearmen add their anti-cavalry against
-   horsemen. Attacking cavalry add their charge in the first melee round, on
+   horsemen, swordsmen their bonus against spearmen, and cavalry theirs
+   against swordsmen. Attacking cavalry add their charge in the first melee round, on
    open ground (plains or desert) and never against a city.
 3. Each regiment's blows are spread over the enemy's regiments by size, and
    each round has a large element of luck.
@@ -753,7 +770,7 @@ to expect from them:
   trains only when it's empty or threatened, and an empty or threatened city
   that can't train hires mercenaries, and a damaged mercenary regiment is
   topped up where it stands), build walls near their
-  borders, advance their cities, build farms, then a spear yard, archery
+  borders, advance their cities, build farms, then a barracks, archery
   range and stables, then mines and ports, then a market once a city has a
   trade route, then walls and roads (roads come with the port where a city
   borders one of their own, since they carry trade there). They train

@@ -43,10 +43,12 @@ import { leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/sys
 //
 // A battle is fought in rounds. First come the volleys (COMBAT.volleys
 // rounds), when only ranged troops fight: arrows ignore armor, but horsemen
-// close fast, so only the first volley reaches them, at reduced effect. Then
-// the lines meet and every regiment fights in melee each round, dealing
-// losses by its attack over the target's armor; spearmen add their
-// anti-cavalry against horsemen, and attacking cavalry add their charge in
+// close fast, so only the first volley reaches them, at reduced effect, and
+// shields (swordsmen) halve them. Then the lines meet and every regiment
+// fights in melee each round, dealing losses by its attack over the target's
+// armor; spearmen add their anti-cavalry against horsemen, a unit adds its
+// bonus against particular units (swordsmen against spearmen, cavalry
+// against swordsmen), and attacking cavalry add their charge in
 // the first melee round on open ground. Each regiment's losses dealt are
 // spread over the enemy's regiments by their share of soldiers.
 //
@@ -78,6 +80,7 @@ export interface Battlefield {
 
 /** One kind of troops on a side, a unit at a tier and level, with its soldiers pooled: they all fight alike. */
 interface Kind {
+  unit: UnitType;
   stats: UnitStats;
   /** The tier's multiplier: better-drilled troops also weather arrows better. */
   drill: number;
@@ -95,7 +98,7 @@ function kindsOf(side: readonly Troops[]): { kinds: Kind[]; kindOf: number[] } {
     let i = keys.indexOf(key);
     if (i < 0) {
       i = keys.push(key) - 1;
-      kinds.push({ stats: unitStats(t.unit, tier, level), drill: TIERS[tier].stats, soldiers: 0 });
+      kinds.push({ unit: t.unit, stats: unitStats(t.unit, tier, level), drill: TIERS[tier].stats, soldiers: 0 });
     }
     kinds[i].soldiers += t.soldiers;
     return i;
@@ -109,11 +112,11 @@ const soldiersIn = (kinds: readonly { soldiers: number }[]) => kinds.reduce((sum
 function blow(from: Kind, to: Kind, round: number, charging: boolean): number {
   if (round < COMBAT.volleys) {
     if (from.stats.ranged === 0) return 0;
-    const arrows = from.stats.ranged / COMBAT.arrowDivisor / to.drill;
+    const arrows = (from.stats.ranged / COMBAT.arrowDivisor / to.drill) * to.stats.arrowsTaken;
     if (!to.stats.mounted) return arrows;
     return round === 0 ? arrows * COMBAT.rangedVsMounted : 0;
   }
-  let attack = from.stats.attack + (to.stats.mounted ? from.stats.antiCavalry : 0);
+  let attack = from.stats.attack + (to.stats.mounted ? from.stats.antiCavalry : 0) + (from.stats.bonusAgainst[to.unit] ?? 0);
   if (charging && round === COMBAT.volleys) attack += from.stats.charge;
   return attack / to.stats.armor;
 }

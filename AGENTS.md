@@ -83,8 +83,9 @@ src/
                (city name plates),
                mapView.ts (ViewState, MapCamera), input.ts, figures.ts (SVG
                unit art for panels), portraits.ts (generals' faces), colors.ts, format.ts
-  ui/          panels as HTML strings: infoPanel (side panel: facts + city
-               tabs), selectionBar (bottom bar: Army / Town cards), turnPanel
+  ui/          panels as HTML strings: dock (the bottom bar: what's
+               selected, Army / Town slots, order buttons, popups),
+               infoPanel (the city screen and its tabs), turnPanel
                (scoreboard, money breakdown), battlePanel, battleResult,
                siegePanel, settlementPanel, reports (notifications), gameOver,
                startScreen (how the game is won)

@@ -119,7 +119,7 @@ export class MapView3D {
   /**
    * Scouts on the map: they walk as armies do and stand in the middle of their
    * tile. A scout on a tile with an army or a city is inside it and isn't drawn
-   * (the selection bar's Agents tab shows it).
+   * (the bottom bar's Agents tab shows it).
    */
   private readonly scouts = new Map<string, { key: string; figure: Figure; tile: TileId; position: THREE.Vector3; walk: Walk | null }>();
   /** Battle clashes playing on the map. */

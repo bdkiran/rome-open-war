@@ -54,7 +54,7 @@ export function createCity(
     // Every city has a council hall; a capital starts with a forum (level 2). None can train more than militia yet.
     buildings: {
       government: isCapital ? 2 : 1,
-      spearYard: 0,
+      barracks: 0,
       archeryRange: 0,
       stables: 0,
       walls: 0,
