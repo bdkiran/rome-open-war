@@ -29,8 +29,8 @@ import { SIEGE } from "@/data/siege.js";
 import { armyHolding, attackOptions, marchRoute, marchSchedule, reachableTiles, siegeWorksPerTurn, stormBlocked as wallsBlocking } from "@/systems/armies.js";
 import { reachableScoutTiles, scoutAt } from "@/systems/scouts.js";
 import { fogged, visibleTiles } from "@/systems/vision.js";
-import { renderCityScreen, renderInfoPanel, type CityTab } from "@/ui/infoPanel.js";
-import { renderSelectionBar, type BarTab } from "@/ui/selectionBar.js";
+import { renderCityScreen, type CityTab } from "@/ui/infoPanel.js";
+import { renderDock, renderDockPopup, type DockPopup, type DockTab } from "@/ui/dock.js";
 import { patchHtml } from "@/ui/patchHtml.js";
 import { hideBattlePanel, showBattlePanel } from "@/ui/battlePanel.js";
 import { hideSiegePanel, showSiegePanel } from "@/ui/siegePanel.js";
@@ -78,9 +78,9 @@ function byId<T extends HTMLElement>(id: string): T {
 }
 
 const canvas = byId<HTMLCanvasElement>("map");
-const infoPanel = byId<HTMLElement>("tile-info");
+const dockMain = byId<HTMLElement>("dock-main");
+const dockPopup = byId<HTMLElement>("dock-popup");
 const cityScreen = byId<HTMLElement>("city-screen");
-const selectionBar = byId<HTMLElement>("selection-bar");
 const turnPanel = byId<HTMLElement>("turn-panel");
 const reportElements = {
   root: byId<HTMLElement>("reports"),
@@ -94,6 +94,7 @@ const turnElements = {
   treasury: byId<HTMLElement>("treasury"),
   factionList: byId<HTMLOListElement>("faction-list"),
   endTurnButton: byId<HTMLButtonElement>("end-turn"),
+  endTurnNumber: byId<HTMLElement>("end-turn-number"),
   prevCityButton: byId<HTMLButtonElement>("prev-city"),
   nextCityButton: byId<HTMLButtonElement>("next-city"),
   breakdown: byId<HTMLElement>("money-breakdown"),
@@ -150,11 +151,13 @@ const view: ViewState = {
 let cityTab: CityTab = "construction";
 /** Whether the city screen is open over the map, for the selected city. */
 let cityScreenOpen = false;
-/** The selection bar's tab, and the tile it was chosen for: a new selection starts on Army. */
-let barTab: BarTab = "army";
+/** The bottom bar's tab, and the tile it was chosen for: a new selection starts on Army. */
+let barTab: DockTab = "army";
+/** The panel an order button opened over the bottom bar (mercenaries, or which city to besiege). */
+let popup: DockPopup = null;
 /** Whether the player's scout on the selected tile is ticked to take orders (its card in the Agents tab). */
 let scoutPicked = true;
-/** Dismiss was clicked once for the selected scout: the side panel asks to confirm it. */
+/** Dismiss was clicked once for the selected scout: the bar asks to confirm it. */
 let confirmDismiss = false;
 let barTabFor: TileId | null = null;
 /** Regiments queued for retraining, and the city they're queued in. */
@@ -745,7 +748,10 @@ window.addEventListener(
     else if (!siegePanel.root.hidden) closeSiegePanel();
     else if (!battleResult.root.hidden) closeBattleResult();
     else if (cityScreenOpen) closeCityScreen();
-    else return;
+    else if (popup) {
+      popup = null;
+      renderInfo(controller.getState());
+    } else return;
     e.stopImmediatePropagation();
   },
   { capture: true },
@@ -787,16 +793,22 @@ window.addEventListener("keydown", (e) => {
   endPlayerTurn();
 });
 
-// Buttons in the panel: city tabs, recruitment cards, taxes, retraining, and army orders.
-/** Clicks in the side panel and the selection bar: tabs, orders, construction and recruitment. */
+/** Clicks in the bottom bar, its popup and the city screen: tabs, orders, construction and recruitment. */
 function handlePanelClick(e: MouseEvent): void {
   const target = e.target instanceof Element ? e.target.closest("button") : null;
   if (!target) return;
   const state = controller.getState();
   const city = view.selected ? cityAt(state, view.selected) : undefined;
 
-  if (target.dataset.barTab) {
-    barTab = target.dataset.barTab as BarTab;
+  if (target.dataset.dockPopup) {
+    const next = target.dataset.dockPopup as Exclude<DockPopup, null>;
+    popup = popup === next ? null : next;
+    renderInfo(state);
+  } else if (target.dataset.closePopup !== undefined) {
+    popup = null;
+    renderInfo(state);
+  } else if (target.dataset.barTab) {
+    barTab = target.dataset.barTab as DockTab;
     // Opening the Agents tab picks the scout up for orders, as selecting an army ticks its regiments.
     if (barTab === "agents") scoutPicked = true;
     confirmDismiss = false;
@@ -886,19 +898,20 @@ function handlePanelClick(e: MouseEvent): void {
   } else if (target.dataset.besiege) {
     const army = selectedArmy(state);
     const besieged = cityAt(state, target.dataset.besiege);
+    popup = null;
     if (army && besieged && dispatch({ type: "besiege", armyId: army.id, target: besieged.tile })) {
       refreshAll(controller.getState());
       openSiegePanel(besieged.id, army.regiments.filter((r) => chosen.has(r.id)).map((r) => r.id));
     }
   }
 }
-infoPanel.addEventListener("click", handlePanelClick);
+dockMain.addEventListener("click", handlePanelClick);
+dockPopup.addEventListener("click", handlePanelClick);
 cityScreen.addEventListener("click", (e) => {
   // A click on the dimmed map around the card goes back to the map.
   if (e.target === cityScreen) closeCityScreen();
   else handlePanelClick(e);
 });
-selectionBar.addEventListener("click", handlePanelClick);
 
 // ---- UI updates ---------------------------------------------------------
 
@@ -926,14 +939,19 @@ function syncBarTab(): void {
     barTabFor = view.selected;
     scoutPicked = true;
     confirmDismiss = false;
+    popup = null;
   }
 }
 
 function renderInfo(state: GameState): void {
   syncBarTab();
   const input = infoInput(state);
-  // Patched rather than rebuilt, so a click doesn't replay the card's animation or lose a list's scroll.
-  patchHtml(infoPanel, renderInfoPanel(input));
+  // Patched rather than rebuilt, so a click doesn't replay a box's animation or lose a list's scroll.
+  patchHtml(dockMain, renderDock(input, barTab));
+  const popupHtml = renderDockPopup(input, popup);
+  if (!popupHtml) popup = null;
+  patchHtml(dockPopup, popupHtml);
+  dockPopup.hidden = popupHtml === "";
   // The city screen stays open only while there's one of the player's cities to show.
   const screen = cityScreenOpen ? renderCityScreen(input) : "";
   if (!screen) cityScreenOpen = false;
@@ -942,9 +960,6 @@ function renderInfo(state: GameState): void {
     cityScreen.dataset.html = screen;
   }
   cityScreen.hidden = !cityScreenOpen;
-  const bar = renderSelectionBar(input, barTab);
-  patchHtml(selectionBar, bar);
-  selectionBar.hidden = bar === "";
 }
 
 /** The reports tray sits just under the turn panel, whose height changes with the faction list. */

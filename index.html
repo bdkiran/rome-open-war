@@ -17,14 +17,6 @@
   <section id="turn-panel" class="panel" aria-label="Turn">
     <div class="turn-header">
       <h2 id="turn-number"></h2>
-      <div class="turn-buttons">
-        <div class="city-cycler" role="group" aria-label="Your cities">
-          <button id="prev-city" type="button" class="secondary" title="Previous city (Shift+Tab)" aria-label="Previous city">&#9664;</button>
-          <span>Cities</span>
-          <button id="next-city" type="button" class="secondary" title="Next city (Tab)" aria-label="Next city">&#9654;</button>
-        </div>
-        <button id="end-turn" type="button" title="End turn (Enter)">End turn</button>
-      </div>
     </div>
     <p id="treasury" class="treasury"></p>
     <div id="money-breakdown" class="money-breakdown" hidden></div>
@@ -33,11 +25,23 @@
     <p id="turn-status" class="turn-status" aria-live="polite"></p>
   </section>
 
-  <aside id="tile-info" class="panel" aria-live="polite"></aside>
-
   <div id="city-screen" class="modal city-screen" hidden></div>
 
-  <section id="selection-bar" class="panel selection-bar" aria-label="Selected army or town" hidden></section>
+  <!-- The bar along the bottom: what's selected, its regiments or buildings, its orders, and End turn. -->
+  <section id="dock" class="dock" aria-label="Selection and orders">
+    <div id="dock-main" class="dock-main" aria-live="polite"></div>
+    <div class="dock-turn">
+      <div class="city-cycler" role="group" aria-label="Your cities">
+        <button id="prev-city" type="button" class="secondary" title="Previous city (Shift+Tab)" aria-label="Previous city">&#9664;</button>
+        <span>Cities</span>
+        <button id="next-city" type="button" class="secondary" title="Next city (Tab)" aria-label="Next city">&#9654;</button>
+      </div>
+      <button id="end-turn" type="button" class="end-turn" title="End turn (Enter)">End turn<span id="end-turn-number" class="end-turn-number"></span></button>
+    </div>
+  </section>
+  <div id="dock-popup" class="panel dock-popup" hidden></div>
+
+  <div class="too-small" role="alert">Unlimited War needs a window at least 1280 × 720. Make the window bigger, or zoom the page out.</div>
 
   <div id="notice" class="notice" role="status" hidden></div>
 

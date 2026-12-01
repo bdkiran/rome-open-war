@@ -66,150 +66,23 @@ export interface InfoPanelInput {
   chosenRegiments: ReadonlySet<RegimentId>;
   /** Whether the player's scout on the tile is ticked to take orders (its card in the Agents tab). */
   scoutPicked: boolean;
-  /** The player's scout taking orders, if one is: the side panel shows it, with Dismiss. */
+  /** The player's scout taking orders, if one is: the bottom bar shows it, with Dismiss. */
   orderedScout: ScoutId | null;
   /** Dismiss was clicked once: the panel asks to confirm it. */
   confirmDismiss: boolean;
 }
 
-/**
- * HTML for the selected tile: its army, its city (with the training form if
- * it's yours), and its terrain.
- */
-export function renderInfoPanel(input: InfoPanelInput): string {
-  const { state, tile } = input;
-  if (!tile) return `<p class="hint">Select a tile, city or army.</p>`;
-
-  const army = armyAt(state, tile);
-  const city = cityAt(state, tile);
-  const sections: string[] = [];
-  const scout = input.orderedScout ? state.scouts[input.orderedScout] : undefined;
-  if (scout) sections.push(scoutSection(input, scout));
-  const orders = army && !scout ? armySection(input, army) : "";
-  if (orders) sections.push(orders);
-  if (city) sections.push(citySection(input, city));
-  const mercenaries = mercenarySection(input, tile);
-  if (mercenaries) sections.push(mercenaries);
-  sections.push(terrainSection(state, tile, Boolean(army || city)));
-  const tower = watchtowerSection(input, tile);
-  if (tower) sections.push(tower);
-  const strangers = Object.values(state.scouts).filter((s) => s.tile === tile && s.owner !== input.humanId);
-  if (strangers.length > 0) {
-    sections.push(`<p class="terrain-line">${strangers.map((s) => `Scout (${escapeHtml(getFaction(state, s.owner)?.shortName ?? "enemy")})`).join(", ")}.</p>`);
-  }
-  if (input.ctx.topology.links?.().some(([a, b]) => a === tile || b === tile)) {
-    sections.push(`<p class="terrain-line">Sea crossing.</p>`);
-  }
-  return sections.join(`<hr>`);
-}
-
-/**
- * The scout taking orders: what it can do, and Dismiss, which asks first
- * (a dismissed scout is gone for good, with no refund).
- */
-function scoutSection(input: InfoPanelInput, scout: Scout): string {
-  const facts = `<p class="siege-note">Scout: ${scout.movementLeft} of ${SCOUT.movement} movement. Right-click a highlighted tile to move it.</p>`;
-  if (!input.playerTurn) return facts;
-  const dismiss = input.confirmDismiss
-    ? `<p class="hint">Dismiss this scout for good? No refund.</p>
-       <div class="confirm-row">
-         <button type="button" class="action secondary" data-dismiss-scout="${scout.id}">Dismiss</button>
-         <button type="button" class="action secondary" data-keep-scout>Keep</button>
-       </div>`
-    : `<button type="button" class="action secondary" data-ask-dismiss title="Send this scout home for good, ending its ${SCOUT.upkeep} gold upkeep. No refund.">Dismiss…</button>`;
-  return facts + dismiss;
-}
-
-/**
- * The army's orders: its march (with Cancel march), what's stopping it from
- * moving, and Besiege buttons. Empty when there's nothing to say. Its size
- * and regiments are in the selection bar.
- */
-function armySection(input: InfoPanelInput, army: Army): string {
-  const { state, humanId, playerTurn, chosenRegiments } = input;
-  const mine = army.owner === humanId;
-  const canOrder = mine && playerTurn;
-
-  let html = "";
-  if (mine && army.destination) {
-    html += `
-      <p class="siege-note">Marching to ${escapeHtml(placeLabel(input.state, army.destination))}.</p>
-      ${canOrder ? `<button type="button" class="action secondary" data-cancel-march="${army.id}">Cancel march</button>` : ""}`;
-  }
-  if (canOrder) {
-    const hint = orderHint(state, army, chosenRegiments);
-    if (hint) html += `<p class="hint">${hint}</p>`;
-    html += siegeButtons(input, army);
-  }
-  return html;
-}
-
-/** "Vostgrad", "near Vostgrad" or "the hills" for a tile. */
-function placeLabel(state: GameState, tile: TileId): string {
-  const city = cityAt(state, tile);
-  if (city) return city.name;
-  const near = state.cities[state.territory[tile]?.cityId ?? state.regions[tile] ?? ""];
-  if (near) return `near ${near.name}`;
-  return `the ${TERRAIN[state.tiles[tile].terrain].name.toLowerCase()}`;
-}
-
-/** A Besiege button for each enemy city next to the army, or its siege status if already besieged. */
-function siegeButtons(input: InfoPanelInput, army: Army): string {
-  const { ctx, state, humanId } = input;
-  return besiegeTargets(ctx, state, army)
-    .map((city) => {
-      if (city.besiegedBy === humanId) {
-        return `<p class="siege-note">Besieging ${escapeHtml(city.name)}: ${suppliesText(city)}.</p>`;
-      }
-      if (city.besiegedBy) {
-        const by = getFaction(state, city.besiegedBy)?.shortName ?? "another faction";
-        return `<p class="siege-note">${escapeHtml(city.name)} is already besieged by ${escapeHtml(by)}.</p>`;
-      }
-      return `<button type="button" class="action secondary" data-besiege="${city.tile}">Besiege ${escapeHtml(city.name)}</button>`;
-    })
-    .join("");
-}
-
-function suppliesText(city: City): string {
+export function suppliesText(city: City): string {
   return `it surrenders in ${city.supplies} turn${city.supplies === 1 ? "" : "s"}`;
 }
 
 /** A warning line for a besieged city. */
-function siegeStatus(state: GameState, city: City): string {
+export function siegeStatus(state: GameState, city: City): string {
   if (!city.besiegedBy) return "";
   const by = escapeHtml(getFaction(state, city.besiegedBy)?.shortName ?? "the enemy");
   const turns = `${city.supplies} turn${city.supplies === 1 ? "" : "s"}`;
   const garrison = Math.round(SIEGE.garrisonAttrition * 100);
   return `<p class="siege-warning">Besieged by ${by}: surrenders in ${turns}.</p>`;
-}
-
-/** Tells the player what the ticked regiments can do right now. */
-function orderHint(state: GameState, army: Army, chosen: ReadonlySet<RegimentId>): string {
-  const ticked = army.regiments.filter((r) => chosen.has(r.id));
-  if (army.regiments.every((r) => r.movementLeft <= 0)) return "No moves left this turn.";
-  if (besiegedCity(state, army)) return "Besieged: can only attack the besiegers.";
-  if (ticked.some((r) => r.pinned)) return "Held by an enemy's zone of control.";
-  if (ticked.some((r) => r.movementLeft <= 0)) return "Some chosen regiments have no moves left.";
-  return "";
-}
-
-/**
- * The settlement panel: its details, and for your own cities the tax rate,
- * what's under way, and buttons that open the city screen on a tab.
- */
-function citySection(input: InfoPanelInput, city: City): string {
-  const mine = city.owner === input.humanId;
-  let html = `
-    <div class="settlement">
-      ${cityHeading(city)}
-      ${cityDetails(input, city)}`;
-  if (mine) {
-    html += taxToggle(input, city);
-    html += capitalButton(input, city);
-    html += underWay(city);
-    if (input.playerTurn) html += cityScreenButtons();
-  }
-  return html + `</div>`;
 }
 
 /**
@@ -271,34 +144,6 @@ function cityHeading(city: City): string {
   return `<h2>${escapeHtml(city.name)}<span class="rank">Level ${cityLevel(city)}${city.isCapital ? ", capital" : ""}</span></h2>`;
 }
 
-/** Buttons that open the city screen on each of its tabs. */
-function cityScreenButtons(): string {
-  const button = (id: CityTab, label: string) => `<button type="button" class="secondary" data-city-tab="${id}">${label}</button>`;
-  return `
-    <div class="city-open">
-      ${button("construction", "Construction")}
-      ${button("recruitment", "Recruitment")}
-      ${button("retraining", "Retraining")}
-    </div>`;
-}
-
-/** One line each for the building and the regiment that come next, so the side panel still shows them. */
-function underWay(city: City): string {
-  const lines: string[] = [];
-  const work = city.constructionQueue[0];
-  if (work) {
-    const more = city.constructionQueue.length - 1;
-    lines.push(`Building ${escapeHtml(BUILDINGS[work.building].levels[work.level - 1].name)}: ${work.turnsLeft} turn${work.turnsLeft === 1 ? "" : "s"}${more ? `, ${more} more queued` : ""}.`);
-  }
-  const order = city.recruitQueue[0];
-  if (order) {
-    const name = order.kind === "scout" ? "a scout" : order.kind === "train" ? unitName(order.unit, order.tier) : `+${order.soldiers} ${UNITS[order.unit].name}`;
-    const more = city.recruitQueue.length - 1;
-    lines.push(`${order.kind === "retrain" ? "Retraining" : "Training"} ${escapeHtml(name)}${more ? `, ${more} more queued` : ""}.`);
-  }
-  return lines.map((line) => `<p class="hint under-way">${line}</p>`).join("");
-}
-
 /** The city's owner and figures: income, people, growth, supplies, defence, and any siege. */
 function cityDetails(input: InfoPanelInput, city: City): string {
   const { state, humanId } = input;
@@ -338,7 +183,7 @@ function cityDetails(input: InfoPanelInput, city: City): string {
  * The city's public order and its band, with what makes it up in the
  * tooltip. Only the owner sees it.
  */
-function orderFact(input: InfoPanelInput, city: City): string {
+export function orderFact(input: InfoPanelInput, city: City): string {
   const t = cityOrder(input.ctx, input.state, city);
   const band = orderBand(t.total);
   const parts: string[] = [];
@@ -362,7 +207,7 @@ function orderFact(input: InfoPanelInput, city: City): string {
 }
 
 /** "Riot next turn." or "Rioting: revolt next turn.", under the facts, while one is coming. */
-function unrestWarning(input: InfoPanelInput, city: City): string {
+export function unrestWarning(input: InfoPanelInput, city: City): string {
   const threat = unrestThreat(input.ctx, input.state, city);
   if (!threat) return "";
   return `<p class="hint order-warning">${threat === "revolt" ? "Rioting: revolt next turn." : "Riot next turn."}</p>`;
@@ -444,7 +289,7 @@ function cityTabs(input: InfoPanelInput, city: City): string {
  * A box per building the city can build next, with what it costs (click to
  * queue it), and the construction queue: what's being built, and how long it
  * has to go. Buildings it can't build yet are left out; one it can't afford
- * is greyed out. What's already built is in the selection bar's Town tab.
+ * is greyed out. What's already built is in the bottom bar's Town tab.
  */
 function constructionTab(input: InfoPanelInput, city: City): string {
   const { state, humanId } = input;
@@ -631,7 +476,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
  * once), and a button to top up the army's damaged mercenaries. Empty when
  * you have nothing here or it's not your turn.
  */
-function mercenarySection(input: InfoPanelInput, tile: TileId): string {
+export function mercenarySection(input: InfoPanelInput, tile: TileId): string {
   const { state, humanId, playerTurn } = input;
   if (!humanId || !playerTurn) return "";
   const army = armyAt(state, tile);
@@ -773,54 +618,7 @@ function recruitQueue(city: City, color: string): string {
     <div class="queue-row">${items || `<div class="queue-slot empty">Empty</div>`}</div>`;
 }
 
-/**
- * The tile's watchtower (whose it is, and who sees through it), or a button
- * to build one on the player's own land. Empty if neither applies.
- */
-function watchtowerSection(input: InfoPanelInput, tile: TileId): string {
-  const { state, humanId, playerTurn } = input;
-  if (state.watchtowers[tile]) {
-    const owner = getFaction(state, towerOwner(state, tile) ?? "");
-    const sighter = towerSighter(state, tile);
-    const held = sighter && sighter !== owner?.id ? `, held by ${getFaction(state, sighter)?.shortName ?? "an enemy"}` : "";
-    return `<p class="terrain-line" title="Sees ${VISION.watchtower} tiles around it. An enemy army standing on it sees through it instead.">Watchtower${owner ? ` (${escapeHtml(owner.shortName)})` : ""}${escapeHtml(held)}.</p>`;
-  }
-  if (!humanId || towerOwner(state, tile) !== humanId || cityAt(state, tile)) return "";
-  const check = canBuildWatchtower(state, humanId, tile);
-  const enabled = check.ok && playerTurn;
-  const title = check.ok ? `Sees ${VISION.watchtower} tiles around it, for good. Taken with the city.` : check.reason;
-  return `<button type="button" class="action secondary" data-watchtower="${tile}" ${enabled ? "" : "disabled"} title="${escapeHtml(title)}">Build watchtower (${formatNumber(WATCHTOWER.cost)})</button>`;
-}
-
-function terrainSection(state: GameState, tile: TileId, compact: boolean): string {
-  const terrain = TERRAIN[state.tiles[tile].terrain];
-  const defense = defenseBonusAt(state, tile);
-  const defenseText = defense > 0 ? `+${Math.round(defense * 100)}%` : "None";
-
-  if (compact) {
-    return `<p class="terrain-line">${terrain.name}. Defense bonus ${defenseText}.</p>`;
-  }
-
-  // Land outside every territory still shows the region it's drawn in, but earns its city nothing.
-  const claim = state.territory[tile];
-  const regionCity = state.cities[claim?.cityId ?? state.regions[tile] ?? ""];
-  const owner = regionCity ? getFaction(state, regionCity.owner) : undefined;
-  const ownerDetail = !regionCity ? "" : claim ? regionCity.name : `near ${regionCity.name}, not worked`;
-  const cost = terrain.passable ? enterCost(state, tile) : 0;
-  const move = !terrain.passable ? "Impassable" : cost < terrain.moveCost ? `${cost} (road)` : isRoadTile(state, tile) ? `${cost} (road, not built)` : `${cost}`;
-  return `
-    <h2>${terrain.name}</h2>
-    ${owner ? ownerLine(owner.name, owner.color, ownerDetail) : ""}
-    <dl>
-      <dt>Supports</dt><dd>${formatNumber(terrain.capacity)} people</dd>
-      <dt>Growth rate</dt><dd>${formatPercent(terrain.growth)}</dd>
-      ${terrain.mineable ? `<dt>Mining</dt><dd>A city's mine earns gold here</dd>` : ""}
-      <dt>Movement cost</dt><dd>${move}</dd>
-      <dt>Defense bonus</dt><dd>${defenseText}</dd>
-    </dl>`;
-}
-
 /** Upkeep can be fractional for small regiments: show one decimal below 10. */
-function formatUpkeep(n: number): string {
+export function formatUpkeep(n: number): string {
   return n < 10 ? String(Math.round(n * 10) / 10) : formatNumber(Math.round(n));
 }

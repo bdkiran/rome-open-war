@@ -83,15 +83,25 @@ to look at the map, but no more orders go through, or play again.
 - Scroll to zoom; you can zoom out until the whole map fits, and the view
   stays on the map
 - Click a tile, city or army to inspect it; Escape clears the selection. The
-  panel at the top left shows its details; the **bar along the bottom**
-  shows its cards: **Army** for an army's regiments (a city's garrison, or a
-  field army) and **Town** for the buildings a city has built
-- Select one of your cities to open its panel: its details, the tax rate
-  (the arrows lower or raise it), what it's building and training, and
-  buttons for the **city screen**: a large window over the map with the
-  Construction (what it can build next), Recruitment and Retraining tabs.
-  Tab, Shift+Tab or its ◀ ▶ buttons step through your cities without
-  closing it; Escape, × or a click outside it goes back to the map
+  **bar along the bottom** shows it: on the left, what's selected (a city's
+  figures, an army's general and strength, a scout, or a tile's terrain); in
+  the middle, **Army** (an army's regiments: a city's garrison or a field
+  army) and **Town** (the buildings a city has built) in ten slots; on the
+  right, four order buttons; and in the corner ◀ Cities ▶ and **End turn**.
+  Orders that don't apply right now stay in place, disabled, with the reason
+  in their tooltip (another faction's city or army shows them all disabled)
+- With one of your cities selected, **Build**, **Recruit** and **Retrain**
+  open the **city screen** on that tab: a large window over the map with its
+  details, the tax rate (the arrows lower or raise it) and the Construction
+  (what it can build next), Recruitment and Retraining tabs. Tab, Shift+Tab
+  or its ◀ ▶ buttons step through your cities without closing it; Escape, ×
+  or a click outside it goes back to the map. **Hire** opens the
+  mercenaries for hire around the city
+- With one of your armies outside a city selected, the order buttons are
+  **Hire** (mercenaries), **Watchtower** (built on the tile it stands on),
+  **Besiege** (an enemy city next to it) and **Cancel march**
+- With an empty tile selected, the bar shows its terrain, and **Watchtower**
+  where you could build one
 - **Left click selects; right click gives orders.** Left-click one of your
   armies (its regiment cards in the bottom bar choose which regiments to
   order), then
@@ -102,14 +112,14 @@ to look at the map, but no more orders go through, or play again.
   city lays siege to it (marching up first if needed) and opens the siege
   screen
 - Right-click a distant tile to send the selected army marching there over
-  several turns; Cancel march in the army panel stops it
+  several turns; Cancel march in the bottom bar stops it
 - Tab and Shift+Tab (or the ◀ Cities ▶ buttons) step through your cities
 - The top-right panel lists every faction with its people, soldiers and gold;
   click the income line under your treasury for a breakdown of where your
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
   army's upkeep)
-- **Reports** (right, under the faction list): at the start of each turn, what happened since
+- **Reports** (right, under the faction list, which scrolls when it's long): at the start of each turn, what happened since
   your last one arrives as notifications: battles, sieges and cities involving
   you, your finished buildings and recruits, and world news (cities changing
   hands, factions falling). Click one to read it, × to dismiss it. They
@@ -117,7 +127,9 @@ to look at the map, but no more orders go through, or play again.
 - In the bottom bar's Army tab: Merge combines damaged regiments of the same
   type. Leave some regiments unticked to split the army; move onto a
   friendly army to merge
-- End turn with the button or Enter
+- End turn with the button in the bar's corner or Enter
+
+The game needs a window at least 1280 × 720 (zoom the page out on a smaller screen).
 
 ## The map
 
@@ -189,7 +201,7 @@ it and isn't drawn. It can't share a tile with another of your scouts. Select it
 tile (with an army or city there, open the bottom bar's **Agents** tab) and its
 card is ticked: right-click a highlighted tile to move it, within one turn's
 reach, as it can't take march orders. Click the card to untick it. With the scout
-selected, the side panel shows **Dismiss…**, which asks before it sends the scout
+selected, the bar's order buttons show **Dismiss**, which asks before it sends the scout
 home. Enemy scouts show only within your sight, and not inside armies or cities.
 
 **Watchtowers.** Select a tile of your own region (any land drawn in your
@@ -468,8 +480,8 @@ and refunded at once.
 
 **Mercenaries.** Every city's territory has mercenaries for hire, up to
 440 soldiers, whoever owns it. An army of yours standing anywhere in a
-territory (or your own empty city) can hire them at once, in the army's
-panel: a basic regiment of any unit, buildings or not. They join the army
+territory (or your own city) can hire them at once, with **Hire** in the
+bottom bar: a basic regiment of any unit, buildings or not. They join the army
 straight away, with the army's moves left, so they march on with it, and
 take no people (hired into an empty city, they can't move until your next
 turn). They cost twice as much as trained ones, to hire and to keep, and are
