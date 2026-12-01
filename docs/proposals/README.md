@@ -20,6 +20,7 @@ and its doc is deleted. This folder only holds open proposals.
 | [Culture traits](culture-traits.md) | Proposed | Each culture gets a unit edge, an economic edge and a drawback |
 | [Diplomacy](diplomacy.md) | Proposed | Everyone starts at peace; factions declare war, ally (defensive pacts) and sign trade pacts |
 | [Boats](boats.md) | Proposed | Transports trained in ports, three tiers, grouped into fleets that carry an army; step 1 before the sea crossings are removed |
+| [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
 | [Battles](battles.md) | Proposed | Morale that carries over, frontage by terrain with reserves, and formation, doctrine and orders that decide the tactics (replaces battle stances) |
 | [Events](events.md) | Proposed | Seeded events: good and poor harvests that move order, and rebel armies that rise and attack |
 | [Public order, reworked](public-order.md) | Proposed | One order percentage worked out each turn, two lines, and riots that warn before a revolt |

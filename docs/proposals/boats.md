@@ -44,10 +44,10 @@ Agreed with the player: rows 1, 2, 3, 4, 7 and 8. The rest are recommendations.
 | 1 | What a boat is | A piece on the water. Part of an army. A one-turn ferry. | **Agreed: a piece on the water**, in `state.fleets`, moving on sea tiles as scouts move on land. It can stay at sea between turns. |
 | 2 | Where it's trained | The Port, in its recruitment queue, at basic / advanced / elite by Port level (Jetty / Harbour / Great harbour), as unit buildings train regiments. | **Agreed.** |
 | 3 | Grouping | Boats stack into a **fleet**, as regiments into an army: one fleet per sea tile, at most 10 boats. Fleets merge and split like armies. | **Agreed.** Whatever its size, 1 boat or 10, a fleet carries one army at most. |
-| 4 | Load | Every boat carries the same, whatever its tier. | **Agreed: a single boat carries a full army**, up to 10 regiments, and a fleet carries one army at most. Extra boats add nothing yet; they're the fleet's strength once sea battles exist (*Later*). |
+| 4 | Load | Every boat carries the same, whatever its tier. | **Agreed: a single boat carries a full army**, up to 10 regiments, and a fleet carries one army at most. Extra boats add nothing yet; they're the fleet's strength in [sea battles](sea-battles.md). |
 | 5 | What the tier changes | **a)** Speed. **b)** Nothing yet; strength in sea battles later. | **a) Speed:** 8 / 10 / 12 sea tiles a turn. A fleet moves at its slowest boat. Later, the tier also sets strength at sea, as it does for regiments. |
 | 6 | Names | Basic **Barges**, advanced **Transports**, elite **Galleys**. | Names only; they're one unit at three tiers. |
-| 7 | Fighting | None in this proposal. | **Agreed.** Fleets can't fight, can't be attacked, and block other fleets' tiles (one per tile). Sea battles come later. |
+| 7 | Fighting | None in this proposal. | **Agreed.** Fleets can't fight, can't be attacked, and block other fleets' tiles (one per tile). Sea battles are their own proposal ([Sea battles](sea-battles.md)). |
 | 8 | Cost | 120 gold, 2 gold a turn, 2 turns to build, at basic. | **Agreed.** Advanced and elite cost the tier multipliers (`TIERS`: ×1.5, ×2.1): 120 / 180 / 252 gold, upkeep 2 / 3 / 4. |
 | 9 | Boarding | An army on a land tile next to its own fleet boards it with a move. | **Boarding ends the army's movement; the fleet can still sail that turn.** An army boards only if it has movement left and the fleet isn't already carrying an army. |
 | 10 | Landing | The army lands on an empty land tile next to the fleet, or in your own city there. | **Landing uses the army's whole turn**: it lands only with full movement and then has none. It can't attack or lay siege the turn it lands. Never into an enemy city or onto an army. |
@@ -325,8 +325,8 @@ little, the levers are boat price and speed, and an AI that sails more readily.
 
 ## Later (not in this proposal)
 
-- **Sea battles:** fleets fight fleets; the tier sets strength; regiments aboard a sunk
-  boat are lost. A new battle mode in `systems/combat.ts`.
+- **Sea battles:** their own proposal, [Sea battles](sea-battles.md). Until then a fleet
+  has no reason to hold more than one boat; extra boats are its strength there.
 - **Blockades:** an enemy fleet on a port city's coast cuts its port gold and sea trade,
   and speeds a siege's surrender. From the naval transport proposal: the recommendation
   was to speed surrender (−2 supplies a turn) rather than add sea resupply, which would
@@ -338,8 +338,6 @@ little, the levers are boat price and speed, and an AI that sails more readily.
 
 - At 120 gold for one boat that carries a whole army, is it cheap next to what it carries
   (a full army costs about 2,000 gold)? Price is the first lever if the AI sails too much.
-- Until sea battles exist, a fleet has no reason to hold more than one boat (and a slower
-  boat slows it). Fine for step 1, or should extra boats do something now?
 - Speed as what the tier changes, before sea battles exist: or no difference yet?
 - Landing then waiting a turn before attacking or laying siege: or allow a siege on the
   turn it lands?
