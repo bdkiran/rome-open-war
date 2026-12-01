@@ -28,6 +28,8 @@ export interface TurnPanelElements {
   treasury: HTMLElement;
   factionList: HTMLOListElement;
   endTurnButton: HTMLButtonElement;
+  /** "Turn 4" under the End turn button in the bottom bar. */
+  endTurnNumber: HTMLElement;
   prevCityButton: HTMLButtonElement;
   nextCityButton: HTMLButtonElement;
   breakdown: HTMLElement;
@@ -41,6 +43,7 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
   const playerTurn = current.id === humanId && !outcome;
 
   el.turnNumber.textContent = `Turn ${state.turn}`;
+  el.endTurnNumber.textContent = `Turn ${state.turn}`;
   const holding = state.victory.holding;
   const holder = holding ? getFaction(state, holding.factionId) : undefined;
   if (outcome?.kind === "defeat") {

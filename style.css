@@ -1,8 +1,9 @@
 :root {
   --sea: #2b5063;
   --slate: rgba(25, 38, 46, 0.9);
-  /* Room kept at the bottom of the screen for the selection bar. */
-  --bar-space: 178px;
+  /* The bottom bar's height, and the room it keeps clear at the bottom of the screen. */
+  --dock-height: 176px;
+  --bar-space: calc(var(--dock-height) + 12px);
   --bone: #ece4d0;
   --bone-dim: #b9b19e;
   --brass: #e0b54f;
@@ -88,7 +89,7 @@ html, body {
 .city-plate .work .order { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
 .settlement-details .order-uneasy { color: #f0c36f; }
 .settlement-details .order-unrest { color: #f0806f; }
-:is(#tile-info, #city-screen) .hint.order-warning { margin-top: 6px; color: #f0806f; font-weight: 600; }
+:is(#dock-popup, #city-screen) .hint.order-warning { margin-top: 6px; color: #f0806f; font-weight: 600; }
 .city-plate .work .order.uneasy { color: #f0c36f; }
 .city-plate .work .order.unrest { color: #f0806f; }
 .city-plate .work svg {
@@ -135,26 +136,18 @@ html, body {
   box-shadow: 0 6px 20px rgba(8, 16, 20, 0.35);
 }
 
-/* The side panel sits under the title; the selection bar keeps the bottom of the screen. */
-#tile-info {
-  left: 20px;
-  top: 76px;
-  width: 364px;
-  max-height: calc(100vh - 76px - var(--bar-space));
-  overflow-y: auto;
-}
-:is(#tile-info, #city-screen) hr {
+:is(#dock-popup, #city-screen) hr {
   border: none;
   border-top: 1px solid rgba(224, 181, 79, 0.25);
   margin: 14px 0;
 }
-:is(#tile-info, #city-screen) h3 {
+:is(#dock-popup, #city-screen) h3 {
   margin: 16px 0 8px;
   font-size: 15px;
   font-weight: 600;
 }
-:is(#tile-info, #city-screen) .terrain-line { margin: 0; color: var(--bone-dim); }
-:is(#tile-info, #city-screen) .action {
+:is(#dock-popup, #city-screen) .terrain-line { margin: 0; color: var(--bone-dim); }
+:is(#dock-popup, #city-screen) .action {
   width: 100%;
   margin-top: 10px;
 }
@@ -164,10 +157,8 @@ button.secondary {
   border: 1px solid rgba(224, 181, 79, 0.6);
 }
 button.secondary:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
-:is(#tile-info, #city-screen) .siege-note { margin: 10px 0 0; color: var(--brass); }
-#tile-info .confirm-row { display: flex; gap: 8px; }
-#tile-info .confirm-row .action { flex: 1; }
-:is(#tile-info, #city-screen) .siege-warning {
+:is(#dock-popup, #city-screen) .siege-note { margin: 10px 0 0; color: var(--brass); }
+:is(#dock-popup, #city-screen) .siege-warning {
   margin: 12px 0 0;
   padding: 8px 10px;
   border-left: 3px solid #e2412f;
@@ -177,12 +168,12 @@ button.secondary:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 }
 
 /* Reports: notifications at the start of each turn */
-/* Under the turn panel: main.ts sets its top and max-height from the turn panel's height. */
+/* Top left, under the title, kept clear of the bottom bar; the list scrolls when it's long. */
 #reports {
-  right: 20px;
-  top: 420px;
+  left: 20px;
+  top: 76px;
   width: 380px;
-  max-height: calc(100vh - 420px - var(--bar-space));
+  max-height: calc(100vh - 76px - var(--bar-space));
   display: flex;
   flex-direction: column;
   padding: 10px 12px;
@@ -228,23 +219,23 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
 .report-recruitment { --kind: #8fb8d8; }
 .report-war { --kind: #d98cd9; }
 
-:is(#tile-info, #city-screen) h2 {
+:is(#dock-popup, #city-screen) h2 {
   margin: 0 0 10px;
   font-family: var(--serif);
   font-size: 22px;
   font-weight: 600;
 }
-:is(#tile-info, #city-screen) dl {
+:is(#dock-popup, #city-screen) dl {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 16px;
   margin: 0;
 }
-:is(#tile-info, #city-screen) dt { color: var(--bone-dim); }
-:is(#tile-info, #city-screen) dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-:is(#tile-info, #city-screen) .hint { margin: 12px 0 0; color: var(--bone-dim); }
-:is(#tile-info, #city-screen) .hint:first-child { margin-top: 0; }
-:is(#tile-info, #city-screen) .owner {
+:is(#dock-popup, #city-screen) dt { color: var(--bone-dim); }
+:is(#dock-popup, #city-screen) dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+:is(#dock-popup, #city-screen) .hint { margin: 12px 0 0; color: var(--bone-dim); }
+:is(#dock-popup, #city-screen) .hint:first-child { margin-top: 0; }
+:is(#dock-popup, #city-screen) .owner {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -252,11 +243,16 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
   color: var(--bone-dim);
 }
 
+/* Kept clear of the bottom bar: the faction list scrolls if the window is too short for it. */
 #turn-panel {
   top: 16px;
   right: 20px;
   width: 380px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 16px - var(--bar-space));
 }
+#turn-panel .faction-list { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
 .turn-header {
   display: flex;
   align-items: center;
@@ -264,7 +260,6 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
   gap: 12px;
   margin-bottom: 10px;
 }
-.turn-buttons { display: flex; gap: 6px; }
 .turn-header h2 {
   margin: 0;
   font-family: var(--serif);
@@ -436,17 +431,17 @@ button:focus-visible {
   font-weight: 600;
   color: var(--brass);
 }
-:is(#tile-info, #city-screen) .settlement-details {
+:is(#dock-popup, #city-screen) .settlement-details {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 4px 8px;
 }
-:is(#tile-info, #city-screen) .settlement-details dd { text-align: left; white-space: nowrap; }
+:is(#dock-popup, #city-screen) .settlement-details dd { text-align: left; white-space: nowrap; }
 .muted { color: var(--bone-dim); }
 .income-table { width: 100%; margin: 10px 0 0; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .income-table th { padding: 1px 0; font-weight: normal; text-align: left; color: var(--bone-dim); }
 .income-table td { padding: 1px 0; text-align: right; }
 .income-table tfoot :is(th, td) { padding-top: 4px; border-top: 1px solid rgba(224, 181, 79, 0.3); color: inherit; font-weight: 600; }
-:is(#tile-info, #city-screen) .settlement-details dd.limited { color: #f0c36f; cursor: help; }
+:is(#dock-popup, #city-screen) .settlement-details dd.limited { color: #f0c36f; cursor: help; }
 
 .tax-toggle {
   display: grid;
@@ -510,7 +505,7 @@ button.city-tab[aria-selected="true"] {
   margin: 2px 0 0;
 }
 .box-grid.units { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-:is(#tile-info, #city-screen) .box-grid + .terrain-line { margin-top: 8px; }
+:is(#dock-popup, #city-screen) .box-grid + .terrain-line { margin-top: 8px; }
 .reg-box,
 .unit-box {
   position: relative;
@@ -683,14 +678,11 @@ button.queue-cancel {
 button.queue-cancel:hover { color: #fff; background: #b8432f; }
 .queue-actions .action { margin-top: 10px; }
 
-/* The side panel's way into the city screen, and what's under way meanwhile */
-#tile-info .under-way { margin: 10px 0 0; font-size: 13px; }
-#tile-info .under-way + .under-way { margin-top: 2px; }
-.city-open { display: flex; gap: 6px; margin-top: 14px; }
-.city-open button { flex: 1; padding: 8px 4px; font-size: 13px; }
 
 /* The city screen: one of the player's cities, over most of the screen */
+/* It leaves the bottom bar showing, so the bar's buttons still switch its tabs. */
 .city-screen { place-items: stretch center; padding: 28px; }
+.modal.city-screen { bottom: var(--dock-height); grid-template-rows: minmax(0, 1fr); }
 .city-screen-card {
   display: flex;
   flex-direction: column;
@@ -778,7 +770,7 @@ button.city-screen-close:hover { background: rgba(224, 181, 79, 0.25); }
 .notice {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(var(--bar-space) + 12px);
   z-index: 5;
   transform: translateX(-50%);
   max-width: min(460px, calc(100vw - 40px));
@@ -998,8 +990,7 @@ button.settle-card:focus-visible { background: rgba(224, 181, 79, 0.12); border-
 
 @media (max-width: 600px) {
   .title-plate h1 { font-size: 26px; }
-  #tile-info { left: 12px; width: 180px; }
-  #turn-panel { top: auto; bottom: 20px; right: 12px; width: 200px; }
+  #turn-panel { right: 12px; width: 200px; }
   #turn-panel .treasury {
   margin: 0 0 12px;
   font-variant-numeric: tabular-nums;
@@ -1034,33 +1025,7 @@ button.settle-card:focus-visible { background: rgba(224, 181, 79, 0.12); border-
   .faction-list-header { display: none; }
 }
 
-/* Selection bar: cards for the selected army (its regiments) or town (its buildings) */
-.selection-bar {
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100vw - 40px);
-  padding: 0 10px 10px;
-}
-.selection-bar[hidden] { display: none; }
-.bar-tabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid rgba(224, 181, 79, 0.35);
-}
-button.bar-tab {
-  padding: 6px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--bone-dim);
-  background: transparent;
-  border: 1px solid transparent;
-  border-top: none;
-  border-radius: 0 0 2px 2px;
-}
-button.bar-tab:hover:not(:disabled) { color: var(--bone); background: rgba(236, 228, 208, 0.06); }
-button.bar-tab[aria-selected="true"] { color: var(--bone); background: rgba(224, 181, 79, 0.16); border-color: rgba(224, 181, 79, 0.35); }
+/* Small buttons on the bottom bar's tab row: Merge, Cancel march */
 button.bar-action {
   margin: 0 0 4px auto;
   padding: 4px 10px;
@@ -1070,9 +1035,6 @@ button.bar-action {
   border: 1px solid rgba(224, 181, 79, 0.6);
 }
 button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
-.bar-tabs { align-items: flex-end; }
-.bar-cards { display: flex; gap: 4px; overflow-x: auto; }
-.bar-cards .reg-box { width: 62px; flex: none; }
 .town-card {
   display: grid;
   justify-items: center;
@@ -1172,7 +1134,210 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 .xp-pip { width: 4px; height: 4px; border-radius: 50%; background: rgba(236, 228, 208, 0.25); }
 .xp-pip.on { background: var(--brass); }
 
-/* Mercenaries in the army's side panel: the four units on one row. */
+/* Mercenaries in the bottom bar's Hire popup: the units in one row. */
 .box-grid.units.mercs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .box-grid.units.mercs .figure { width: 44px; }
 .box-grid.units.mercs + .action { margin-top: 6px; }
+
+/* ---- The bottom bar ----------------------------------------------------------
+   One solid band across the bottom: what's selected, its regiments or buildings
+   (Army / Town tabs over ten slots), four order slots, then the city selector and
+   End turn. The map stops above it. */
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: var(--dock-height);
+  display: flex;
+  box-sizing: border-box;
+  background: #121c22;
+  border-top: 2px solid #8a7337;
+  overflow-x: auto;
+}
+.dock-main { display: contents; }
+.dock-selection,
+.dock-middle,
+.dock-orders,
+.dock-turn { box-sizing: border-box; height: 100%; }
+.dock-selection {
+  flex: none;
+  width: 280px;
+  padding: 14px 20px;
+  border-right: 1px solid rgba(236, 228, 208, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+.dock-heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dock-selection h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dock .rank { font-size: 12px; font-weight: 600; color: var(--brass); white-space: nowrap; }
+.dock-owner { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--bone-dim); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock-owner .swatch { width: 10px; height: 10px; flex: none; }
+.dock-facts {
+  margin: 2px 0 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 3px;
+  font-size: 13px;
+}
+.dock-facts dt { color: var(--bone-dim); }
+.dock-facts dd { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dock-status { margin: 0; font-size: 12px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock .order-warning,
+.dock .siege-warning { margin: 0; padding: 0; border: none; background: none; font-size: 12px; font-weight: 600; color: #f0806f; }
+.dock-hint { margin: auto 0; font-size: 14px; color: var(--bone-dim); }
+.dock-general { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: help; }
+.dock-portrait { flex: none; width: 46px; height: 52px; display: flex; border: 2px solid; border-radius: 4px; background: #d8ccb3; overflow: hidden; }
+.dock-portrait svg { width: 100%; height: 100%; }
+.dock-general-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+
+.dock-middle { flex: 1 1 auto; min-width: 360px; padding: 0 16px 12px; display: flex; flex-direction: column; }
+.dock-tabs { flex: none; display: flex; align-items: stretch; gap: 2px; height: 32px; border-bottom: 1px solid rgba(236, 228, 208, 0.14); }
+button.dock-tab {
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bone-dim);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+button.dock-tab:hover:not(:disabled) { color: var(--bone); background: rgba(236, 228, 208, 0.06); }
+button.dock-tab[aria-selected="true"] { color: var(--bone); background: rgba(224, 181, 79, 0.1); border-bottom-color: var(--brass); }
+.dock-tab-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.dock-tab-actions button.bar-action { margin: 0; }
+.dock-tab-note { font-size: 12px; color: var(--bone-dim); white-space: nowrap; }
+.dock-slots {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 10px;
+}
+.dock-slots > .reg-box,
+.dock-slots > .town-card { width: auto; min-width: 0; align-content: end; }
+.dock-slot-empty { border: 1px dashed rgba(236, 228, 208, 0.14); border-radius: 2px; background: rgba(0, 0, 0, 0.18); }
+.dock-slots-note,
+.dock-note {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed rgba(236, 228, 208, 0.16);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+.dock-slots-note { grid-column: 1 / -1; }
+.dock-note { flex: 1; margin-top: 12px; }
+
+.dock-orders {
+  flex: none;
+  width: 300px;
+  padding: 12px 14px;
+  border-left: 1px solid rgba(236, 228, 208, 0.14);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+button.dock-order {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--bone);
+  background: #1d2c34;
+  border: 1px solid rgba(224, 181, 79, 0.5);
+}
+button.dock-order:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
+button.dock-order:disabled { opacity: 1; color: var(--bone-dim); background: rgba(0, 0, 0, 0.2); border-color: rgba(236, 228, 208, 0.12); }
+button.dock-order svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--brass); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+button.dock-order:disabled svg { stroke: #6f6a5e; }
+button.dock-order[aria-pressed="true"],
+button.dock-order[aria-pressed="true"]:hover:not(:disabled) { color: #121c22; background: var(--brass); border-color: var(--brass); }
+button.dock-order[aria-pressed="true"] svg { stroke: #121c22; }
+button.dock-order[aria-pressed="true"] .dock-order-sub { color: #3a3220; }
+.dock-order-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; overflow: hidden; }
+.dock-order-sub { font-size: 11px; font-weight: 400; color: var(--bone-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock-order-empty { border: 1px dashed rgba(236, 228, 208, 0.12); border-radius: 2px; }
+
+.dock-turn {
+  flex: none;
+  width: 156px;
+  padding: 12px 14px;
+  border-left: 1px solid rgba(236, 228, 208, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dock-turn .city-cycler { justify-content: space-between; }
+.dock-turn .city-cycler button { width: 36px; height: 36px; padding: 0; }
+button.end-turn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 700;
+}
+.end-turn-number { font-family: var(--sans); font-size: 12px; font-weight: 500; color: #4a4434; }
+
+/* What an order button opened (mercenaries, or which city to besiege), just above the bar's orders. */
+.dock-popup {
+  right: 164px;
+  bottom: calc(var(--dock-height) + 8px);
+  z-index: 3;
+  width: min(440px, calc(100vw - 32px));
+}
+.dock-popup[hidden] { display: none; }
+.dock-popup .queue-title { margin: 0 28px 8px 0; font-size: 14px; font-weight: 600; }
+.dock-popup-list { display: grid; gap: 6px; }
+.dock-popup-list .action { margin-top: 0; }
+button.dock-popup-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; font-size: 18px; color: var(--bone-dim); background: none; }
+button.dock-popup-close:hover:not(:disabled) { color: var(--bone); background: none; }
+
+@media (max-width: 1360px) {
+  .dock-selection { width: 240px; padding: 12px 16px; }
+  .dock-orders { width: 272px; }
+}
+
+/* The game is laid out for windows of at least 1280 × 720; below that it asks for a bigger one. */
+.too-small { display: none; }
+@media (max-width: 1279px), (max-height: 719px) {
+  .too-small {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #0d151a;
+    color: var(--bone);
+    font-family: var(--serif);
+    font-size: 20px;
+    text-align: center;
+  }
+}
