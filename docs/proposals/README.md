@@ -25,3 +25,4 @@ and its doc is deleted. This folder only holds open proposals.
 | [Events](events.md) | Proposed | Seeded events: good and poor harvests that move order, and rebel armies that rise and attack |
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
 | [Skirmishers](skirmishers.md) | Proposed | A javelin line with shields and real melee: hunts archers and militia, loses to spearmen, swordsmen and cavalry |
+| [Minimum population](min-population.md) | Proposed (prototyped) | Training can take a city down to 400 people (was 1,000); other losses unchanged |
