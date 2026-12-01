@@ -18,8 +18,8 @@ and its doc is deleted. This folder only holds open proposals.
 | Proposal | Status | In short |
 |---|---|---|
 | [Culture traits](culture-traits.md) | Proposed | Each culture gets a unit edge, an economic edge and a drawback |
-| [Diplomacy](diplomacy.md) | Proposed | Peace, truces and tribute, or deliberately none |
-| [Naval transport](naval-transport.md) | Proposed | Transports along the coast, and blockades of port cities |
+| [Diplomacy](diplomacy.md) | Proposed | Everyone starts at peace; factions declare war, ally (defensive pacts) and sign trade pacts |
+| [Boats](boats.md) | Proposed | Transports trained in ports, three tiers, grouped into fleets that carry an army; step 1 before the sea crossings are removed |
 | [Battles](battles.md) | Proposed | Morale that carries over, frontage by terrain with reserves, and formation, doctrine and orders that decide the tactics (replaces battle stances) |
 | [Events](events.md) | Proposed | Seeded events: good and poor harvests that move order, and rebel armies that rise and attack |
 | [Public order, reworked](public-order.md) | Proposed | One order percentage worked out each turn, two lines, and riots that warn before a revolt |

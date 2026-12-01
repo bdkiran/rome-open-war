@@ -41,6 +41,10 @@ so.
   A crossing never lands on a city tile: Sicily–Africa once joined
   Lilybaeum to Carthago directly, so an army in one could besiege the other
   across the sea. `tests/map.test.ts` checks no two cities touch.
+- **Crossing the sea by boat only (direction, not built yet).** The player wants the sea
+  crossed only by boats trained in ports, so the crossings are to go (see
+  `docs/proposals/boats.md`). A sail order with no ship on the map (an army in a port
+  jumps to a shore in range) was set aside for boats as pieces on the water.
 - **Every starting city can reach level 3**, still true with the new city
   list (see below). Tarsus's land held only 14,000
   people (the Senate needs 15,000) because the Taurus band buried it in
