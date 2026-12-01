@@ -40,12 +40,48 @@ The prototype, 8 seeds × 100 turns, against master:
 - **Everything else:** within the spread between seeds.
 - **Checks:** no invalid AI orders, stuck turns or AI debt; `npm test` 232/232.
 
+## What it frees up, and what needs balancing
+
+Lowering the floor from 1,000 to 400 gives **every city 600 more people it can train
+from**: about 2–3 regiments of militia (220 each) or 3–5 regiments of line infantry. It
+works as a reserve the city can draw on once; growth then refills it as usual. Measured on
+master over 8 seeds × 100 turns, without `--garrison`:
+
+| | Turn 10 | Turn 25 | Turn 50 |
+|---|---|---|---|
+| Level-1 cities | 41 | 41 | 29–34 |
+| …under 1,000 people (where the old floor already binds) | 0 | 0–1 | 0 |
+| …under 1,600 people | 0–1 | 0–3 | 0–1 |
+| Level-2 cities | 16 | 16 | 21–26 |
+| People freed across all cities | 34,200 | about 34,000 | about 34,000 |
+
+| AI training orders a game | All | In cities under 2,000 | Under 1,600 |
+|---|---|---|---|
+| 8 seeds | 554–610 | 2–16 (under 3%) | 0–6 (1% or less) |
+
+What this means:
+
+- **The AI hardly reaches the floor.** It trains in cities under 2,000 people only in
+  emergencies (`AI.minRecruitPopulation`), under 3% of its orders. That's why the
+  comparison above moved nothing. The 600 freed people per city go almost unused by the AI.
+- **The player gets the extra soldiers.** Any city, at any level, can be drained 600 deeper
+  than today. That's worth most in small, level-1 cities, where 600 people is a large share.
+  The AI has no matching gain unless its own floor changes too.
+- **Levers to balance it** (pick one or more; each needs its own measuring):
+  - **a)** Lower the AI's floor (2,000) so it uses the reserve as well. Watch: its border
+    towns drained empty, which is why the 2,000 floor exists.
+  - **b)** Let a city drained under 1,000 grow more slowly, so the deeper draw costs more to
+    refill. The growth floor (1,000) currently refills it fast.
+  - **c)** Keep the training floor at 1,000 for level-1 cities and 400 from level 2, so it
+    doesn't make small towns the cheapest soldiers.
+  - **d)** Accept it as an edge for the player (only the AI's emergencies use it).
+
 ## Choices
 
 | # | Question | Options | Recommended |
 |---|---|---|---|
 | 1 | The floor | 1,000 (now), 400, or another number | **400**, as asked |
-| 2 | The AI's 2,000 | Keep, or lower it too so the AI trains from small cities like the player can | **Keep**. It stops the AI training its border towns empty (see DECISIONS, Growth floor). |
+| 2 | Balancing the freed people | Levers **a)–d)** above | **To decide.** I'd start with **a)** (the AI's floor) measured with light / proposed / strong values, since right now only the player gains. |
 
 ## How it would be built
 
@@ -76,4 +112,4 @@ training orders and no AI debt.
 ## Open questions for review
 
 - 400, or another number?
-- Leave the AI's 2,000 as it is (choice 2)?
+- Which lever balances the extra people (choice 2), and should the floor differ by city level (lever c)?
