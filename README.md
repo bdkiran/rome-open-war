@@ -449,7 +449,7 @@ garrisoning each of its other cities, ready to move on turn 1.
 Recruitment tab of a city's screen: click a unit's card to queue it. Each city
 has a **recruitment queue** of up to 6 orders, shared by training and
 retraining. Orders are paid for in gold when queued, and each soldier takes
-one person from the city when completed (a city can't go below 1,000 people).
+one person from the city when completed (a city can't go below 400 people).
 At the end of each of your turns the city trains **one new regiment** (the
 first training order in the queue), which joins the army there, ready to move
 on your next turn. Every order can be
