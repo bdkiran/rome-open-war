@@ -10,7 +10,6 @@ import {
   type FactionId,
   type GameState,
   type Road,
-  peopleToSpare,
 } from "@/core/state.js";
 import { BUILDING_EFFECTS, LEVEL_POPULATION_LIMIT } from "@/data/buildings.js";
 import { ECONOMY, TAX_RATES } from "@/data/economy.js";
@@ -560,7 +559,7 @@ export function processCities(ctx: GameContext, state: GameState, factionId: Fac
     if (city.besiegedBy) continue;
     const stats = cityStats(ctx, state, city, assume);
     income += stats.gold;
-    cities = { ...cities, [city.id]: { ...city, population: city.population + Math.max(stats.growth, -peopleToSpare(city.population)) } };
+    cities = { ...cities, [city.id]: { ...city, population: Math.max(1, city.population + stats.growth) } };
   }
 
   return reportCutRoads(updateFaction({ ...state, cities }, factionId, (f) => ({ ...f, gold: f.gold + income })), factionId);

@@ -10,7 +10,7 @@
  */
 import type { GameContext } from "@/core/context.js";
 import { createRng } from "@/core/rng.js";
-import { addLog, armyAt, citiesOf, getFaction, peopleToSpare, type City, type CityId, type FactionId, type GameState } from "@/core/state.js";
+import { addLog, armyAt, citiesOf, getFaction, type City, type CityId, type FactionId, type GameState } from "@/core/state.js";
 import type { TaxRate } from "@/data/economy.js";
 import { ORDER } from "@/data/order.js";
 import { REBELS } from "@/data/rebels.js";
@@ -191,7 +191,7 @@ export function processOrder(ctx: GameContext, state: GameState, factionId: Fact
  */
 export function riot(state: GameState, city: City): GameState {
   const owner = city.owner;
-  const peopleLost = Math.min(Math.round(city.population * ORDER.riot.people), peopleToSpare(city.population));
+  const peopleLost = Math.min(Math.round(city.population * ORDER.riot.people), city.population - 1);
   let next: GameState = { ...state, cities: { ...state.cities, [city.id]: { ...city, population: city.population - peopleLost } } };
   let soldiersLost = 0;
   const garrison = armyAt(next, city.tile);
@@ -245,7 +245,7 @@ export function revolt(state: GameState, city: City): GameState {
       const armies = { ...next.armies };
       if (kept.length > 0) armies[garrison.id] = { ...garrison, regiments: kept };
       else delete armies[garrison.id];
-      const fallen = Math.min(result.attackerLosses, peopleToSpare(city.population));
+      const fallen = Math.min(result.attackerLosses, city.population - 1);
       next = {
         ...next,
         armies,

@@ -155,6 +155,8 @@ export const ARMY_RULES = {
   maxRegiments: 10,
   /** People each soldier takes from the city that trains them. */
   populationPerSoldier: 1,
+  /** Training can't take a city's population below this. */
+  minCityPopulation: 400,
   /** Orders a city's recruitment queue can hold (training and retraining share it). */
   recruitQueueSize: 6,
 } as const;

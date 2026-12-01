@@ -239,9 +239,8 @@ growth = baseGrowthRate × population × (1 − (population / capacity)^1.25)
 
 Cities grow close to their base rate while small and slow down only as they
 near capacity: at half full they still grow at 58% of their rate, at three
-quarters full 30%. A city over capacity shrinks. **No city goes below 400 people**:
-training, sacking, enslaving, siege hunger, riots and revolts all stop there. A
-city drained below 1,000 people still grows as if it had 1,000, so it recovers.
+quarters full 30%. A city over capacity shrinks. A city drained below 1,000 people
+(by sacking or recruiting) still grows as if it had 1,000, so it recovers.
 
 Each city adds a flat 5 gold per turn, plus 4 gold per 1,000 people (every person counts), plus
 whatever its mine, farms and port bring in, plus its **trade** (see below). The land
@@ -450,7 +449,7 @@ garrisoning each of its other cities, ready to move on turn 1.
 Recruitment tab of a city's screen: click a unit's card to queue it. Each city
 has a **recruitment queue** of up to 6 orders, shared by training and
 retraining. Orders are paid for in gold when queued, and each soldier takes
-one person from the city when completed (a city can't go below 400 people, as above).
+one person from the city when completed (a city can't go below 400 people).
 At the end of each of your turns the city trains **one new regiment** (the
 first training order in the queue), which joins the army there, ready to move
 on your next turn. Every order can be
@@ -727,8 +726,7 @@ surrender), you choose its fate:
 Plunder grows by 50% for each city level above 1, and is always worked out
 from the city's population when it falls, so a city that's already been
 sacked yields much less. A 10,000-person level-2 city gives 75, 225 or 450
-gold. Killing and carrying off stop at 400 people, but the plunder is still worked
-out from everyone there when the city fell.
+gold.
 
 Every fate leaves the people restless for a while (see Public order), and
 fewer people need fewer soldiers to keep down: each card shows the garrison

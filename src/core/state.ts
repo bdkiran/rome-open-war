@@ -2,7 +2,7 @@ import type { BuildingType } from "@/data/buildings.js";
 import type { Culture } from "@/data/cultures.js";
 import type { VictoryPreset } from "@/data/gameSetup.js";
 import type { GeneralTrait } from "@/data/generals.js";
-import { ECONOMY, type TaxRate } from "@/data/economy.js";
+import type { TaxRate } from "@/data/economy.js";
 import type { Tier, UnitType } from "@/data/units.js";
 import type { TileDataMap } from "@/map/tiles.js";
 import type { TileId } from "@/map/topology.js";
@@ -297,14 +297,6 @@ export interface VictoryState {
 export type Check = { ok: true } | { ok: false; reason: string };
 
 const MAX_LOG_ENTRIES = 400;
-
-/**
- * People a city can lose to anything (training, sacking, hunger, riots)
- * before it reaches ECONOMY.minCityPopulation. Never negative.
- */
-export function peopleToSpare(population: number): number {
-  return Math.max(0, population - ECONOMY.minCityPopulation);
-}
 
 export function currentFaction(state: GameState): Faction {
   return state.factions[state.currentFactionIndex];

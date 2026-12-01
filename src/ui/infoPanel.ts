@@ -11,7 +11,6 @@ import {
   type RegimentId,
   type Scout,
   type ScoutId,
-  peopleToSpare,
 } from "@/core/state.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, LINE_UNITS, MERCENARIES, TIERS, UNIT_TYPES, UNITS, type UnitType, regimentSize, unitName } from "@/data/units.js";
@@ -732,7 +731,7 @@ function retrainingTab(input: InfoPanelInput, city: City): string {
  * refund.
  */
 function recruitQueue(city: City, color: string): string {
-  const spare = peopleToSpare(city.population);
+  const spare = city.population - ARMY_RULES.minCityPopulation;
   // Every retrain is done next turn; new regiments come one a turn, in order.
   let people = city.recruitQueue
     .filter((o) => o.kind === "retrain")
