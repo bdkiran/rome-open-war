@@ -3,6 +3,7 @@ import type { TerrainType } from "@/data/terrain.js";
 import type { TileDataMap } from "@/map/tiles.js";
 import type { MapTopology, Point, TileId } from "@/map/topology.js";
 import { TERRAIN_COLORS } from "@/render/colors.js";
+import { buildSmoothGround, type SmoothGround } from "@/render/three/smoothGround.js";
 import { buildGroundDetails, buildMountains, buildTrees, tintGroundDetails, type Clearing, type Fogged, type GroundDetails, type TileWash } from "@/render/three/scenery.js";
 
 /** How high each kind of ground stands, in world units (a hex is 64 across). */
@@ -14,6 +15,11 @@ export const TERRAIN_HEIGHT: Record<TerrainType, number> = {
   hills: 5,
   mountains: 11,
 };
+
+/** PROTOTYPE: which ground to draw, from ?ground= in the address (hex, blend, smooth, flat). */
+export const MODE = typeof location === "undefined" ? "hex" : new URLSearchParams(location.search).get("ground") ?? "hex";
+/** PROTOTYPE: heights for the flat map: barely any relief, the models carry it. */
+const FLAT_HEIGHT: Record<TerrainType, number> = { water: -3, plains: 0, desert: 0.2, forest: 0.4, hills: 1.2, mountains: 2 };
 
 /** How far in from a land tile's edge its bevelled rim starts, and how far the rim drops toward a lower neighbour. */
 const BEVEL_WIDTH = 2.2;
@@ -65,23 +71,39 @@ export class Terrain3D {
   /** The layer over the hex tops, recoloured per tile. */
   private readonly overlay: THREE.Mesh;
   private readonly overlayColors: THREE.BufferAttribute;
+  private smooth: SmoothGround | null = null;
+  /** PROTOTYPE (blend): for each overlay vertex, the tiles whose colours it averages. */
+  private overlayShare: number[][] | null = null;
 
   constructor(private readonly topology: MapTopology, private readonly tiles: TileDataMap) {
     this.ids = topology.allTiles();
     this.ids.forEach((id, i) => this.index.set(id, i));
     this.heights = new Float32Array(this.ids.length);
-    this.ids.forEach((id, i) => (this.heights[i] = TERRAIN_HEIGHT[tiles[id].terrain]));
+    const table = MODE === "flat" ? FLAT_HEIGHT : TERRAIN_HEIGHT;
+    this.ids.forEach((id, i) => (this.heights[i] = table[tiles[id].terrain]));
     for (const id of this.ids) this.edges.set(id, this.computeEdges(id));
 
-    const built = this.buildGround();
-    this.mesh = built.mesh;
-    this.triangleTile = built.triangleTile;
-    this.group.add(this.mesh);
+    if (MODE === "smooth" || MODE === "flat") {
+      const water = MODE === "flat" ? -0.6 : -1.5;
+      this.smooth = buildSmoothGround(topology, tiles, this.ids, this.index, this.heights, water, MODE === "flat" ? -3 : -6);
+      // Ships and sea routes sit on the water's surface.
+      this.ids.forEach((id, i) => { if (tiles[id].terrain === "water") this.heights[i] = water; });
+      this.mesh = this.smooth.mesh;
+      this.triangleTile = new Int32Array(0);
+      this.group.add(this.mesh, this.smooth.water, this.smooth.overlay);
+      this.overlay = this.smooth.overlay;
+      this.overlayColors = new THREE.BufferAttribute(new Float32Array(4), 4);
+    } else {
+      const built = MODE === "blend" ? this.buildBlended() : this.buildGround();
+      this.mesh = built.mesh;
+      this.triangleTile = built.triangleTile;
+      this.group.add(this.mesh);
 
-    const overlay = this.buildOverlay();
-    this.overlay = overlay.mesh;
-    this.overlayColors = overlay.colors;
-    this.group.add(this.overlay);
+      const overlay = this.buildOverlay();
+      this.overlay = overlay.mesh;
+      this.overlayColors = overlay.colors;
+      this.group.add(this.overlay);
+    }
 
     this.group.add(this.scenery);
     this.setClearings(new Set());
@@ -127,6 +149,7 @@ export class Terrain3D {
   /** The tile a ray hits first, if any. */
   pick(raycaster: THREE.Raycaster): TileId | null {
     const hit = raycaster.intersectObject(this.mesh, false)[0];
+    if (hit && this.smooth) return this.topology.tileAtPoint({ x: hit.point.x, y: hit.point.z });
     if (!hit || hit.faceIndex === undefined || hit.faceIndex === null) return null;
     return this.ids[this.triangleTile[hit.faceIndex]] ?? null;
   }
@@ -148,7 +171,21 @@ export class Terrain3D {
   paintOverlay(colorOf: (tile: TileId) => readonly [number, number, number, number] | null): void {
     this.overlayColorOf = colorOf;
     if (this.details) tintGroundDetails(this.details, colorOf);
+    if (this.smooth) {
+      this.smooth.paint((i) => colorOf(this.ids[i]) ?? [0, 0, 0, 0]);
+      return;
+    }
     const arr = this.overlayColors.array as Float32Array;
+    if (this.overlayShare) {
+      const per = this.ids.map((id) => colorOf(id) ?? [0, 0, 0, 0]);
+      this.overlayShare.forEach((share, v) => {
+        let r = 0, g = 0, b = 0, a = 0;
+        for (const t of share) { const c = per[t]; r += c[0] * c[3]; g += c[1] * c[3]; b += c[2] * c[3]; a += c[3]; }
+        arr.set(a > 0 ? [r / a, g / a, b / a, a / share.length] : [0, 0, 0, 0], v * 4);
+      });
+      this.overlayColors.needsUpdate = true;
+      return;
+    }
     this.ids.forEach((id, i) => {
       const c = colorOf(id) ?? [0, 0, 0, 0];
       const base = i * 18 * 4;
@@ -240,6 +277,64 @@ export class Terrain3D {
     return { mesh: new THREE.Mesh(geometry, material), triangleTile: Int32Array.from(triangleTile) };
   }
 
+  /** Tiles meeting at each hex corner, keyed by its rounded position. */
+  private cornerTiles(): Map<string, number[]> {
+    const corners = new Map<string, number[]>();
+    this.ids.forEach((id, i) => {
+      for (const p of this.topology.tileOutline(id)) {
+        const k = cornerKey(p);
+        const list = corners.get(k) ?? [];
+        list.push(i);
+        corners.set(k, list);
+      }
+    });
+    return corners;
+  }
+
+  /**
+   * PROTOTYPE (blend): the same hex per tile, but each corner takes the
+   * average height and colour of the tiles meeting there, with smooth
+   * shading and no walls: neighbouring tiles fade into each other.
+   */
+  private buildBlended(): { mesh: THREE.Mesh; triangleTile: Int32Array } {
+    const corners = this.cornerTiles();
+    const colorOfTile = this.ids.map((id) => new THREE.Color(TERRAIN_COLORS[this.tiles[id].terrain]));
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const triangleTile: number[] = [];
+    const at = (p: Point) => {
+      const share = corners.get(cornerKey(p))!;
+      const c = new THREE.Color(0, 0, 0);
+      let h = 0;
+      let sea = 0;
+      for (const t of share) {
+        h += this.heights[t] / share.length;
+        c.r += colorOfTile[t].r / share.length; c.g += colorOfTile[t].g / share.length; c.b += colorOfTile[t].b / share.length;
+        if (this.tiles[this.ids[t]].terrain === "water") sea++;
+      }
+      if (sea > 0 && sea < share.length) c.lerp(BEACH, 0.6);
+      return { h, c };
+    };
+    this.ids.forEach((id, i) => {
+      const center = this.topology.tileCenter(id);
+      const outline = this.topology.tileOutline(id);
+      const own = colorOfTile[i];
+      outline.forEach((a, k) => {
+        const b = outline[(k + 1) % outline.length];
+        const A = at(a), B = at(b);
+        positions.push(center.x, this.heights[i], center.y, b.x, B.h, b.y, a.x, A.h, a.y);
+        colors.push(own.r, own.g, own.b, B.c.r, B.c.g, B.c.b, A.c.r, A.c.g, A.c.b);
+        triangleTile.push(i);
+      });
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    return { mesh: new THREE.Mesh(geometry, material), triangleTile: Int32Array.from(triangleTile) };
+  }
+
   private buildOverlay(): { mesh: THREE.Mesh; colors: THREE.BufferAttribute } {
     const positions: number[] = [];
     this.ids.forEach((id, i) => {
@@ -252,6 +347,17 @@ export class Terrain3D {
         positions.push(c.x, h, c.y, b.x, h, b.y, a.x, h, a.y);
       }
     });
+    if (MODE === "blend") {
+      // Each corner vertex mixes the colours of the tiles meeting there, and sits on the blended ground.
+      const corners = this.cornerTiles();
+      this.overlayShare = [];
+      for (let v = 0; v < positions.length / 3; v++) {
+        const p = { x: positions[v * 3], y: positions[v * 3 + 2] };
+        const share = v % 3 === 0 ? [Math.floor(v / 18)] : corners.get(cornerKey(p))!;
+        this.overlayShare.push(share);
+        positions[v * 3 + 1] = share.reduce((h, t) => h + this.heights[t], 0) / share.length + 0.3;
+      }
+    }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     const colors = new THREE.Float32BufferAttribute(new Float32Array((positions.length / 3) * 4), 4);
@@ -275,6 +381,10 @@ export class Terrain3D {
       return { a, b, neighbor: neighbor ?? null };
     });
   }
+}
+
+function cornerKey(p: Point): string {
+  return `${Math.round(p.x * 10)},${Math.round(p.y * 10)}`;
 }
 
 function hasPoint(points: readonly Point[], p: Point): boolean {
