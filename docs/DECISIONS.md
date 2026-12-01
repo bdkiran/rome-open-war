@@ -238,6 +238,23 @@ so.
   anti-cavalry (spearmen). Two volley rounds, then melee rounds (attack ÷
   armor) until a side has lost half its soldiers and breaks; the loser
   then flees (see below).
+- **Swordsmen: a fourth line unit, and bonuses against particular units.**
+  Swords beat spears, spears beat cavalry, cavalry beat swords and archers,
+  and archers beat spears and militia. Stats alone couldn't fit it: in a sweep
+  (140–180 soldiers, attack 20–50, armor 15–50) swordsmen strong enough to
+  beat spearmen also beat cavalry, and with a bonus against spearmen only,
+  those that lost to cavalry lost to militia too. So each unit has a
+  `bonusAgainst` (flat melee attack, multiplied by tier like any stat):
+  swordsmen +30 against spearmen, cavalry +30 against swordsmen. A cavalry
+  charge instead (one round, open ground only) barely moved the result.
+  Arrows ignore armor, so archers shredded swordsmen (8% wins); shields halve
+  arrows against them (`arrowsTaken: 0.5`), which makes the two about even.
+  Swordsmen are 140 soldiers, attack 35, armor 30, priced like archers (189 a
+  regiment). Regiment against regiment on plains they beat spearmen 83%,
+  archers 50% and militia 60%, and lose to cavalry (28%). On equal gold they
+  only match spearmen (46%), which are cheaper; the price is the next lever if
+  that matters. Cavalry +20 / +30 / +40 gave the same AI unit mix over 8
+  seeds; +30 was kept for the regiment matchups. No faction starts with them.
 - **The stats were fitted to the old matchups** (regiment against regiment,
   attacking) so balance didn't jump: spearmen against cavalry 2.25 → 2.22,
   archers against spearmen 1.33 → 1.38, cavalry against archers 1.13 → 1.36,
@@ -534,6 +551,17 @@ so.
   buildings widely but still trains mostly militia (most training happens
   early, before they exist), and no city reached level 3 in 100 turns: the
   gold goes into unit buildings. That's for the military AI balancing.
+- **The Barracks trains spearmen and swordsmen, replacing the Spear yard**
+  (180 / 350 / 550 gold, its level the best tier for both). With a separate
+  Spear yard and Barracks, the AI built the cheap Spear yard first and stables
+  last: cavalry fell from 7% to 3% of its regiments and spearmen stayed at
+  38%. The player chose one building for both infantry lines at the
+  Barracks's price. Over 8 seeds, garrisoned, against the game before
+  swordsmen: AI regiments militia 18% to 19%, spearmen 41% to 27%, swordsmen
+  18%, archers 30% to 23%, cavalry 7% to 6%; battles +13%, cities not with
+  their first owner 32 to 36, factions fallen 5 to 6, median AI net income
+  426 to 547 and treasury 695 to 820 (one building fewer to buy), no invalid
+  orders or debt.
 - **Experience comes from kills** (`EXPERIENCE.killsPerPoint`): a point per 15 enemy
   soldiers a regiment kills, won or lost, if it survives. It was a flat 2 points a win and
   1 a loss (nothing against under a quarter of your soldiers), so a regiment that never

@@ -1,5 +1,5 @@
 /** Formatting shared by the map and the UI. */
-import { unitStats, type Tier, type UnitType } from "@/data/units.js";
+import { UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
 import type { IncomeBreakdown } from "@/systems/cities.js";
 
 /** 12345 -> "12,345" */
@@ -29,6 +29,11 @@ function stat(n: number): string {
   return String(Math.round(n * 10) / 10);
 }
 
+/** A unit's bonuses against particular units, e.g. [["spearmen", 30]]. */
+function bonuses(s: UnitStats): [UnitType, number][] {
+  return (Object.entries(s.bonusAgainst) as [UnitType, number][]).filter(([, n]) => n > 0);
+}
+
 /** "Attack 30 · Armor 30" for a unit at a tier. */
 export function describeAttackArmor(unit: UnitType, tier: Tier, level = 0): string {
   const s = unitStats(unit, tier, level);
@@ -42,6 +47,8 @@ export function describeSpecials(unit: UnitType, tier: Tier): string {
     s.ranged > 0 ? `Ranged ${stat(s.ranged)}` : "",
     s.charge > 0 ? `Charge +${stat(s.charge)}` : "",
     s.antiCavalry > 0 ? `Anti-cavalry +${stat(s.antiCavalry)}` : "",
+    ...bonuses(s).map(([u, n]) => `+${stat(n)} against ${UNITS[u].name.toLowerCase()}`),
+    s.arrowsTaken < 1 ? `Shields: arrows ×${stat(s.arrowsTaken)}` : "",
   ].filter(Boolean).join(" · ");
 }
 
@@ -52,6 +59,7 @@ export function describeStatsShort(unit: UnitType, tier: Tier): [string, string]
   const special = s.ranged > 0 ? `Ranged ${n(s.ranged)}`
     : s.charge > 0 ? `Charge +${n(s.charge)}`
     : s.antiCavalry > 0 ? `Anti-cav +${n(s.antiCavalry)}`
+    : bonuses(s).length > 0 ? bonuses(s).map(([u, b]) => `+${n(b)} vs ${UNITS[u].name.toLowerCase()}`).join(" · ")
     : "No specials";
   return [`Atk ${n(s.attack)} · Arm ${n(s.armor)}`, special];
 }

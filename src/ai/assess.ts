@@ -123,7 +123,7 @@ function chooseTarget(ctx: GameContext, state: GameState, factionId: FactionId):
         nearest = home;
         distance = d;
       }
-      const yard = Math.max(home.buildings.spearYard, home.buildings.archeryRange, home.buildings.stables);
+      const yard = Math.max(...LINE_UNITS.map((u) => home.buildings[UNITS[u].building!]));
       const march = d - (yard - 1) * AI.musterTilesPerTier;
       if (yard > 0 && home.population >= AI.minRecruitPopulation && march < recruiterDistance) {
         recruiter = home;

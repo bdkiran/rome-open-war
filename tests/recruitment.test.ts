@@ -32,27 +32,31 @@ describe("recruitment", () => {
     assert.equal(canTrain(state, "rome", ariminum.id, "militia").ok, true);
     const spearmen = canTrain(state, "rome", ariminum.id, "spearmen");
     assert.equal(spearmen.ok, false);
-    assert.match(spearmen.ok ? "" : spearmen.reason, /Spear yard/);
+    assert.match(spearmen.ok ? "" : spearmen.reason, /Barracks/);
   });
 
-  it("trains basic spearmen with a Spear yard, even in a level-1 city", () => {
+  it("trains basic spearmen and swordsmen with a Barracks, even in a level-1 city", () => {
     const ariminum = cityNamed(newGame(), "Ariminum");
     assert.equal(ariminum.buildings.government, 1);
-    const withYard = withBuildings(ariminum, { spearYard: 1 });
+    const withYard = withBuildings(ariminum, { barracks: 1 });
     assert.deepEqual(trainableOptions(withYard), [
       { unit: "militia", tier: 1 },
       { unit: "spearmen", tier: 1 },
+      { unit: "swordsmen", tier: 1 },
     ]);
   });
 
-  it("gives each building its own unit, and each level the next tier", () => {
+  it("gives each building its own units, and each level the next tier", () => {
     const roma = cityNamed(newGame(), "Roma");
-    const built = withBuildings(roma, { spearYard: 3, archeryRange: 2, stables: 1 });
+    const built = withBuildings(roma, { barracks: 3, archeryRange: 2, stables: 1 });
     assert.deepEqual(trainableOptions(built), [
       { unit: "militia", tier: 1 },
       { unit: "spearmen", tier: 1 },
       { unit: "spearmen", tier: 2 },
       { unit: "spearmen", tier: 3 },
+      { unit: "swordsmen", tier: 1 },
+      { unit: "swordsmen", tier: 2 },
+      { unit: "swordsmen", tier: 3 },
       { unit: "archers", tier: 1 },
       { unit: "archers", tier: 2 },
       { unit: "cavalry", tier: 1 },
@@ -78,9 +82,9 @@ describe("recruitment", () => {
     state = { ...state, armies: { ...state.armies, [garrison.id]: { ...garrison, regiments: [elite, militia] } } };
     const refused = canRetrain(state, "rome", ariminum.id, [elite.id]);
     assert.equal(refused.ok, false);
-    assert.match(refused.ok ? "" : refused.reason, /Veterans' hall/);
+    assert.match(refused.ok ? "" : refused.reason, /Legion camp/);
     assert.equal(canRetrain(state, "rome", ariminum.id, [militia.id]).ok, true, "militia retrain anywhere");
-    state = withCity(state, withBuildings(state.cities[ariminum.id], { government: 3, spearYard: 3 }));
+    state = withCity(state, withBuildings(state.cities[ariminum.id], { government: 3, barracks: 3 }));
     assert.equal(canRetrain(state, "rome", ariminum.id, [elite.id]).ok, true);
     assert.equal(retrainCost(elite), Math.ceil(90 * UNITS.spearmen.goldPerSoldier * TIERS[3].cost));
   });
@@ -108,10 +112,10 @@ describe("unit buildings", () => {
   it("build their first level in any city, and later levels only as the city grows", () => {
     let state = newGame();
     const ariminum = cityNamed(state, "Ariminum"); // level 1
-    for (const b of ["spearYard", "archeryRange", "stables"] as const) assert.equal(buildingAvailable(state, ariminum.id, b), true, b);
-    state = withCity(state, withBuildings(ariminum, { spearYard: 1 }));
-    assert.equal(buildingAvailable(state, ariminum.id, "spearYard"), false, "level 2 needs a level-2 city");
+    for (const b of ["barracks", "archeryRange", "stables"] as const) assert.equal(buildingAvailable(state, ariminum.id, b), true, b);
+    state = withCity(state, withBuildings(ariminum, { barracks: 1 }));
+    assert.equal(buildingAvailable(state, ariminum.id, "barracks"), false, "level 2 needs a level-2 city");
     state = withCity(state, withBuildings(state.cities[ariminum.id], { government: 2 }));
-    assert.equal(buildingAvailable(state, ariminum.id, "spearYard"), true);
+    assert.equal(buildingAvailable(state, ariminum.id, "barracks"), true);
   });
 });

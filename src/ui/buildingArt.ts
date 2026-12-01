@@ -8,11 +8,13 @@ const ART: Record<BuildingType, string> = {
     ${[14, 23, 32, 41, 50].map((x) => `<rect x="${x - 2}" y="28" width="4" height="20" fill="var(--stone)"/>`).join("")}
     <rect x="8" y="48" width="48" height="4" fill="var(--stone)"/>
     <rect x="5" y="52" width="54" height="5" fill="var(--stone-dark)"/>`,
-  spearYard: `
-    <rect x="6" y="52" width="52" height="5" fill="var(--stone-dark)"/>
-    <path d="M10 52 V26 H54 V52" fill="none" stroke="var(--wood)" stroke-width="3"/>
-    <path d="M10 34 H54" stroke="var(--wood)" stroke-width="2.5"/>
-    ${[18, 26, 34, 42, 50].map((x) => `<path d="M${x} 50 V12" stroke="var(--wood)" stroke-width="2"/><path d="M${x} 6 L${x + 2.5} 13 H${x - 2.5} Z" fill="#b9c2c7"/>`).join("")}`,
+  barracks: `
+    <path d="M6 30 L32 18 L58 30 Z" fill="var(--roof)"/>
+    <rect x="9" y="30" width="46" height="22" fill="var(--wood)"/>
+    <rect x="27" y="38" width="10" height="14" fill="var(--ink)"/>
+    <path d="M15 36 L21 50 M21 36 L15 50" stroke="#b9c2c7" stroke-width="2"/>
+    <ellipse cx="46" cy="43" rx="5" ry="7" fill="#c0392b" stroke="var(--stone)" stroke-width="1.5"/>
+    <rect x="5" y="52" width="54" height="5" fill="var(--stone-dark)"/>`,
   archeryRange: `
     <rect x="4" y="52" width="56" height="5" fill="#8fa35a"/>
     <circle cx="40" cy="30" r="15" fill="#f1e3c4" stroke="var(--wood)" stroke-width="2"/>
