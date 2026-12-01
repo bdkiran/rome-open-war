@@ -71,7 +71,7 @@ export function trainableOptions(city: City): { unit: UnitType; tier: Tier }[] {
   return UNIT_TYPES.flatMap((unit) => ([1, 2, 3] as const).filter((tier) => unitUnlocked(city, unit, tier)).map((tier) => ({ unit, tier })));
 }
 
-/** What a city needs to train a unit at a tier it can't yet, e.g. "Needs a Phalanx school (Spear yard level 2)." */
+/** What a city needs to train a unit at a tier it can't yet, e.g. "Needs a Drill ground (Barracks level 2)." */
 export function unlockReason(unit: UnitType, tier: Tier = 1): string {
   const building = UNITS[unit].building;
   if (!building) return `${UNITS[unit].name} come in one tier.`;

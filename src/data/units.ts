@@ -45,9 +45,10 @@ export interface UnitDef {
   regimentSize: number;
   /**
    * The building that trains it, whose level is the best tier the city can
-   * train (see TIERS). Militia need none and come in one tier.
+   * train (see TIERS). Spearmen and swordsmen share the Barracks. Militia need
+   * none and come in one tier.
    */
-  building: "spearYard" | "barracks" | "archeryRange" | "stables" | null;
+  building: "barracks" | "archeryRange" | "stables" | null;
 }
 
 export const UNITS: Record<UnitType, UnitDef> = {
@@ -58,7 +59,7 @@ export const UNITS: Record<UnitType, UnitDef> = {
   },
   spearmen: {
     name: "Spearmen", movement: 12, attack: 30, armor: 30, ranged: 0, charge: 0, antiCavalry: 60, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
-    goldPerSoldier: 0.9, upkeep: 0.017, regimentSize: 180, building: "spearYard",
+    goldPerSoldier: 0.9, upkeep: 0.017, regimentSize: 180, building: "barracks",
   },
   // Heavy infantry: short swords get inside a spear line, and big shields halve arrows.
   swordsmen: {
