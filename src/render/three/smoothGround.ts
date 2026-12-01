@@ -5,10 +5,10 @@ import type { MapTopology, TileId } from "@/map/topology.js";
 import { TERRAIN_COLORS } from "@/render/colors.js";
 
 /**
- * PROTOTYPE: the ground as one smooth sheet instead of a hex per tile. A grid
- * of points covers the map; each point takes its height and colour from the
+ * The ground as one smooth sheet instead of a shape per tile. A grid of
+ * points covers the map; each point takes its height and colour from the
  * tiles around it, weighted by distance, so tiles melt into each other. The
- * hexes still decide everything in the rules; only the drawing changes.
+ * tiles still decide everything in the rules; only the drawing changes.
  */
 
 /** Grid spacing, in world units (a hex is 64 across). */
@@ -17,7 +17,9 @@ const STEP = 8;
 const SIGMA = 15;
 /** How far the sample point wanders, so blends follow wavy lines, not hexes. */
 const WARP = 14;
+/** At most this many tiles feed one point: the tile under it and its neighbours. */
 const SLOTS = 7;
+/** The sea bed: sand at the shore, then shallow, then deep water. */
 const SAND = new THREE.Color("#d9c79a");
 const SHALLOW = new THREE.Color("#5d97a8");
 const DEEP = new THREE.Color("#2f5d74");
@@ -31,10 +33,12 @@ function noise(x: number, y: number, f: number): number {
   );
 }
 
+/** The built ground: the sheet itself, the sea over it, and the overlay for territory, fog and highlights. */
 export interface SmoothGround {
   mesh: THREE.Mesh;
   water: THREE.Mesh;
   overlay: THREE.Mesh;
+  /** Recolours the overlay from each tile's colour (by index), [r, g, b, a] from 0 to 1. */
   paint(colorOf: (index: number) => readonly [number, number, number, number]): void;
 }
 
@@ -51,7 +55,6 @@ export function buildSmoothGround(
   heights: Float32Array,
   waterLevel: number,
   seaBed: number,
-  warp = WARP,
 ): SmoothGround {
   const b = topology.bounds();
   const minX = b.minX - 64, minY = b.minY - 64;
@@ -69,7 +72,7 @@ export function buildSmoothGround(
     for (let i = 0; i < nx; i++) {
       const v = j * nx + i;
       const x = minX + i * STEP, y = minY + j * STEP;
-      const qx = x + noise(x, y, 0.021) * warp, qy = y + noise(y + 300, x, 0.021) * warp;
+      const qx = x + noise(x, y, 0.021) * WARP, qy = y + noise(y + 300, x, 0.021) * WARP;
       const at = topology.tileAtPoint({ x: qx, y: qy });
       let h = seaBed;
       c.copy(DEEP);

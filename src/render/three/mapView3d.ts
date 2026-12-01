@@ -12,7 +12,7 @@ import { portTile, regionOwner, roadCut, roadsOf, tradeRoutes, type TradeRoute }
 import { towerOwner } from "@/systems/watchtowers.js";
 import { Camera3D } from "@/render/three/camera3d.js";
 import { buildArmy, buildCart, buildCity, buildPort, buildScout, buildShip, buildWatchtower, clashBurst, ModelLibrary, setFlagClock, WATCHTOWER_SPOT, type Figure } from "@/render/three/models.js";
-import { hash, MODE, Terrain3D } from "@/render/three/terrain3d.js";
+import { hash, Terrain3D } from "@/render/three/terrain3d.js";
 import { buildSiegeWorks } from "@/render/three/town.js";
 
 /** Walking pace, in strides per second. */
@@ -237,7 +237,7 @@ export class MapView3D {
   // ---- Borders, selection, routes, crossings --------------------------------------
 
   /**
-   * PROTOTYPE: borders as rounded lines. The hex edges along each border are
+   * Borders as rounded lines. The hex edges along each border are
    * joined into chains, the corners cut off a few times (Chaikin), and the
    * line drawn just inside the owner's side.
    */
@@ -309,30 +309,15 @@ export class MapView3D {
   }
 
   /**
-   * Coloured strips along every edge where the owner changes, drawn around
-   * whole regions (state.regions) so neighbouring factions' borders meet.
-   * Territory changes hands with its city, so it marks when to redraw.
+   * Coloured lines where the owner changes, drawn around whole regions
+   * (state.regions) so neighbouring factions' borders meet. Territory changes
+   * hands with its city, so it marks when to redraw.
    */
   private syncBorders(state: GameState): void {
     if (state.territory === this.seen.territory) return;
     this.seen.territory = state.territory;
     const ribbons = new Ribbons();
-    if (MODE !== "hex") {
-      this.smoothBorders(state, ribbons);
-      this.replace("borders", ribbons.mesh());
-      return;
-    }
-    for (const tile of Object.keys(state.regions)) {
-      const owner = regionOwner(state, tile);
-      if (!owner) continue;
-      const color = getFaction(state, owner)?.color ?? "#000000";
-      const center = this.topology.tileCenter(tile);
-      const h = this.terrain.heightOf(tile) + 0.5;
-      for (const edge of this.terrain.edgesOf(tile)) {
-        if (edge.neighbor && regionOwner(state, edge.neighbor) === owner) continue;
-        ribbons.inset(edge.a, edge.b, center, h, 3, color);
-      }
-    }
+    this.smoothBorders(state, ribbons);
     this.replace("borders", ribbons.mesh());
   }
 

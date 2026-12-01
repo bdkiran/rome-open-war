@@ -121,10 +121,12 @@ to look at the map, but no more orders go through, or play again.
 
 ## The map
 
-The map is drawn in 3D under a tilted campaign camera. Hills and mountains
-stand above the plains, mountains carry peaks and forests trees, hills roll,
-plains are patched with fields and deserts ridged with dunes, and the sea sits
-below the coast, sand beaches along the shore and lighter shallows off it. Cities are towns in their owner's style (tiled Roman
+The map is drawn in 3D under a tilted campaign camera, like a painted map
+with models standing on it. The rules work in hex tiles, but the ground hides
+them: neighbouring tiles blend into each other along wavy lines, and borders
+are drawn as rounded lines. Mountains carry peaks and forests trees, hills
+roll, plains are patched with fields and deserts ridged with dunes, and the
+sea is clear water over sand at the shore, lighter shallows and then deep blue. Cities are towns in their owner's style (tiled Roman
 and Greek houses, flat-roofed Punic ones, Celtic roundhouses, Thracian timber
 houses) with a banner in their owner's colours and a name plate. They gain
 houses and civic buildings with each level (a temple or hall, then a basilica
