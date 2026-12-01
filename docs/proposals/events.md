@@ -132,6 +132,11 @@ the old one. The order panel's tooltip lists it ("Poor harvest: −8").
   `processSieges(ctx, state, "rebels")` ticks its sieges. All of this goes through the
   existing system functions (`moveArmy`, `resolveBattle`, `besiege`), not actions, the
   same way `raiseRebelMilitia` does.
+- **If its target falls to someone else first**, it keeps the target only if it can still
+  win there. Otherwise it looks for the weakest city within 3 turns' march (any owner but
+  the Rebels) and judges the fight with `previewBattle` (`systems/combat.ts`). If it would
+  win (50% or better), it marches on that city. If it couldn't beat any of them, it stays
+  where it stands, a threat on the map, and looks again each round.
 - **Occupies what it takes:** the city becomes a rebel city, frozen like any other,
   raising militia up to `rebelRegiments(people)`. No plunder, no fate to choose.
   Neighbours can retake it.
@@ -182,6 +187,8 @@ Expected per game: about 50 good harvests, 50 poor harvests and 2–3 rebel armi
      - No event before turn 5.
      - A rebel army's size follows the turn it rises (1 militia at turn 5, 6 regiments
        from turn 55), and every regiment is basic tier.
+     - A rebel army whose target falls to someone else marches on a city it can beat
+       within 3 turns, or stays put when there's none.
      - A rebel army rises on a legal tile and doesn't move or attack in the round it
        rises. Then it marches toward the nearest city, fights, besieges walls, and
        occupies a city it takes as a rebel city.
@@ -250,5 +257,3 @@ Expected per game: about 50 good harvests, 50 poor harvests and 2–3 rebel armi
 
 - Plague from crowding, as its own proposal: what counts as too big (near capacity, over a
   size), and what it does.
-- Should a rebel army that loses its target (the city is taken by someone else first)
-  pick a new one, or settle where it stands?
