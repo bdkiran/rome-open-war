@@ -30,6 +30,9 @@ been built. Events now feed order, and rebel armies belong to the Rebels.
   its own. If it comes back, there's no paying to end it.
 - **The pair is good harvest and poor harvest**, mirror images of each other.
 - **Harvests move order slightly**, starting the turn they happen.
+  If the public order rework ([public-order.md](public-order.md)) lands first, order is
+  worked out fresh each turn, so a harvest is just one more fading line in it, and the
+  timing against `processOrder` below no longer matters.
 - **Rebel armies rise anywhere, at any time.** Not a horde from the map's edge: a Rebels
   army appears on a free land tile somewhere on the map, a round later marches on a city,
   and attacks.
