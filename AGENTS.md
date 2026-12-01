@@ -77,7 +77,8 @@ src/
   game/        controller.ts: holds the state, runs AI turns, notifies the UI
   map/         hex topology, sea crossings (europe/europeMapEngine.ts),
                generated terrain (europe/europeTerrain.ts: do not hand-edit)
-  render/      three/ (the 3D map: mapView3d, terrain3d, scenery (trees, peaks),
+  render/      three/ (the 3D map: mapView3d, terrain3d, smoothGround (the
+               ground as one blended sheet), scenery (trees, peaks),
                models, town (cities and walls), camera3d), cityPlate.ts
                (city name plates),
                mapView.ts (ViewState, MapCamera), input.ts, figures.ts (SVG

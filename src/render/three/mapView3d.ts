@@ -237,25 +237,87 @@ export class MapView3D {
   // ---- Borders, selection, routes, crossings --------------------------------------
 
   /**
-   * Coloured strips along every edge where the owner changes, drawn around
-   * whole regions (state.regions) so neighbouring factions' borders meet.
-   * Territory changes hands with its city, so it marks when to redraw.
+   * Borders as rounded lines. The hex edges along each border are
+   * joined into chains, the corners cut off a few times (Chaikin), and the
+   * line drawn just inside the owner's side.
+   */
+  private smoothBorders(state: GameState, ribbons: Ribbons): void {
+    const key = (p: Point) => `${Math.round(p.x * 10)},${Math.round(p.y * 10)}`;
+    const byOwner = new Map<string, { a: Point; b: Point; center: Point }[]>();
+    for (const tile of Object.keys(state.regions)) {
+      const owner = regionOwner(state, tile);
+      if (!owner) continue;
+      const center = this.topology.tileCenter(tile);
+      for (const edge of this.terrain.edgesOf(tile)) {
+        if (edge.neighbor && regionOwner(state, edge.neighbor) === owner) continue;
+        const list = byOwner.get(owner) ?? [];
+        list.push({ a: edge.a, b: edge.b, center });
+        byOwner.set(owner, list);
+      }
+    }
+    for (const [owner, segs] of byOwner) {
+      const color = getFaction(state, owner)?.color ?? "#000000";
+      const from = new Map<string, number[]>();
+      segs.forEach((s, i) => from.set(key(s.a), [...(from.get(key(s.a)) ?? []), i]));
+      const used = new Set<number>();
+      for (let start = 0; start < segs.length; start++) {
+        if (used.has(start)) continue;
+        const chain = [segs[start].a];
+        let at = start;
+        while (!used.has(at)) {
+          used.add(at);
+          chain.push(segs[at].b);
+          const next = (from.get(key(segs[at].b)) ?? []).find((i) => !used.has(i));
+          if (next === undefined) break;
+          at = next;
+        }
+        const closed = key(chain[0]) === key(chain[chain.length - 1]);
+        let pts = closed ? chain.slice(0, -1) : chain;
+        for (let it = 0; it < 3; it++) {
+          const out: Point[] = closed ? [] : [pts[0]];
+          const n = closed ? pts.length : pts.length - 1;
+          for (let i = 0; i < n; i++) {
+            const p = pts[i], q = pts[(i + 1) % pts.length];
+            out.push({ x: p.x * 0.75 + q.x * 0.25, y: p.y * 0.75 + q.y * 0.25 }, { x: p.x * 0.25 + q.x * 0.75, y: p.y * 0.25 + q.y * 0.75 });
+          }
+          if (!closed) out.push(pts[pts.length - 1]);
+          pts = out;
+        }
+        if (closed) pts.push(pts[0]);
+        // Which side the owner is on: the same all along, since every hex winds the same way.
+        const s0 = segs[start];
+        const side = Math.sign((s0.b.x - s0.a.x) * (s0.center.y - s0.a.y) - (s0.b.y - s0.a.y) * (s0.center.x - s0.a.x)) || 1;
+        const shifted = pts.map((p, i) => {
+          const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)];
+          const dx = q.x - o.x, dy = q.y - o.y, len = Math.hypot(dx, dy) || 1;
+          return { x: p.x - (dy / len) * 1.8 * side, y: p.y + (dx / len) * 1.8 * side };
+        });
+        for (let i = 0; i + 1 < shifted.length; i++) {
+          // As high as the ground on either side, so slopes don't swallow it.
+          const p = shifted[i], q = shifted[i + 1];
+          const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+          let h = 0;
+          for (const s of [-5, 5]) {
+            const t = this.topology.tileAtPoint({ x: p.x - (dy / len) * s, y: p.y + (dx / len) * s });
+            if (t) h = Math.max(h, this.terrain.heightOf(t));
+          }
+          h += 0.6;
+          ribbons.strip(shifted[i], shifted[i + 1], h, 2.6, color);
+        }
+      }
+    }
+  }
+
+  /**
+   * Coloured lines where the owner changes, drawn around whole regions
+   * (state.regions) so neighbouring factions' borders meet. Territory changes
+   * hands with its city, so it marks when to redraw.
    */
   private syncBorders(state: GameState): void {
     if (state.territory === this.seen.territory) return;
     this.seen.territory = state.territory;
     const ribbons = new Ribbons();
-    for (const tile of Object.keys(state.regions)) {
-      const owner = regionOwner(state, tile);
-      if (!owner) continue;
-      const color = getFaction(state, owner)?.color ?? "#000000";
-      const center = this.topology.tileCenter(tile);
-      const h = this.terrain.heightOf(tile) + 0.5;
-      for (const edge of this.terrain.edgesOf(tile)) {
-        if (edge.neighbor && regionOwner(state, edge.neighbor) === owner) continue;
-        ribbons.inset(edge.a, edge.b, center, h, 3, color);
-      }
-    }
+    this.smoothBorders(state, ribbons);
     this.replace("borders", ribbons.mesh());
   }
 
