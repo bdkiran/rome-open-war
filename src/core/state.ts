@@ -56,8 +56,14 @@ export interface City {
   constructionQueue: Construction[];
   /** Just captured, and its conqueror hasn't yet chosen its fate (occupy, enslave or exterminate). */
   unsettled: boolean;
-  /** Public order, 0 to 100: moves each turn toward its target (see systems/order.ts). */
-  order: number;
+  /**
+   * Ends of its owner's turn in a row it's been in Unrest (public order under
+   * the line, see systems/order.ts): it riots on the 2nd and revolts on the 3rd.
+   * Order itself isn't stored: cityOrder works it out from the city's situation.
+   */
+  unrestTurns: number;
+  /** The turn the garrison last put down a revolt here, if ever: the cowed bonus fades from then. */
+  cowedOn: number | null;
   /** Who held the city before it was last captured, if anyone: a revolt hands it back to them. */
   formerOwner: FactionId | null;
   /** The turn it was last conquered, if ever: the conquest malus fades from then. */

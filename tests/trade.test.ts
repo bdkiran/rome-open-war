@@ -10,9 +10,9 @@ import { TRADE } from "@/data/trade.js";
 import { cityStats, processCities, roadsOf, tradeRoutes } from "@/systems/cities.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
+const ctx: GameContext = { topology: map.topology };
 
 function newGame(): GameState {
-  const ctx: GameContext = { topology: map.topology };
   return createGame(ctx, map, ROMAN_WORLD);
 }
 
@@ -182,7 +182,7 @@ describe("trade gold", () => {
     for (const market of [0, 1, 2, 3]) {
       state = build(state, [a.id, b.id], { roads: 1, market });
       const city = { ...state.cities[a.id], taxRate: "high" as const };
-      const i = cityStats(state, city).income;
+      const i = cityStats(ctx, state, city).income;
       assert.ok(i.trade > 0);
       assert.equal(i.tradeMarket, 1 + TRADE.marketTrade[market]);
       assert.equal(i.total, Math.round((i.subtotal + i.trade * i.tradeMarket) * i.taxes));

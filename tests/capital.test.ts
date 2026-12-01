@@ -11,7 +11,7 @@ import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { SIEGE } from "@/data/siege.js";
 import { nextAction } from "@/ai/ai.js";
 import { captureCity } from "@/systems/cities.js";
-import { capitalMoveEffect, orderTarget } from "@/systems/order.js";
+import { capitalMoveEffect, cityOrder } from "@/systems/order.js";
 import { maxSupplies } from "@/systems/siege.js";
 import { brokenRules } from "./invariants.js";
 
@@ -36,8 +36,8 @@ describe("moving the capital", () => {
     const moved = apply(start, "rome", { type: "moveCapital", cityId: capua.id });
     assert.deepEqual(capitalOf(moved, "rome"), ["Capua"]);
     assert.equal(getFaction(moved, "rome")!.gold, getFaction(start, "rome")!.gold, "it's free");
-    assert.equal(orderTarget(ctx, moved, moved.cities[capua.id]).capital, ORDER.capital);
-    assert.equal(orderTarget(ctx, moved, moved.cities[roma.id]).capital, 0);
+    assert.equal(cityOrder(ctx, moved, moved.cities[capua.id]).capital, ORDER.capital);
+    assert.equal(cityOrder(ctx, moved, moved.cities[roma.id]).capital, 0);
     assert.equal(moved.cities[roma.id].supplies, roma.supplies);
     assert.equal(moved.cities[capua.id].supplies, capua.supplies);
     assert.ok(moved.log.some((e) => e.text === "Rome's capital moves to Capua."));

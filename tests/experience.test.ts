@@ -136,7 +136,7 @@ describe("diluting experience", () => {
       armies: { g: army },
       cities: { ...state.cities, [city.id]: { ...city, recruitQueue: [{ kind: "retrain", unit: "militia", regimentId: damaged.id, soldiers: regimentSize("militia") / 2, cost: 1 }] } },
     };
-    const after = processRecruitment(queued, "rome");
+    const after = processRecruitment(ctx, queued, "rome");
     const r = after.armies.g.regiments[0];
     assert.equal(r.soldiers, regimentSize("militia"));
     assert.equal(r.experience, 5);

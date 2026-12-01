@@ -18,7 +18,6 @@ import { aiBuildOrder, aiTaxRate } from "@/ai/ai.js";
 import { canBuild, nextLevel, progressConstruction, queueConstruction } from "@/systems/buildings.js";
 import { captureCity, factionPopulation, processCities } from "@/systems/cities.js";
 import { settleCity } from "@/systems/conquest.js";
-import { moveOrder } from "@/systems/order.js";
 import { regimentSize } from "@/data/units.js";
 
 /** Picks a city's tax rate each turn. */
@@ -93,10 +92,9 @@ export function runEconomy(ctx: GameContext, state: GameState, factionId: Factio
     }
 
     const before = getFaction(s, factionId)?.gold ?? 0;
-    s = processCities(ctx, s, factionId);
+    s = processCities(ctx, s, factionId, { soldiers: MODEL_GARRISON });
     earned += (getFaction(s, factionId)?.gold ?? 0) - before;
     s = progressConstruction(s, factionId);
-    s = moveOrder(ctx, s, factionId, MODEL_GARRISON);
     // The turn moves on, so a conquered city's unrest fades.
     s = { ...s, turn: s.turn + 1 };
     track.push({

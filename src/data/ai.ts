@@ -18,7 +18,7 @@ export const AI = {
   capitalGarrison: 3,
   /**
    * The AI moves its capital (free, at any time) to the city that would raise
-   * the order targets of all its cities, added up, by at least this much.
+   * the order of all its cities, added up, by at least this much.
    */
   capitalMoveGain: 20,
   /** Enemy armies within this many tiles of a city count as a threat to it. */
@@ -55,7 +55,7 @@ export const AI = {
   fullCity: 0.95,
   /**
    * Public order the AI holds its cities above: it never taxes a city high
-   * if that would put its target below this; a city that would be below it
+   * if that would put its order below this (the Unrest line); a city that would be below it
    * on normal taxes gets low taxes, and more garrison (see data/order.ts).
    */
   orderFloor: 30,

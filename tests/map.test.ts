@@ -23,7 +23,7 @@ it("gives every starting city enough land to reach the top level", () => {
   const state = createGame(ctx, map, ROMAN_WORLD);
   const needed = LEVEL_POPULATION[MAX_CITY_LEVEL] * HEADROOM;
   const tooPoor = Object.values(state.cities)
-    .map((city) => ({ city: city.name, land: cityStats(state, city).landCapacity }))
+    .map((city) => ({ city: city.name, land: cityStats(ctx, state, city).landCapacity }))
     .filter(({ land }) => land < needed);
   assert.deepEqual(tooPoor, [], `a city's land holds fewer than ${needed} people`);
 });

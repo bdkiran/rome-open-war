@@ -85,10 +85,10 @@ html, body {
   color: var(--bone);
   background: rgba(20, 30, 36, 0.82);
 }
-.city-plate .work .order { display: inline-flex; }
-.settlement-details .order-restless { color: #f0c36f; }
+.city-plate .work .order { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
+.settlement-details .order-uneasy { color: #f0c36f; }
 .settlement-details .order-unrest { color: #f0806f; }
-.city-plate .work .order.restless { color: #f0c36f; }
+.city-plate .work .order.uneasy { color: #f0c36f; }
 .city-plate .work .order.unrest { color: #f0806f; }
 .city-plate .work svg {
   width: 12px;

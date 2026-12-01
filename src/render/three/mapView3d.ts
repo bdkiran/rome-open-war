@@ -676,7 +676,7 @@ export class MapView3D {
       }
       if (fresh || label.text === "") {
         const faction = getFaction(state, city.owner);
-        const html = cityPlate(state, city, city.owner === view.activeFaction);
+        const html = cityPlate({ topology: this.topology }, state, city, city.owner === view.activeFaction);
         const text = `${html}|${faction?.color}|${city.isCapital}`;
         if (text !== label.text) {
           label.text = text;

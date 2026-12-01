@@ -1,3 +1,4 @@
+import type { GameContext } from "@/core/context.js";
 import {
   addLog,
   armyAt,
@@ -14,7 +15,7 @@ import {
   type RegimentId,
 } from "@/core/state.js";
 import { BUILDINGS } from "@/data/buildings.js";
-import { orderBand } from "@/data/order.js";
+import { inUnrest } from "@/systems/order.js";
 import { SCOUT } from "@/data/scouts.js";
 import { ARMY_RULES, UNIT_TYPES, UNITS, regimentSize, unitName, type Tier, type UnitType } from "@/data/units.js";
 import { placeNewArmy, regimentCost, trainingCost } from "@/systems/armies.js";
@@ -83,12 +84,12 @@ export function unlockReason(unit: UnitType, tier: Tier = 1): string {
  * Whether a regiment of a unit type and tier can be queued for training in a
  * city. Retraining an existing regiment needs the same building: see canRetrain.
  */
-export function canTrain(state: GameState, factionId: FactionId, cityId: CityId, unit: UnitType, tier: Tier = 1): Check {
+export function canTrain(ctx: GameContext, state: GameState, factionId: FactionId, cityId: CityId, unit: UnitType, tier: Tier = 1): Check {
   const check = queueCheck(state, factionId, cityId, 1, regimentCost(unit, tier).gold);
   if (!check.ok) return check;
   const city = state.cities[cityId];
   if (!unitUnlocked(city, unit, tier)) return { ok: false, reason: unlockReason(unit, tier) };
-  if (orderBand(city.order) === "unrest") return { ok: false, reason: `${city.name} is in unrest: no one will enlist.` };
+  if (inUnrest(ctx, state, city)) return { ok: false, reason: `${city.name} is in unrest: no one will enlist.` };
 
   // Room in the army there, counting regiments already queued for training.
   const stationed = armyAt(state, city.tile);
@@ -183,12 +184,12 @@ export function cancelRecruitOrder(state: GameState, factionId: FactionId, cityI
  *   army in the city. If the city can't fill it yet (not enough people, or no
  *   room in the army), it waits, and the training behind it waits too.
  */
-export function processRecruitment(state: GameState, factionId: FactionId): GameState {
+export function processRecruitment(ctx: GameContext, state: GameState, factionId: FactionId): GameState {
   let next = state;
   for (const original of citiesOf(state, factionId)) {
     if (next.cities[original.id].besiegedBy) continue;
     next = retrainAll(next, factionId, original.id);
-    next = trainNext(next, factionId, original.id);
+    next = trainNext(ctx, next, factionId, original.id);
   }
   return next;
 }
@@ -243,7 +244,7 @@ function retrainAll(state: GameState, factionId: FactionId, cityId: CityId): Gam
 }
 
 /** Completes the first training order in a city's queue, if it can. */
-function trainNext(state: GameState, factionId: FactionId, cityId: CityId): GameState {
+function trainNext(ctx: GameContext, state: GameState, factionId: FactionId, cityId: CityId): GameState {
   let next = state;
   const city = next.cities[cityId];
   const index = city.recruitQueue.findIndex((o) => o.kind !== "retrain");
@@ -252,7 +253,7 @@ function trainNext(state: GameState, factionId: FactionId, cityId: CityId): Game
   if (order.kind === "scout") return trainScout(next, factionId, cityId, index);
   if (order.kind !== "train") return next;
   // In unrest no one enlists: the order waits.
-  if (orderBand(city.order) === "unrest") return next;
+  if (inUnrest(ctx, next, city)) return next;
 
   const army = armyAt(next, city.tile);
   const own = army && army.owner === factionId ? army : undefined;

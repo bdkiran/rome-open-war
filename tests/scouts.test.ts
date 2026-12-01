@@ -49,7 +49,7 @@ describe("training a scout", () => {
     assert.equal(queued.factions[0].gold, before - SCOUT.cost);
     assert.equal(scoutsOf(queued, "rome").length, 0);
 
-    const trained = processRecruitment(queued, "rome");
+    const trained = processRecruitment(ctx, queued, "rome");
     const [scout] = scoutsOf(trained, "rome");
     assert.equal(scout.tile, city.tile);
     assert.equal(scout.movementLeft, 0);
@@ -64,7 +64,7 @@ describe("training a scout", () => {
     const city = roma(state);
     const { state: occupied } = withScout(state, city.tile);
     const queued = apply(occupied, "rome", { type: "trainScout", cityId: city.id });
-    const after = processRecruitment(queued, "rome");
+    const after = processRecruitment(ctx, queued, "rome");
     assert.equal(scoutsOf(after, "rome").length, 1);
     assert.equal(after.cities[city.id].recruitQueue.length, 1);
     assert.equal(apply(queued, "rome", { type: "cancelRecruit", cityId: city.id, index: 0 }).factions[0].gold, state.factions[0].gold);

@@ -339,37 +339,46 @@ panel. It trades gold for growth:
 High taxes slow a city's growth but never make it shrink, and they lower its
 public order. A captured city goes back to normal taxes.
 
-**Public order.** Each city's order runs from 0 to 100 and moves 10 points a
-turn toward a target. The target starts at 60, and its situation moves it:
+**Public order.** Each city's order is a percentage, worked out afresh from its
+situation: change its taxes or its garrison and the new order shows at once.
+It starts at 60, and its situation moves it:
 
-| Cause | Change to the target |
+| Cause | Change |
 |---|---|
 | Taxes | Low +15, normal 0, high −20 |
 | Capital | +10 |
 | Conquered | −30 the turn it's taken, fading evenly to nothing over 20 turns, whatever its fate |
+| Revolt put down | +20, fading evenly over 10 turns |
 | Under siege | −15 |
 | Distance from the capital | −1 per 2 tiles beyond 10, at most −20 |
 | Garrison | +4 for each 1% of its people who are soldiers in the army standing in it |
 
 The garrison counts against the city's size: 200 soldiers are worth +8 in a
-city of 10,000 but +4 in one of 20,000. A city taken from a rival starts at
-order 30.
+city of 10,000 but +4 in one of 20,000. A city just taken has its causes from
+that turn, the conquest's −30 among them.
 
-| Order | | Effect |
+| Order | Band | Effect |
 |---|---|---|
-| 50–100 | Content | None |
-| 30–49 | Restless | Gold ×0.8, growth ×0.75 |
-| 10–29 | Unrest | Gold ×0.5, no growth, no training |
-| Under 10 at the end of your turn | Revolt | See below |
+| 60–100% | Content | None |
+| 30–59% | Uneasy | None. A warning. |
+| Under 30% | Unrest | Gold ×0.5, no growth, no training |
 
-A city still under 10 at the end of its owner's turn **revolts**: rebel
-militia rise, one regiment per 2,000 people (at least 1, at most 5), and
-attack the garrison, which keeps the city's defense bonus. If the garrison
-holds, the rebels who fell are gone from the city and order is back at 30. If
-it's beaten (or there's none), it's destroyed, and the city goes over to the
-**Rebels**, with the surviving rebels as its garrison. You're warned the turn
-before ("close to revolt"). Losing your last city this way puts you out of the
-game.
+Content brings no bonus: a calm city simply needs a smaller garrison, or can
+bear higher taxes.
+
+**Riots and revolts** are counted at the end of the owner's turn. A city that
+ends a turn in Unrest is warned ("Riot next turn"). If it ends the next one in
+Unrest too, it **riots**: it loses 5% of its people and 10% of the soldiers in
+each garrison regiment, and each general in the garrison has a 1 in 4 chance
+to fall. A riot doesn't take the city, and it still pays its (halved) gold.
+If it ends a third turn in a row in Unrest, it **revolts**: rebel militia
+rise, one regiment per 2,000 people (at least 1, at most 5), and attack the
+garrison, which keeps the city's defense bonus. If the garrison holds, the
+rebels who fell are gone from the city and the city is cowed (+20 order,
+fading over 10 turns). If it's beaten (or there's none), it's destroyed, and
+the city goes over to the **Rebels**, with the surviving rebels as its
+garrison. Ending a turn at 30% or more starts the count over. Losing your last
+city this way puts you out of the game.
 
 **Rebels** (grey) hold every city that revolted. They take no turns: their
 cities don't grow, pay or build, and their militia never march out or sally.
@@ -379,17 +388,20 @@ rebel city. Whoever takes one chooses its fate as usual, but pays **no conquest
 malus**. Rebels aren't a faction in the race: they never win, they're left off
 the scoreboard, and a key city they hold counts for no one.
 
-Only the owner sees a city's order. The city panel shows it ("Order 42 ·
-Restless", the target and its causes in the tooltip), the money breakdown
-shows its effect on gold, and a raised fist on the name plate marks a city
-that's Restless (yellow) or in Unrest (red).
+Only the owner sees a city's order. The city panel shows it ("Order 52% ·
+Uneasy", with "Riot next turn" or "Rioting · revolt next turn" when one is
+coming), and its tooltip lists each cause with its points, the garrison as
+"580 soldiers, 5.8% of the people: +23". The tax arrows' tooltips show the
+order each rate would give. The money breakdown shows Unrest's effect on gold,
+and a raised fist on the name plate marks a city that's Uneasy (yellow) or in
+Unrest (red), with "Riot" beside it while it's rioting.
 
 **Moving the capital.** **Make capital**, under the tax rate of any of your
 other cities, makes it your capital. It's free, and you can do it whenever you
 like, as often as you like (not in a city whose fate you haven't decided). The
 +10 goes with it, and distance is measured from the new seat; the tooltip
-shows what that does to the order targets of your cities. The AI moves its
-capital too, when a city would raise its cities' order targets by 20 or more
+shows what that does to the order of your cities. The AI moves its
+capital too, when a city would raise its cities' order by 20 or more
 in all.
 
 **A fallen capital.** When a faction's capital is taken, its largest
@@ -714,8 +726,8 @@ gold.
 Every fate leaves the people restless for a while (see Public order), and
 fewer people need fewer soldiers to keep down: each card shows the garrison
 the city would need to be content. A 10,000-person city just taken near your
-capital needs 500 soldiers in it to be content after occupying, 350 after
-enslaving and 300 after exterminating. With none it's Restless on normal
+capital needs 750 soldiers in it to be content after occupying, 525 after
+enslaving and 450 after exterminating. With none it's Uneasy on normal
 taxes, and after 20 turns it's content with none. You must decide before ending your turn; a city that surrenders at the
 end of your turn is decided at the start of your next. A faction with no
 cities left is eliminated.

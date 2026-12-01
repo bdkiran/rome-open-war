@@ -29,10 +29,9 @@ been built. Events now feed order, and rebel armies belong to the Rebels.
   from cities growing too big (crowding near their capacity). That's a later proposal of
   its own. If it comes back, there's no paying to end it.
 - **The pair is good harvest and poor harvest**, mirror images of each other.
-- **Harvests move order slightly**, starting the turn they happen.
-  If the public order rework ([public-order.md](public-order.md)) lands first, order is
-  worked out fresh each turn, so a harvest is just one more fading line in it, and the
-  timing against `processOrder` below no longer matters.
+- **Harvests move order slightly**, starting the turn they happen. Since the public order
+  rework, order is worked out fresh from its causes (`cityOrder`), so a harvest is just one
+  more fading line in it, and when it's rolled against `processOrder` doesn't matter.
 - **Rebel armies rise anywhere, at any time.** Not a horde from the map's edge: a Rebels
   army appears on a free land tile somewhere on the map, a round later marches on a city,
   and attacks.
@@ -47,8 +46,8 @@ been built. Events now feed order, and rebel armies belong to the Rebels.
 
 | Question | Options | Recommended |
 |---|---|---|
-| How harvests move order | Change order directly. Change the order **target** for a while. | **Target, fading.** Order moves 10 a turn toward its target, so a direct change would be undone by `processOrder` the same turn. A target change, applied before `processOrder`, moves order that turn and keeps pulling it for a few turns, as conquest does. |
-| How big | ±5. **±10.** ±15. | **±10, fading over 4 turns.** A short nudge: at the 10-a-turn step, order shifts about 5 points at most and is back within a few turns. A content AI city (target about 60) stays Content or turns Restless for a few turns. A poor harvest sets off a revolt only in a city already near Unrest. |
+| How harvests move order | **A fading line in the order**, like conquest. | Order is the sum of its causes, worked out each turn, so a harvest is one more cause. |
+| How big | ±5. **±10.** ±15. | **±10, fading over 4 turns.** A short nudge. A city with no trouble (60%) turns Uneasy for a turn or two; a poor harvest starts the riot count only in a city already near Unrest, and a revolt still takes three ends of turn in Unrest. |
 | What a poor harvest costs in gold | Nothing. The mirror of a good harvest (−20 gold per city level). | **The mirror, and it can put a faction in debt.** Debt is already a normal state: no training or hiring until gold is back above 0, armies intact. The AI raises taxes when in debt. |
 | Harvests and sieges | No link. A poor harvest is likelier in a besieged city. | **Good harvests skip besieged cities. A poor harvest is twice as likely while besieged** (the fields are burned). |
 | Where a rebel army rises | Any free land tile. A free land tile near a city. | **A free land tile 2–6 tiles from some city of a living faction**, not a city tile, no army on it or next to it. Anywhere on the map, but always within reach of a city, so it has something to march on, and never right on top of one. |
@@ -94,15 +93,15 @@ These are starting numbers, to be tuned against the measurements.
 
 | Event | Chance | Which | Effect |
 |---|---|---|---|
-| **Good harvest** | 1% per city per turn | Not besieged | +5% people (up to capacity), +20 gold per city level to its owner, order target +10 fading over 4 turns |
-| **Poor harvest** | 1% per city per turn; ×2 while besieged | Any city | −5% people (never below 1,000), −20 gold per city level (debt allowed), order target −10 fading over 4 turns |
+| **Good harvest** | 1% per city per turn | Not besieged | +5% people (up to capacity), +20 gold per city level to its owner, order +10 fading over 4 turns |
+| **Poor harvest** | 1% per city per turn; ×2 while besieged | Any city | −5% people (never below 1,000), −20 gold per city level (debt allowed), order −10 fading over 4 turns |
 | **Rebel army** | 3% a round from turn 5 | A free land tile 2–6 tiles from a living faction's city | A Rebels army of basic units that grows with the turn: 1 militia regiment at turn 5, one more every 10 turns, up to 6 (see below). A round later it marches on the nearest city and attacks. |
 
 No event before turn 5. Over a game the two harvests roughly cancel out (a good harvest
 can't happen in a besieged city, a poor one is likelier there, so sieges tilt it slightly
 toward loss). They add swings, not a trend.
 
-**Order:** each city keeps one event modifier, `{ points, turn }`. Its share of the target
+**Order:** each city keeps one event modifier, `{ points, turn }`. Its share of the order
 fades evenly to nothing over `fadeTurns`, like `ORDER.conquered`. A new harvest replaces
 the old one. The order panel's tooltip lists it ("Poor harvest: −8").
 
@@ -167,9 +166,8 @@ Expected per game: about 50 good harvests, 50 poor harvests and 2–3 rebel armi
      order of actions. Battle luck (`rngState`) doesn't shift.
 3. **`src/systems/events.ts`** (new):
    - `processEvents(ctx, state, factionId)` runs in `endFactionTurn` after
-     `processSieges` and **before `processOrder`**, so the order change counts that turn.
-     Harvests change people, gold and `city.eventOrder`.
-   - `orderTarget` (`systems/order.ts`) adds the fading event modifier as one more line
+     `processSieges`. Harvests change people, gold and `city.eventOrder`.
+   - `cityOrder` (`systems/order.ts`) adds the fading event modifier as one more line
      in its breakdown.
    - `rebelTurn(ctx, state)` runs at the start of the round in `turn.ts`: each existing
      rebel army's march, attack and siege first, then the rising roll, so a new army
@@ -185,7 +183,7 @@ Expected per game: about 50 good harvests, 50 poor harvests and 2–3 rebel armi
    - `tests/invariants.ts`: a city's event modifier is within its bounds.
    - New `tests/events.test.ts`:
      - The roll is stable for a seed and differs between seeds.
-     - Both harvests apply, including their order change; order moves the same turn; a
+     - Both harvests apply, including their order change, which shows at once; a
        poor harvest can put a faction in debt.
      - No event before turn 5.
      - A rebel army's size follows the turn it rises (1 militia at turn 5, 6 regiments
@@ -210,9 +208,9 @@ Expected per game: about 50 good harvests, 50 poor harvests and 2–3 rebel armi
   than 10 turns in a row), which is what it's really for: an AI that can't manage its
   money. That also clears the known edge in DECISIONS (a fallen faction ending at −8).
   Rebel armies cost nobody upkeep.
-- **Order.** The first source of revolts in AI games may be a poor harvest on top of high
-  taxes. The AI already taxes away from unrest, but it doesn't foresee a dip. Watch the
-  revolt count.
+- **Order.** The first source of riots and revolts in AI games may be a poor harvest on top
+  of high taxes. The AI already taxes away from unrest, but it doesn't foresee a dip. Watch
+  the riot and revolt counts.
 - **Early risings.** From turn 5 a rebel army is a single militia regiment, which any
   starting garrison (2–3 regiments) beats. It can still take an empty city, or pick off a
   lone scout or a weak army on the road.

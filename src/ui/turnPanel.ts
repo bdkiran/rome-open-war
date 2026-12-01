@@ -1,3 +1,4 @@
+import type { GameContext } from "@/core/context.js";
 import { GENERALS } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
 import {
@@ -33,7 +34,7 @@ export interface TurnPanelElements {
 }
 
 /** Turn number, treasury, turn order and the End turn button. */
-export function updateTurnPanel(el: TurnPanelElements, state: GameState, humanId: FactionId | null): void {
+export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: GameState, humanId: FactionId | null): void {
   const current = currentFaction(state);
   const human = humanId ? getFaction(state, humanId) : undefined;
   const outcome = humanId ? outcomeFor(state, humanId) : null;
@@ -59,14 +60,14 @@ export function updateTurnPanel(el: TurnPanelElements, state: GameState, humanId
 
   el.treasury.hidden = !human;
   if (human) {
-    const income = factionIncome(state, human.id);
+    const income = factionIncome(ctx, state, human.id);
     const upkeep = factionUpkeep(state, human.id);
     el.treasury.innerHTML = `
       <strong class="${human.gold < 0 ? "negative" : ""}">${human.gold.toLocaleString("en-US")}</strong> gold${human.gold < 0 ? " (in debt)" : ""}
       <span class="income ${income - upkeep < 0 ? "negative" : ""}">${signed(income - upkeep)} per turn</span>
       <button type="button" class="breakdown" data-toggle-breakdown aria-expanded="${!el.breakdown.hidden}"
         title="Where your money comes from and goes">Income +${income}, upkeep −${formatNumber(Math.round(upkeep))} ${el.breakdown.hidden ? "&#9662;" : "&#9652;"}</button>`;
-    if (!el.breakdown.hidden) el.breakdown.innerHTML = moneyBreakdown(state, human.id);
+    if (!el.breakdown.hidden) el.breakdown.innerHTML = moneyBreakdown(ctx, state, human.id);
   }
 
   el.factionList.replaceChildren(
@@ -121,9 +122,9 @@ export function updateTurnPanel(el: TurnPanelElements, state: GameState, humanId
  * gold (its base, people, mine, farms, fishing and trade, its trade times its market, all times its taxes), each army's
  * upkeep (and how much of it is mercenaries' or a general's wages), and what's left.
  */
-function moneyBreakdown(state: GameState, factionId: FactionId): string {
+function moneyBreakdown(ctx: GameContext, state: GameState, factionId: FactionId): string {
   const cities = citiesOf(state, factionId).map((city) => {
-    const { income } = cityStats(state, city);
+    const { income } = cityStats(ctx, state, city);
     const how = describeIncome(income, `${TAX_RATES[city.taxRate].name.toLowerCase()} taxes`);
     return `
       <tr${city.besiegedBy ? ' class="lost"' : ""}>
@@ -157,7 +158,7 @@ function moneyBreakdown(state: GameState, factionId: FactionId): string {
         <td class="amount negative">−${formatNumber(scouts * SCOUT.upkeep)}</td>
       </tr>`;
 
-  const income = factionIncome(state, factionId);
+  const income = factionIncome(ctx, state, factionId);
   const upkeep = factionUpkeep(state, factionId);
   return `
     <table>

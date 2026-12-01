@@ -1,30 +1,27 @@
 /**
- * Public order: how content a city's people are with its owner. Each city
- * has an order from 0 to 100 that moves each turn toward a target worked out
- * from its situation (systems/order.ts). Low order costs gold and growth,
- * stops training, and below `revoltBelow` the people rise.
+ * Public order: how content a city's people are with its owner, as a
+ * percentage from 0 to 100. It's worked out fresh from the city's situation
+ * whenever it's needed (systems/order.ts): no drift, no stored value. Under
+ * the Unrest line it costs gold and growth and stops training, and a city
+ * that stays there riots, then revolts.
  */
 import type { TaxRate } from "@/data/economy.js";
 
-export type OrderBand = "content" | "restless" | "unrest";
+export type OrderBand = "content" | "uneasy" | "unrest";
 
 export const ORDER = {
-  /** The target before anything pushes it, and a new city's order. */
+  /** Order before anything pushes it. A city with no trouble is Content. */
   base: 60,
-  /** Points order moves toward its target each turn. */
-  step: 10,
-  /** A city's order the moment it's captured. */
-  afterCapture: 30,
 
-  /** Change to the target for each tax rate. */
+  /** Change for each tax rate. */
   taxes: { low: 15, normal: 0, high: -20 } as Record<TaxRate, number>,
-  /** Change to the target in the capital. */
+  /** Change in the capital. */
   capital: 10,
-  /** Change to the target right after a city is conquered, whatever its fate... */
+  /** Change right after a city is conquered, whatever its fate... */
   conquered: -30,
   /** ...fading evenly to nothing over this many turns. */
   conquestFadeTurns: 20,
-  /** Change to the target while the city is besieged. */
+  /** Change while the city is besieged. */
   siege: -15,
   /**
    * Distance from the capital: so many points per so many tiles beyond the
@@ -37,30 +34,32 @@ export const ORDER = {
    * the largest cities can't be held by soldiers alone.
    */
   garrisonPerPercent: 4,
+  /** A revolt the garrison put down cows the city: so many points, fading evenly over so many turns. */
+  cowed: { points: 20, fadeTurns: 10 },
 
-  /** The lowest order of each band; below `unrest` the city revolts. */
-  bands: { content: 50, restless: 30, unrest: 10 },
-  /** What each band does to the city's gold and growth. Training stops in Unrest. */
-  effects: {
-    content: { gold: 1, growth: 1 },
-    restless: { gold: 0.8, growth: 0.75 },
-    unrest: { gold: 0.5, growth: 0 },
-  } as Record<OrderBand, { gold: number; growth: number }>,
+  /** The lowest order of each band: Content from `content`, Unrest below `unrest`, Uneasy in between. */
+  bands: { content: 60, unrest: 30 },
+  /** What Unrest does to the city's gold and growth (training stops too). The other bands do nothing. */
+  unrest: { gold: 0.5, growth: 0 },
 
-  /** A city whose order is below this at the end of its owner's turn revolts. */
-  revoltBelow: 10,
+  /**
+   * A riot, in a city that ends a second turn in a row in Unrest: the share
+   * of its people and of each garrison regiment's soldiers lost, and each
+   * general's chance to fall. A city that ends a third revolts.
+   */
+  riot: { people: 0.05, soldiers: 0.1, generalFalls: 0.25 },
+  /** Ends of turn in a row in Unrest: the riot comes on this one, the revolt on the next. */
+  riotAfter: 2,
   /** Rebels: one militia regiment per so many people, at most `maxRegiments` (at least one). */
   rebels: { peoplePerRegiment: 2000, maxRegiments: 5 },
-  /** Order after a revolt the garrison put down. */
-  afterRevolt: 30,
 };
 
-/** The band a city's order puts it in. A city in Unrest below `revoltBelow` is about to revolt. */
+/** The band an order percentage puts a city in. */
 export function orderBand(order: number): OrderBand {
   if (order >= ORDER.bands.content) return "content";
-  if (order >= ORDER.bands.restless) return "restless";
+  if (order >= ORDER.bands.unrest) return "uneasy";
   return "unrest";
 }
 
 /** Display names of the bands. */
-export const ORDER_BAND_NAMES: Record<OrderBand, string> = { content: "Content", restless: "Restless", unrest: "Unrest" };
+export const ORDER_BAND_NAMES: Record<OrderBand, string> = { content: "Content", uneasy: "Uneasy", unrest: "Unrest" };

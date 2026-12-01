@@ -14,9 +14,10 @@ import { mergeRegiments, regimentCost, upkeepFor } from "@/systems/armies.js";
 import { buildingAvailable } from "@/systems/buildings.js";
 import { canRetrain, canTrain, retrainCost, trainableOptions, trainableUnits } from "@/systems/recruitment.js";
 
+const map = ROMAN_WORLD.mapEngine.createMap();
+const ctx: GameContext = { topology: map.topology };
+
 function newGame(): GameState {
-  const map = ROMAN_WORLD.mapEngine.createMap();
-  const ctx: GameContext = { topology: map.topology };
   return createGame(ctx, map, ROMAN_WORLD);
 }
 
@@ -29,8 +30,8 @@ describe("recruitment", () => {
     const state = newGame();
     for (const city of Object.values(state.cities)) assert.deepEqual(trainableUnits(city), ["militia"], city.name);
     const ariminum = cityNamed(state, "Ariminum");
-    assert.equal(canTrain(state, "rome", ariminum.id, "militia").ok, true);
-    const spearmen = canTrain(state, "rome", ariminum.id, "spearmen");
+    assert.equal(canTrain(ctx, state, "rome", ariminum.id, "militia").ok, true);
+    const spearmen = canTrain(ctx, state, "rome", ariminum.id, "spearmen");
     assert.equal(spearmen.ok, false);
     assert.match(spearmen.ok ? "" : spearmen.reason, /Spear yard/);
   });
