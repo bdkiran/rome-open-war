@@ -5,7 +5,7 @@
   and whether a great general left far away for too long can turn on his faction.
 - **Where it goes once agreed:** the Generals entries in `docs/DECISIONS.md`, and the
   Generals paragraph of `README.md`.
-- **Related:** [Events](events.md) (its Rebels turn would let a rebel general's army
+- **Related:** Events (built; see `docs/DECISIONS.md`) (its Rebels turn would let a rebel general's army
   march; without it, he holds where he stands).
 
 ## Context
