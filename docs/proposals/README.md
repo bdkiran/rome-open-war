@@ -30,3 +30,4 @@ and its doc is deleted. This folder only holds open proposals.
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |
 | [Order pressure](order-pressure.md) | Proposed | Big cities get crowded and harder to hold; temples raise order for a one-off price |
+| [Withdrawing](withdraw.md) | Proposed | An army that's attacked can fall back 3 tiles with no losses, once a round; a close enemy can still catch it |
