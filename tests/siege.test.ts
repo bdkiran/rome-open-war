@@ -8,6 +8,7 @@ import { armyAt, type Army, type GameState } from "@/core/state.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { regimentSize } from "@/data/units.js";
+import { SIEGE } from "@/data/siege.js";
 import { attackOptions, reachableTiles, SHUT_IN, siegeWorksPerTurn, stormBlocked } from "@/systems/armies.js";
 import { nextAction } from "@/ai/ai.js";
 import { assess } from "@/ai/assess.js";
@@ -292,13 +293,13 @@ describe("siege works", () => {
   it("go up with the soldiers next to the city, from the turn the siege is laid", () => {
     const { ctx, state, cityId } = walledRoma(2);
     const after = processSieges(ctx, state, "carthage");
-    assert.ok(Math.abs(after.cities[cityId].siegeWorks - 180 / 500) < 1e-9);
+    assert.ok(Math.abs(after.cities[cityId].siegeWorks - 180 * SIEGE.worksPerSoldier) < 1e-9);
     assert.equal(after.cities[cityId].supplies, state.cities[cityId].supplies, "the laying turn still costs the city nothing");
   });
 
   it("count horsemen at half", () => {
     const { ctx, state, cityId } = walledRoma(2, 120, "cavalry");
-    assert.ok(Math.abs(siegeWorksPerTurn(ctx, state, "carthage", state.cities[cityId]) - 60 / 500) < 1e-9);
+    assert.ok(Math.abs(siegeWorksPerTurn(ctx, state, "carthage", state.cities[cityId]) - 60 * SIEGE.worksPerSoldier) < 1e-9);
   });
 
   it("stop at the most there can be", () => {
