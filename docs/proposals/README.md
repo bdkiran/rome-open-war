@@ -29,3 +29,4 @@ and its doc is deleted. This folder only holds open proposals.
 | [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden and strike first at an enemy who walks into them |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |
+| [Order pressure](order-pressure.md) | Proposed | Big cities get crowded and harder to hold; temples raise order for a one-off price |
