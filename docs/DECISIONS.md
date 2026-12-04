@@ -819,6 +819,20 @@ so.
   from 3,000 to 1,100 before it was ever taken. In 8 AI games: cities taken
   390 (was 304), median AI income 450 a turn (was 391), factions fallen 15
   (unchanged); peacetime numbers unchanged, since no city starts that small.
+- **Training can take a city down to 400 people** (`ARMY_RULES.minCityPopulation`, was
+  1,000), so a small city near 1,000 can still raise a regiment or two: every city gets
+  600 people it can draw on once, and the growth floor refills them. In 8 seeds × 100
+  turns (without / with `--garrison`), against 1,000: AI soldiers −1% / +4%, regiments
+  alive 0% / +6%, factions fallen 5 to 6 / 5 to 5, cities changing hands +3% / 0%,
+  level-3 cities 31 to 31 / 28 to 29; AI income +14% / −36%, but with ranges
+  overlapping (220–911 vs 382–770, 135–823 vs 259–766), so that's noise between seeds.
+  No invalid orders, stuck turns or AI debt. The AI's own floor (`AI.minRecruitPopulation`,
+  2,000) is unchanged, so the AI barely uses the reserve: under 1% of its training
+  orders leave a city under 1,000 people (0–9 a game), which is why nothing moved.
+  Lowering that floor too (to 1,600, 1,200 or 800) was measured and left for later.
+  - **Not extended to other losses.** A single 400 floor that also stopped extermination,
+    enslavement, siege hunger, riots and revolts was built and rejected: those can still
+    take a city down to a single person.
 
 - **Growth slows only near the limit** (`ECONOMY.growthCurve` 1.25): a city grows at
   its rate × (1 − (people / limit)^1.25), was ^1. In the first 30 turns no city but the 16

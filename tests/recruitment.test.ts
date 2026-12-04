@@ -90,6 +90,17 @@ describe("recruitment", () => {
     assert.equal(retrainCost(elite), Math.ceil(90 * UNITS.spearmen.goldPerSoldier * TIERS[3].cost));
   });
 
+  it("trains from a city down to 400 people, and no lower", () => {
+    const state = newGame();
+    const ariminum = cityNamed(state, "Ariminum");
+    const size = regimentSize("militia");
+    const at = (people: number) => withCity(state, { ...ariminum, population: people, recruitQueue: [] });
+    assert.equal(canTrain(ctx, at(400 + size), "rome", ariminum.id, "militia").ok, true);
+    const short = canTrain(ctx, at(400 + size - 1), "rome", ariminum.id, "militia");
+    assert.equal(short.ok, false);
+    assert.match(short.ok ? "" : short.reason, /can't spare/);
+  });
+
   it("merges only regiments of the same unit and tier", () => {
     let state = newGame();
     const roma = cityNamed(state, "Roma");

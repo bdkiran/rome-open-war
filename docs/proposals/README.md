@@ -34,4 +34,3 @@ and its doc is deleted. This folder only holds open proposals.
 | [Years and the chronicle](years-and-chronicle.md) | Proposed | Turns shown as years from 218 BC, and a chart and key moments when the game ends |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |
 | [Save and load](save-and-load.md) | Proposed | Phase 9: an autosave, 3 slots, and download/upload as a file |
-| [Minimum population](min-population.md) | Proposed (prototyped) | Training can take a city down to 400 people (was 1,000); other losses unchanged |
