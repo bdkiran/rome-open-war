@@ -402,6 +402,18 @@ so.
   starving a city out, should be the main way to take one. Making the AI
   besiege only when it could survive a sally was tried and didn't help
   (243–265 cities taken, 5–6 factions fallen).
+- **Siege works at 1 point per 1,000 soldiers a turn** (was 500): every walled city
+  fell to a storm on the first turn it could, so a siege left no time to relieve the
+  city or sally. A full stack (1,400–2,200 soldiers) now needs 1 turn for a palisade,
+  1–2 for stone walls and 2 for great walls; a half stack 2, 3 and 4. A slower rate
+  would make small armies outlast the city's supplies, turning starvation into the main
+  way to take a city, against the earlier choice. A "no storm before the siege's second
+  turn" rule was offered and not taken.
+  - **Measured** (8 seeds, 100 turns, open / garrisoned, all three changes together):
+    siege turns before a storm 2 / 2 (were 1 / 1.3), walled storms 3 / 3 a game (6 / 4),
+    sieges walked away from 3 / 3 (2 / 1), surrenders 2 / 2 (1 / 0). Alone, 1/1000 left
+    cities changing hands and factions fallen unchanged; 1/1500 cut walled storms to 1–2
+    a game for no gain.
 - **The AI defends its cities**: raises war taxes, trains a relief force in
   the nearest free city, marches every field army there, attacks besiegers at
   even odds, and its garrison sallies at even odds, at 0.6 when two turns
@@ -711,6 +723,28 @@ so.
     and grant and trait chances of 20–35%. They barely moved the game or lifetimes, so
     the middle set was kept. Death chances of 5/10/20% gave lifetimes of 6/5/4 turns;
     the player chose 5%.
+  - **Escape, and traits by how hard the win was** (the player found the game shallow;
+    generals died before they became characters). A general whose bodyguard is wiped out
+    (his army destroyed, or his besieged garrison stormed or starved) escapes with 75%
+    (`escapeChance`) to his faction's nearest city that isn't besieged, with 20 riders
+    (`escapeRiders`), keeping his regiment id, so he's the same general to the reports
+    and the chronicle. He's lost if that garrison is full or there's no such city. The 5%
+    death roll and riots still kill outright. A general who starved with his garrison
+    used to vanish unreported; he now gets the roll and a report. Escape on the battlefield
+    itself (the lossless flight) was rejected before because lone bodyguards were chased;
+    turning up in a city avoids that.
+    - **The AI** left generals in garrisons 71–85% of their turns, so a garrison's general
+      now rides to the largest leaderless field army he can reach, if the garrison keeps
+      what its city needs (`joinAction` in `ai/ai.ts`).
+    - **Traits** were 25% × the odds (the beaten side's strength over the winners'). The AI
+      wins mostly lopsided fights, so raising the 25% to 40% or 50% left the median
+      general on 1 trait. The player chose brackets instead (`traitChances`): 50% from
+      0.8 of the winners' strength, 25% from 0.5, 10% from 0.25, 5% from 0.15, none below.
+    - **Measured** (8 seeds, 100 turns, with order and sieges below, open / garrisoned):
+      a fallen general lived a median of 11 / 12 turns (was 5 / 5), 86 / 74 escapes a
+      game, 25 / 23 alive at the end (18 / 17), wages 18 / 17% of AI upkeep (12 / 12%).
+      The median general still ends with 1 trait (range 1–2): the brackets didn't move it.
+      Escape alone at 0.5 gave lifetimes of 7 / 7.
 
 ## Cities and economy
 
@@ -835,6 +869,22 @@ so.
       with their first owner −3% / 0%, factions fallen 5 → 5 / 5 → 5, garrisons 3
       regiments median as before; no invalid orders, stuck turns or debt. Levers: the
       conquest balance test passes unchanged.
+    - **Uneasy costs gold ×0.85 and growth ×0.75; the garrison counts +2 per 1% (was +4);
+      high taxes −25 (was −20)** (`ORDER.uneasy`, `orderBandEffect`). The player found the
+      game shallow: Uneasy cost nothing, and about 3 regiments held any city near 100%, so
+      order never forced a choice. The Uneasy cost alone changed nothing (4% of city-turns
+      Uneasy); +3 per 1% with −25 or −30 gave 10–16%; +2 with −25 gave 22–23%, and the
+      player chose it, with no AI change. Low taxes stay unused: the AI keeps up to 4
+      regiments for order rather than lower taxes, so normal taxes never fall into Unrest.
+      Teaching it to tax low when that makes a growing city Content was offered and not
+      taken.
+      - **Measured** (8 seeds, 100 turns, open / garrisoned, with the siege and general
+        changes): AI city-turns Uneasy 26 / 24% (4 / 9%), Unrest 0 / 0, high taxes 38 /
+        24% (34 / 21%), low 0 / 0, riots and revolts 0. AI income −36 / −37% and
+        treasury −8 / −23%: the Uneasy cut is real money, not noise (order alone: −48 /
+        −22%). Level-3 cities 25 / 24 (31 / 29); factions fallen 5 / 5 and cities not
+        with their first owner 33 / 34 (36 / 34). Levers: no tax policy dominates (all
+        normal overtakes all high at turn 61); the conquest balance test passes.
 
 - **Events** (`data/events.ts`, `systems/events.ts`): the only luck used to be in battles,
   so long games settled into a pattern. From turn 5, good and poor harvests (1% per city

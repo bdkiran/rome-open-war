@@ -372,26 +372,26 @@ It starts at 60, and its situation moves it:
 
 | Cause | Change |
 |---|---|
-| Taxes | Low +15, normal 0, high −20 |
+| Taxes | Low +15, normal 0, high −25 |
 | Capital | +10 |
 | Conquered | −30 the turn it's taken, fading evenly to nothing over 20 turns, whatever its fate |
 | Revolt put down | +20, fading evenly over 10 turns |
 | Under siege | −15 |
 | Distance from the capital | −1 per 2 tiles beyond 10, at most −20 |
-| Garrison | +4 for each 1% of its people who are soldiers in the army standing in it |
+| Garrison | +2 for each 1% of its people who are soldiers in the army standing in it |
 
-The garrison counts against the city's size: 200 soldiers are worth +8 in a
-city of 10,000 but +4 in one of 20,000. A city just taken has its causes from
+The garrison counts against the city's size: 200 soldiers are worth +4 in a
+city of 10,000 but +2 in one of 20,000. A city just taken has its causes from
 that turn, the conquest's −30 among them.
 
 | Order | Band | Effect |
 |---|---|---|
 | 60–100% | Content | None |
-| 30–59% | Uneasy | None. A warning. |
+| 30–59% | Uneasy | Gold ×0.85, growth ×0.75 |
 | Under 30% | Unrest | Gold ×0.5, no growth, no training |
 
-Content brings no bonus: a calm city simply needs a smaller garrison, or can
-bear higher taxes.
+Content brings no bonus: a calm city simply avoids Uneasy's cost, needs a
+smaller garrison, or can bear higher taxes.
 
 **Riots and revolts** are counted at the end of the owner's turn. A city that
 ends a turn in Unrest is warned ("Riot next turn"). If it ends the next one in
@@ -567,14 +567,26 @@ plume on his helmet, by culture (Hellenistic generals also a bronze cuirass).
 He's never trained, hired, retrained or merged. His bodyguard gets 6 riders
 back at the start of each of your turns, free, wherever it is. He's paid a
 flat 6 gold a turn in wages. Every battle he fights in, won or lost, carries
-a 5% chance he's killed, and his bodyguard goes with him. He also dies if his
-bodyguard is wiped out, as when his whole army is destroyed. A side that loses
-a general in a battle doesn't gain a new one from it.
+a 5% chance he's killed, and his bodyguard goes with him. If instead his
+bodyguard is wiped out, as when his whole army is destroyed or his besieged
+garrison falls, he has a 75% chance to **escape**: he turns up in your nearest
+city that isn't besieged with 20 riders, which refill as usual. He's lost if
+that city's garrison is full (10 regiments) or you have no such city. A side
+that loses a general in a battle doesn't gain a new one from it.
 
-He starts with one trait, and each battle his side wins gives a 25% chance
-of learning another (scaled by the beaten enemy's strength against his side's, at
-most 25%, and nothing for stragglers), until he has all six. His traits work
-for his whole army while he leads it. An army can have several generals, like
+He starts with one trait, and each battle his side wins may teach him
+another, until he has all six. The harder the win, the better the chance, by
+the beaten enemy's strength against his side's:
+
+| Beaten enemy's strength | Chance of a new trait |
+|---|---|
+| 80% of his side's or more | 50% |
+| 50–80% | 25% |
+| 25–50% | 10% |
+| 15–25% | 5% |
+| Under 15% (stragglers) | None |
+
+His traits work for his whole army while he leads it. An army can have several generals, like
 any other regiment, but only its leader's traits count: the most senior
 general, the one with the most traits, then the most experience, then the one
 who has been in the army longest. In a battle fought by several armies, the
@@ -727,7 +739,7 @@ full stores.
 besieger, and only with enough siege works: 1 point for a palisade, 2 for
 stone walls, 3 for great walls. An empty walled city and a city with no walls
 can be taken at once. At the end of each of your turns, starting with the turn
-the siege is laid, your soldiers next to the city build 1 point per 500
+the siege is laid, your soldiers next to the city build 1 point per 1,000
 soldiers (horsemen count half), up to 5: ladders, rams, a siege tower, two
 towers, full siege works. Each whole point takes 20% off the walls' bonus, so
 at 5 they add nothing; the city's own +10% and the terrain stay. More works
@@ -736,10 +748,10 @@ All works are lost when the siege ends for any reason.
 
 | Besiegers | Works a turn | Palisade | Stone walls | Great walls | Full works |
 |---|---|---|---|---|---|
-| 400 soldiers | 0.8 | 2 turns | 3 | 4 | 7 |
-| 750 soldiers | 1.5 | 1 | 2 | 2 | 4 |
-| 1,300 soldiers | 2.6 | 1 | 1 | 2 | 2 |
-| 1,900 soldiers | 3.8 | 1 | 1 | 1 | 2 |
+| 400 soldiers | 0.4 | 3 turns | 5 | 8 | 13 |
+| 750 soldiers | 0.75 | 2 | 3 | 4 | 7 |
+| 1,300 soldiers | 1.3 | 1 | 2 | 3 | 4 |
+| 1,900 soldiers | 1.9 | 1 | 2 | 2 | 3 |
 
 A besieged garrison is shut in: it can't leave the city, and can only attack
 the besiegers next to it and join battles against them. The defenders can break a siege by attacking the
@@ -764,8 +776,8 @@ gold.
 Every fate leaves the people restless for a while (see Public order), and
 fewer people need fewer soldiers to keep down: each card shows the garrison
 the city would need to be content. A 10,000-person city just taken near your
-capital needs 750 soldiers in it to be content after occupying, 525 after
-enslaving and 450 after exterminating. With none it's Uneasy on normal
+capital needs 1,500 soldiers in it to be content after occupying, 1,050 after
+enslaving and 900 after exterminating. With none it's Uneasy on normal
 taxes, and after 20 turns it's content with none. You must decide before ending your turn; a city that surrenders at the
 end of your turn is decided at the start of your next. A faction with no
 cities left is eliminated.
