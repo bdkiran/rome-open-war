@@ -1371,6 +1371,29 @@ button.end-turn {
 button.dock-popup-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; font-size: 18px; color: var(--bone-dim); background: none; }
 button.dock-popup-close:hover:not(:disabled) { color: var(--bone); background: none; }
 
+/* Saved games: the Game button and its menu by End turn, and the start screen's Continue and Load. */
+button.game-button { padding: 4px 0; font-size: 13px; }
+.game-menu {
+  right: 8px;
+  bottom: calc(var(--dock-height) + 8px);
+  z-index: 3;
+  width: 360px;
+}
+.game-menu[hidden] { display: none; }
+.game-menu-title { margin: 0 28px 10px 0; font-size: 15px; font-weight: 600; }
+.save-slots { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.save-slot { display: grid; grid-template-columns: 74px 1fr auto auto; align-items: center; gap: 6px; font-size: 13px; }
+.save-slot-name { color: var(--bone-dim); }
+.save-slot-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.save-slot button, .game-menu-files button { padding: 4px 10px; font-size: 13px; }
+.game-menu-files { display: flex; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(224, 181, 79, 0.25); }
+.game-menu-files button { flex: 1; }
+.start-saves { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(224, 181, 79, 0.25); }
+.start-save-buttons { display: flex; justify-content: center; gap: 10px; }
+.start-save-list { display: grid; gap: 6px; margin-top: 10px; }
+button.save-choice { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.start-save-message { margin: 10px 0 0; color: #f0806f; font-size: 14px; }
+
 @media (max-width: 1360px) {
   .dock-selection { width: 240px; padding: 12px 16px; }
   .dock-orders { width: 272px; }

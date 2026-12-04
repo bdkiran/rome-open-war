@@ -36,10 +36,13 @@
         <span>Cities</span>
         <button id="next-city" type="button" class="secondary" title="Next city (Tab)" aria-label="Next city">&#9654;</button>
       </div>
+      <button id="game-button" type="button" class="secondary game-button" aria-expanded="false" title="Save, load, download or upload a game">Game</button>
       <button id="end-turn" type="button" class="end-turn" title="End turn (Enter)">End turn<span id="end-turn-number" class="end-turn-number"></span></button>
     </div>
   </section>
   <div id="dock-popup" class="panel dock-popup" hidden></div>
+  <div id="game-menu" class="panel game-menu" role="dialog" aria-label="Game" hidden></div>
+  <input id="save-file" type="file" accept=".json,application/json" hidden>
 
   <div class="too-small" role="alert">Unlimited War needs a window at least 1280 × 720. Make the window bigger, or zoom the page out.</div>
 
@@ -102,6 +105,7 @@
       <div id="start-factions" class="start-factions"></div>
       <h2>How will you win?</h2>
       <div id="start-options" class="start-options"></div>
+      <div id="start-saves" class="start-saves"></div>
     </div>
   </div>
 

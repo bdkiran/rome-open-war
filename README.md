@@ -135,6 +135,14 @@ to look at the map, but no more orders go through, or play again.
 - End turn with the button in the bar's corner or Enter. Each turn is a
   year, from 218 BC: the top-left panel, reports and battle results show the
   year (the turn number is in its tooltip)
+- **Saving.** The game saves itself at the start of each of your turns
+  (the autosave); **Continue** on the start screen picks it up. The **Game**
+  button above End turn saves to one of 3 slots (on your turn), loads the
+  autosave or a slot, and downloads or uploads the game as a `.json` file.
+  Saves live in this browser; a download is your backup, or a way to move a
+  game to another computer. A save from another version of the game can't be
+  loaded. Load also appears on the start screen. A finished game can be saved
+  and loaded to look at, but takes no orders
 
 The game needs a window at least 1280 × 720 (zoom the page out on a smaller screen).
 
@@ -857,7 +865,7 @@ to expect from them:
   limit chosen at the start, victory and defeat screens)
 - [ ] Phase 8: Fog of war and polish (done: fog of war, battle preview, march
   orders, next-army hotkey; to do: animations, balance passes)
-- [ ] Phase 9: Save and load
+- [x] Phase 9: Save and load (an autosave, 3 slots, download and upload)
 
 ## Development
 

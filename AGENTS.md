@@ -76,7 +76,8 @@ src/
                pathfinding
   ai/          ai.ts (nextAction: one action at a time), assess.ts (targets,
                threats, relief of besieged cities)
-  game/        controller.ts: holds the state, runs AI turns, notifies the UI
+  game/        controller.ts: holds the state, runs AI turns, notifies the UI;
+               save.ts: saved games as JSON, with their checks
   map/         hex topology, sea crossings (europe/europeMapEngine.ts),
                generated terrain (europe/europeTerrain.ts: do not hand-edit)
   render/      three/ (the 3D map: mapView3d, terrain3d, smoothGround (the
@@ -90,7 +91,8 @@ src/
                infoPanel (the city screen and its tabs), turnPanel
                (scoreboard, money breakdown), battlePanel, battleResult,
                siegePanel, settlementPanel, reports (notifications), gameOver,
-               startScreen (how the game is won)
+               startScreen (how the game is won), saveMenu (the
+               autosave, slots and files: Continue, Load, the Game menu)
   main.ts      wires it all together; view state; player input
 tests/         simulation.test.ts (whole games: invalid orders, debt, state
                never mutated, JSON round trip, determinism), invariants.ts
@@ -102,8 +104,8 @@ tests/         simulation.test.ts (whole games: invalid orders, debt, state
                watchtowers.test.ts, scouts.test.ts, experience.test.ts, combat.test.ts,
                flight.test.ts, crossings.test.ts, order.test.ts,
                controller.test.ts, playbackBanner.test.ts, aiGovernment.test.ts,
-               movement.test.ts, playerFaction.test.ts, chronicle.test.ts
-               (rules checked directly),
+               movement.test.ts, playerFaction.test.ts, chronicle.test.ts,
+               save.test.ts (rules checked directly),
                balance.test.ts (no tax policy or conquest choice dominates)
 tools/         build_europe_map.py (map generator), simulation.ts (plays a
                game in Node), simulate.ts (the balance report), compare.ts
@@ -129,7 +131,10 @@ be swapped in through a scenario.
   return new state objects; never mutate. After every successful action,
   `dropStrayRetraining` tidies recruitment queues.
 - **State stays plain, serializable data** (no classes, Maps or functions):
-  save/load (Phase 9) depends on it.
+  save and load depend on it.
+- **Bump `SAVE_VERSION`** (`game/save.ts`) whenever `GameState`'s shape
+  changes (a field added, removed, renamed or retyped anywhere in it). Older
+  saves are then refused with a message instead of loading half-broken.
 - **The AI never issues an invalid action.** It decides from a *fogged* view
   (`systems/vision.ts`: only what it can see) but plans moves against the real
   state. `npm test` fails on any invalid AI action or AI debt.
