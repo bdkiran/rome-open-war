@@ -808,6 +808,57 @@ so.
       regiments median as before; no invalid orders, stuck turns or debt. Levers: the
       conquest balance test passes unchanged.
 
+- **Events** (`data/events.ts`, `systems/events.ts`): the only luck used to be in battles,
+  so long games settled into a pattern. From turn 5, good and poor harvests (1% per city
+  per turn each) and rebel armies (3% a round) add turning points without becoming the
+  main game.
+  - **Rolls are stateless**: `mix(seed, turn, city, kind)` (`core/rng.ts`) seeds a fresh
+    RNG for each roll, from the scenario seed stored as `GameState.seed`. Events don't
+    shift battle luck (`rngState`) or depend on the order the AI acts in, and each
+    `--seed` has its own schedule.
+  - **Harvests are mirror images**: ±5% people (within capacity / never below 1,000),
+    ±20 gold per city level, and ±10 order fading over 4 turns as one more line in
+    `cityOrder` (`City.eventOrder`; a new harvest replaces the last). A poor harvest may
+    put its owner in debt: debt is a normal state, and the AI raises taxes. Good harvests
+    skip besieged cities, poor ones are twice as likely there (the fields are burned).
+  - **Rebel armies rise anywhere, at any time**, 2–6 tiles from a living faction's city,
+    never on or next to an army, sized by the turn (1 militia from turn 5, one more basic
+    regiment every 10 turns, up to 6). They act in a **Rebels turn** at the start of each
+    round, after rebel cities raise militia: armies already out march on the nearest city
+    by path and attack, storm or besiege it (`processSieges` for the Rebels), then the
+    rising roll, so a new army waits a full round and every faction gets a turn to see it.
+    This replaces "rebels never march out" above for these armies only; rebel garrisons
+    still never sally. A rebel army keeps its target (stored as its `destination`) until
+    the city falls to someone else, then keeps it only at 50% odds or better, else picks
+    the weakest city it would beat within 3 turns' march, or holds. Odds come from
+    `estimateBattle`, the engine behind `previewBattle` (which only covers attacks this
+    turn). Cities it takes become rebel cities with no fate choice (`captureCity` leaves
+    a city the Rebels take settled); rebel armies never raise generals and cost nothing.
+    The AI already counted them as threats (`enemyRegimentsNear` counts any foreign field
+    army) and attacks them like any enemy.
+  - **Rejected for now**: a city offering to change sides (it would almost never fire,
+    and handing a city back goes against the rebels rule), and a random plague (it should
+    come from crowding near capacity, as its own proposal; no paying to end it).
+  - **The AI debt check** in `npm test` now fails only on an AI in debt more than 10 rounds
+    in a row, not on one that ends the game in debt by luck. That also cleared the old edge
+    of a fallen faction ending at −8.
+  - **Measured** (8 seeds, 100 turns, against master; open / `--garrison`):
+
+    | Variant | Growth | Largest | Chance a round | Rebel armies | Cities they took | Rebel cities at end | Factions fallen |
+    |---|---|---|---|---|---|---|---|
+    | Light | +1 every 15 turns | 4 | 2% | 1 / 1 | 0 / 0 | 0 / 0 | 6 / 4 |
+    | **Proposed (shipped)** | +1 every 10 turns | 6 | 3% | 2 / 2 | 1 / 1 | 1 / 1 | 6 / 6 |
+    | Strong | +1 every 7 turns | 9 | 5% | 5 / 5 | 3 / 4 | 1 / 2 (up to 4) | 7 / 5 |
+
+    Master: factions fallen 5 / 5. With the proposed numbers: 48 good and 52 poor harvests
+    (46 / 52 garrisoned), each rebel army destroyed a median 2–3 turns after its first
+    fight, no riots or revolts, AI income +7% / −35% and treasury +29% / −19% (ranges
+    overlap widely: 194–974 against 220–911 open, 246–1081 against 135–823 garrisoned, so
+    noise), cities not with their first owner +6% / 0%, battles −6% / −4%, factions fallen
+    5 → 6 in both (light also gave 6 open, with barely any rebel conquests, so not the
+    rebels' doing alone); no invalid orders, stuck turns or AI debt. Strong overshoots
+    (5 armies, 3–4 cities taken, rebel cities piling up to 4); light rarely matters.
+
 - **Growth floor: a small city grows as if it had 1,000 people.** Growth is
   a share of the people already there, so a city drained to a few hundred
   barely grew: Samarobriva, on the Britannia–Germania border, changed hands
@@ -1151,7 +1202,3 @@ in detail, and `npm run levers` covers the economy.
 - Territory can straddle a sea crossing (cosmetic).
 - The test suite plays whole games and checks invariants; there are no unit
   tests of single rules yet, and no automated browser checks.
-- A faction whose last city is besieged earns nothing but still pays upkeep, and can fall
-  in debt (Thrace, −8, in one compare game at the 1.25 growth curve). `npm test` would
-  fail on it as an AI in debt. Fix: skip fallen factions in the debt check, or keep upkeep
-  from taking a treasury below zero.

@@ -11,6 +11,7 @@ import {
   type Regiment,
 } from "@/core/state.js";
 import { GENERAL_NAMES, GENERAL_TRAITS, GENERALS, TRAIT_INFO, type GeneralTrait } from "@/data/generals.js";
+import { isRebels } from "@/data/rebels.js";
 import { ARMY_RULES, UNITS } from "@/data/units.js";
 
 // A general rides with his army in a bodyguard regiment of his own, so he
@@ -148,7 +149,8 @@ export function rewardVictors(
   // A side that lost a general in the battle doesn't raise a new one from it.
   if (winners.some((r) => r.general && !alive.has(r.id))) return next;
   const lead = next.armies[leadArmyId];
-  if (!lead || hasGeneral(lead)) return next;
+  // Rebel armies are leaderless bands: they never raise a general.
+  if (!lead || hasGeneral(lead) || isRebels(lead.owner)) return next;
   if (rng.next() >= grantChance(next, lead.owner, odds)) return next;
   if (lead.regiments.length >= ARMY_RULES.maxRegiments) {
     return addLog(next, `A leader stood out ${place}, but the army had no room for a general.`, { kind: "battle", factions: [lead.owner] });

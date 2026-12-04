@@ -1,6 +1,6 @@
 /**
  * Whole AI-vs-AI games, checked as they're played: the AI never issues an
- * invalid order or gets stuck, no AI ends in debt, the game state never
+ * invalid order or gets stuck, no AI stays in debt for long, the game state never
  * breaks the rules in invariants.ts, and no rule changes a state in place.
  */
 import assert from "node:assert/strict";
@@ -9,6 +9,9 @@ import type { GameState } from "@/core/state.js";
 import { simulate, type SimulationOptions } from "../tools/simulation.js";
 import { brokenRules } from "./invariants.js";
 
+/** Rounds in a row an AI may stay in debt before the test fails. */
+const MAX_ROUNDS_IN_DEBT = 10;
+
 /**
  * Plays a game, checking the rules every round, and fails on anything wrong.
  * Every state is frozen, so a rule that changes state in place instead of
@@ -16,16 +19,31 @@ import { brokenRules } from "./invariants.js";
  */
 function playCleanly(options: SimulationOptions): GameState {
   const broken: string[] = [];
-  const onRound = (state: GameState) => broken.push(...brokenRules(state));
+  // Rounds in a row each living AI has started in debt. A poor harvest can tip
+  // a faction into debt for a while; only one that stays there is failing to
+  // manage its money. The passive player isn't managing its money, so only the
+  // AI is held to this.
+  const inDebt = new Map<string, number>();
+  const stuckInDebt = new Set<string>();
+  const onRound = (state: GameState) => {
+    broken.push(...brokenRules(state));
+    for (const f of state.factions) {
+      if (f.controller !== "ai" || !f.alive || f.gold >= 0) {
+        inDebt.delete(f.id);
+        continue;
+      }
+      const rounds = (inDebt.get(f.id) ?? 0) + 1;
+      inDebt.set(f.id, rounds);
+      if (rounds > MAX_ROUNDS_IN_DEBT) stuckInDebt.add(`${f.id} from turn ${state.turn - rounds + 1}`);
+    }
+  };
   const result = simulate({ ...options, freeze: true, onRound });
   broken.push(...brokenRules(result.state));
 
   assert.deepEqual(result.invalid, [], "the AI issued invalid orders");
   assert.deepEqual(result.stuck, [], "an AI turn never ended");
   assert.deepEqual(broken.slice(0, 10), [], "the game state broke the rules");
-  // The passive player isn't managing its money, so only the AI is held to this.
-  const debt = result.state.factions.filter((f) => f.controller === "ai" && f.gold < 0).map((f) => `${f.id} ${f.gold}`);
-  assert.deepEqual(debt, [], "an AI faction ended in debt");
+  assert.deepEqual([...stuckInDebt], [], `an AI faction stayed in debt more than ${MAX_ROUNDS_IN_DEBT} rounds in a row`);
   return result.state;
 }
 

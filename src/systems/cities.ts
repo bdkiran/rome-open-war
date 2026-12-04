@@ -68,6 +68,7 @@ export function createCity(
     unsettled: false,
     unrestTurns: 0,
     cowedOn: null,
+    eventOrder: null,
     formerOwner: null,
     conqueredOn: null,
     fishingGrounds: tilesWithin(ctx.topology, tile, GAME_SETUP.territoryRadius).filter(
@@ -624,8 +625,8 @@ export function captureCity(state: GameState, cityId: CityId, newOwner: FactionI
         // Buildings stand; whatever was being built or trained is lost.
         constructionQueue: [],
         recruitQueue: [],
-        // The conqueror decides what becomes of it.
-        unsettled: true,
+        // The conqueror decides what becomes of it; the rebels choose no fate.
+        unsettled: !isRebels(newOwner),
         cutRoads: [],
         unrestTurns: 0,
         cowedOn: null,

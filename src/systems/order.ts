@@ -2,7 +2,7 @@
  * Public order (numbers in data/order.ts). A city's order is a percentage
  * worked out fresh from its situation whenever it's needed: its taxes, its
  * garrison against its size, whether it's the capital, how recently it was
- * conquered or cowed, a siege, and its distance from the capital. Nothing
+ * conquered or cowed, its last harvest, a siege, and its distance from the capital. Nothing
  * drifts and nothing is stored but the riot count. Under the Unrest line it
  * costs gold and growth (systems/cities.ts) and stops training
  * (systems/recruitment.ts). A city that ends its owner's turn there is
@@ -12,6 +12,7 @@ import type { GameContext } from "@/core/context.js";
 import { createRng } from "@/core/rng.js";
 import { addLog, armyAt, citiesOf, getFaction, type City, type CityId, type FactionId, type GameState } from "@/core/state.js";
 import type { TaxRate } from "@/data/economy.js";
+import { EVENTS } from "@/data/events.js";
 import { ORDER } from "@/data/order.js";
 import { REBELS } from "@/data/rebels.js";
 import { placeNewArmy } from "@/systems/armies.js";
@@ -29,6 +30,8 @@ export interface OrderBreakdown {
   conquered: number;
   /** The bonus for a revolt put down, fading since. */
   cowed: number;
+  /** The last good (+) or poor (−) harvest, fading since (systems/events.ts). */
+  harvest: number;
   siege: number;
   /** Tiles from its owner's capital. */
   tilesFromCapital: number;
@@ -68,6 +71,11 @@ export function cowedBonus(state: GameState, city: City): number {
   return fading(state, city.cowedOn, ORDER.cowed.points, ORDER.cowed.fadeTurns);
 }
 
+/** What's left of the last harvest's mark on order: it fades evenly over EVENTS.harvest.fadeTurns. */
+export function harvestOrder(state: GameState, city: City): number {
+  return city.eventOrder ? fading(state, city.eventOrder.turn, city.eventOrder.points, EVENTS.harvest.fadeTurns) : 0;
+}
+
 /** So many points from turn `since`, fading evenly to nothing over `turns` turns. */
 function fading(state: GameState, since: number | null, points: number, turns: number): number {
   if (since === null) return 0;
@@ -93,11 +101,12 @@ export function cityOrder(ctx: GameContext, state: GameState, city: City, assume
     capital: city.isCapital ? ORDER.capital : 0,
     conquered: conquestMalus(state, city),
     cowed: cowedBonus(state, city),
+    harvest: harvestOrder(state, city),
     siege: city.besiegedBy ? ORDER.siege : 0,
     distance: city.isCapital ? 0 : distanceMalus(tilesFromCapital),
     garrison: garrisonOrder(soldiers, city.population),
   };
-  const sum = parts.base + parts.taxes + parts.capital + parts.conquered + parts.cowed + parts.siege + parts.distance + parts.garrison;
+  const sum = parts.base + parts.taxes + parts.capital + parts.conquered + parts.cowed + parts.harvest + parts.siege + parts.distance + parts.garrison;
   return {
     ...parts,
     tilesFromCapital,

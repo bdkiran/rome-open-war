@@ -64,6 +64,8 @@ export interface City {
   unrestTurns: number;
   /** The turn the garrison last put down a revolt here, if ever: the cowed bonus fades from then. */
   cowedOn: number | null;
+  /** The last harvest's mark on its order (see systems/events.ts), fading from `turn`; null if none yet. */
+  eventOrder: { points: number; turn: number } | null;
   /** Who held the city before it was last captured, if anyone: a revolt hands it back to them. */
   formerOwner: FactionId | null;
   /** The turn it was last conquered, if ever: the conquest malus fades from then. */
@@ -273,6 +275,8 @@ export interface GameState {
   battles: BattleReport[];
   nextBattleNumber: number;
   mapSeed: number;
+  /** The scenario's seed: events are rolled from it, the turn and what they're about (see systems/events.ts). */
+  seed: number;
   /** State of the game's RNG. Resume it with createRng(rngState). */
   rngState: number;
   /** How the game is won, and how close anyone is (see systems/victory.ts). */

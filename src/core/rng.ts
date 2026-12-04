@@ -35,3 +35,20 @@ export function createRng(seed: number): Rng {
 export function randomSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
 }
+
+/**
+ * Hashes some whole numbers into one seed, so a roll can be made from what
+ * it's about (the game's seed, the turn, a city) rather than from a running
+ * sequence: the same inputs always give the same roll, whatever happened
+ * before. Used for events (systems/events.ts).
+ */
+export function mix(...values: number[]): number {
+  let h = 0x9e3779b9;
+  for (const value of values) {
+    h = Math.imul(h ^ (value >>> 0), 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+  }
+  return h >>> 0;
+}

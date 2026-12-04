@@ -1,5 +1,6 @@
 import { armiesOf, citiesOf, type GameState } from "@/core/state.js";
 import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
+import { EVENTS } from "@/data/events.js";
 import { MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
 import { ORDER } from "@/data/order.js";
@@ -32,10 +33,12 @@ export function brokenRules(state: GameState): string[] {
 
     if (!holders.has(army.owner)) broken.push(`${at}: ${army.id} belongs to fallen ${army.owner}`);
     if (army.owner === REBELS.id) {
-      const city = Object.values(state.cities).find((c) => c.tile === army.tile);
-      if (city?.owner !== REBELS.id) broken.push(`${at}: rebel ${army.id} stands outside a rebel city`);
-      else if (army.regiments.length > ORDER.rebels.maxRegiments) broken.push(`${at}: rebel ${city.name} holds ${army.regiments.length} regiments`);
-      if (army.regiments.some((r) => r.unit !== "militia")) broken.push(`${at}: rebel ${army.id} has more than militia`);
+      // A rebel city's own militia, or a rebel army (data/events.ts): in the field, or holding a city it took.
+      const most = Math.max(ORDER.rebels.maxRegiments, EVENTS.rebelArmy.regiments.max);
+      if (army.regiments.length > most) broken.push(`${at}: rebel ${army.id} has ${army.regiments.length} regiments`);
+      if (army.regiments.some((r) => r.tier !== 1 || r.general || r.mercenary || !(r.unit in EVENTS.rebelArmy.units))) {
+        broken.push(`${at}: rebel ${army.id} has more than basic units`);
+      }
     }
     if (!TERRAIN[state.tiles[army.tile].terrain].passable) broken.push(`${at}: ${army.id} stands on impassable ${army.tile}`);
     if (army.regiments.length === 0) broken.push(`${at}: ${army.id} has no regiments`);
@@ -77,7 +80,7 @@ export function brokenRules(state: GameState): string[] {
     if (city.constructionQueue.length > CONSTRUCTION_QUEUE_SIZE) broken.push(`${at}: ${city.name}'s construction queue overflows`);
     if (!(city.siegeWorks >= 0 && city.siegeWorks <= SIEGE.maxWorks)) broken.push(`${at}: ${city.name} has ${city.siegeWorks} siege works`);
     if (city.siegeWorks > 0 && (!city.besiegedBy || city.buildings.walls === 0)) broken.push(`${at}: ${city.name} has siege works with no siege or walls`);
-    if (city.besiegedBy && !state.factions.find((f) => f.id === city.besiegedBy)?.alive) broken.push(`${at}: ${city.name} is besieged by a fallen faction`);
+    if (city.besiegedBy && !isRebels(city.besiegedBy) && !state.factions.find((f) => f.id === city.besiegedBy)?.alive) broken.push(`${at}: ${city.name} is besieged by a fallen faction`);
     if (!(Number.isInteger(city.mercenarySupply) && city.mercenarySupply >= 0 && city.mercenarySupply <= MERCENARIES.supply)) {
       broken.push(`${at}: ${city.name} has ${city.mercenarySupply} mercenaries for hire`);
     }
@@ -87,6 +90,10 @@ export function brokenRules(state: GameState): string[] {
       broken.push(`${at}: ${city.name} has ${city.unrestTurns} turns of unrest`);
     }
     if (isRebels(city.owner) && city.unrestTurns !== 0) broken.push(`${at}: rebel ${city.name} counts turns of unrest`);
+    const harvest = city.eventOrder;
+    if (harvest && (Math.abs(harvest.points) !== EVENTS.harvest.order || !Number.isInteger(harvest.turn) || harvest.turn > state.turn || harvest.turn < EVENTS.startTurn)) {
+      broken.push(`${at}: ${city.name} has a harvest of ${harvest.points} on turn ${harvest.turn}`);
+    }
     if (city.cowedOn !== null && city.cowedOn > state.turn) broken.push(`${at}: ${city.name} was cowed on turn ${city.cowedOn}`);
     if (city.formerOwner === city.owner) broken.push(`${at}: ${city.name}'s former owner is its owner`);
     if (city.conqueredOn !== null && (city.formerOwner === null || city.conqueredOn > state.turn)) {
