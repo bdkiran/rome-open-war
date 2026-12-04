@@ -8,6 +8,7 @@ import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, UNITS, regimentSize } from "@/data/units.js";
 import type { GameMap } from "@/map/mapEngine.js";
 import type { TileId } from "@/map/topology.js";
+import { recordHistory } from "@/systems/chronicle.js";
 import { claimTerritory, createCity, drawRegions, mapTradeRoutes, measureCoasts } from "@/systems/cities.js";
 
 /**
@@ -51,6 +52,8 @@ export function createGame(
     mapSeed: scenario.seed,
     rngState: scenario.seed >>> 0,
     victory: { preset: options.victory ?? VICTORY.defaultPreset, keyCities: [], holding: null, winner: null },
+    history: [],
+    chronicle: [],
   };
 
   state = mapTradeRoutes(ctx, drawRegions(ctx, measureCoasts(ctx, claimTerritory(ctx, placeCities(ctx, state, map, factions)))));
@@ -61,7 +64,7 @@ export function createGame(
     return city.id;
   });
   state = { ...state, victory: { ...state.victory, keyCities } };
-  return placeStartingArmies(state);
+  return recordHistory(placeStartingArmies(state));
 }
 
 /**

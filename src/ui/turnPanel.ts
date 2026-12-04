@@ -11,7 +11,7 @@ import {
   type FactionId,
   type GameState,
 } from "@/core/state.js";
-import { describeIncome, formatCompact, formatNumber } from "@/render/format.js";
+import { describeIncome, formatCompact, formatNumber, formatYear } from "@/render/format.js";
 import { factionUpkeep, regimentUpkeep } from "@/systems/armies.js";
 import { cityStats, factionIncome, factionPopulation } from "@/systems/cities.js";
 import { placeName } from "@/systems/combat.js";
@@ -28,22 +28,25 @@ export interface TurnPanelElements {
   treasury: HTMLElement;
   factionList: HTMLOListElement;
   endTurnButton: HTMLButtonElement;
-  /** "Turn 4" under the End turn button in the bottom bar. */
+  /** "215 BC" under the End turn button in the bottom bar. */
   endTurnNumber: HTMLElement;
   prevCityButton: HTMLButtonElement;
   nextCityButton: HTMLButtonElement;
   breakdown: HTMLElement;
 }
 
-/** Turn number, treasury, turn order and the End turn button. */
+/** The year (turn number in its tooltip), treasury, turn order and the End turn button. */
 export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: GameState, humanId: FactionId | null): void {
   const current = currentFaction(state);
   const human = humanId ? getFaction(state, humanId) : undefined;
   const outcome = humanId ? outcomeFor(state, humanId) : null;
   const playerTurn = current.id === humanId && !outcome;
 
-  el.turnNumber.textContent = `Turn ${state.turn}`;
-  el.endTurnNumber.textContent = `Turn ${state.turn}`;
+  // Each turn is a year; the turn number is in the tooltip.
+  const year = formatYear(state.turn);
+  el.turnNumber.textContent = year;
+  el.turnNumber.title = `Turn ${state.turn}`;
+  el.endTurnNumber.textContent = year;
   const holding = state.victory.holding;
   const holder = holding ? getFaction(state, holding.factionId) : undefined;
   if (outcome?.kind === "defeat") {
@@ -54,7 +57,7 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
   } else if (holding && holder) {
     // Someone is counting down to a key-city win: say so every turn until it's over.
     const mine = holder.id === humanId;
-    el.turnStatus.textContent = `${mine ? "You win" : `${holder.shortName} wins`} after turn ${keyCityWinTurn(holding.since)} unless ${mine ? "you fall" : "it falls"} below ${VICTORY.keyCitiesNeeded} key cities.`;
+    el.turnStatus.textContent = `${mine ? "You win" : `${holder.shortName} wins`} after ${mine ? "your" : "its"} turn in ${formatYear(keyCityWinTurn(holding.since))} unless ${mine ? "you fall" : "it falls"} below ${VICTORY.keyCitiesNeeded} key cities.`;
   } else el.turnStatus.textContent = playerTurn ? "Your turn." : `${current.name} is taking its turn.`;
   el.endTurnButton.disabled = !playerTurn;
   const hasCities = humanId !== null && citiesOf(state, humanId).length > 0;

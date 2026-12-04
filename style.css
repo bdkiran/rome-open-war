@@ -850,6 +850,40 @@ button.city-screen-close:hover { background: rgba(224, 181, 79, 0.25); }
   font-size: 18px;
   line-height: 1.5;
 }
+.game-over-tabs { justify-content: center; margin: 0 0 20px; }
+/* The chronicle needs room for its chart. */
+.game-over[data-tab="chronicle"] .game-over-card { width: min(760px, 100%); }
+.chronicle { text-align: left; margin-bottom: 20px; }
+.chronicle-chart { display: block; width: 100%; height: auto; }
+.chronicle-chart text { font-family: var(--sans); font-size: 11px; fill: var(--bone-dim); font-variant-numeric: tabular-nums; }
+.chronicle-chart .chronicle-grid { stroke: rgba(236, 228, 208, 0.12); stroke-width: 1; }
+.chronicle-chart polyline { stroke-opacity: 0.85; }
+.chronicle-chart polyline:hover, .chronicle-chart .chronicle-player-line { stroke-opacity: 1; }
+.chronicle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+.chronicle-legend li { display: flex; align-items: center; gap: 5px; }
+.chronicle-legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.chronicle-legend .chronicle-player { color: var(--bone); font-weight: 600; }
+.chronicle-heading { margin: 16px 0 6px; font-family: var(--serif); font-size: 16px; font-weight: 600; }
+.chronicle-moments {
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.chronicle-moments li { padding: 2px 0; }
+.chronicle-year { display: inline-block; min-width: 56px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
 
 /* Battle panel */
 .battle-card { width: min(600px, 100%); }

@@ -16,6 +16,11 @@ export const GAME_SETUP = {
   maxCityShift: 4,
   capitalPopulation: 6000,
   cityPopulation: 3000,
+  /**
+   * The year of turn 1: each turn is a year. Negative is BC; there's no year 0,
+   * so 1 BC (-1) is followed by AD 1.
+   */
+  startYear: -218,
 } as const;
 
 type StartingArmy = ReadonlyArray<{ unit: UnitType; regiments: number }>;

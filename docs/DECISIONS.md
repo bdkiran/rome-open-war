@@ -1092,6 +1092,20 @@ in detail, and `npm run levers` covers the economy.
   expected: Macedon and the Greeks are small. In two other seeds an AI held Roma by
   turn 150, garrison or not.
 
+- **A turn is a year, from 218 BC; the game ends with a chronicle.** A bare turn number
+  gave no sense of the setting. Years over seasons, as seasons would want season rules:
+  150 turns run from 218 BC to 69 BC, and 1 BC is followed by AD 1 (no year 0). The year
+  arithmetic is in `core/calendar.ts` so log text can use it. Every round adds a snapshot
+  of each faction's cities and soldiers to `state.history`, and key moments go to
+  `state.chronicle` through `addLog`'s `chronicle` flag, so they match the reports: factions
+  falling, key cities and the player's cities changing hands, the player's generals rising
+  and falling, revolts, and the key-city race. Every faction's generals swamped it (370 of
+  391 moments in one game), so only the player's count. The game-over screen's Chronicle
+  tab charts cities by year (an inline SVG, the player's line thicker) and lists the
+  moments. Measured at turn 150 (4 games, with and without `--garrison`): the history is
+  55–62 KB of JSON and the chronicle 1.4–2 KB (17–23 moments), on a state of about 500 KB
+  without them.
+
 - **3D campaign map** (three.js), tilted camera, raised terrain. The 2D
   canvas map was removed. Models are built in code; real `.glb` files can
   replace them via `models/models.json`.

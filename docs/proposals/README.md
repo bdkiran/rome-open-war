@@ -31,7 +31,6 @@ and its doc is deleted. This folder only holds open proposals.
 | [Generals and politics](general-politics.md) | Proposed | Triumphs in the capital raise order; great generals left far away too long may rebel |
 | [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden and strike first at an enemy who walks into them |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
-| [Years and the chronicle](years-and-chronicle.md) | Proposed | Turns shown as years from 218 BC, and a chart and key moments when the game ends |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |
 | [Save and load](save-and-load.md) | Proposed | Phase 9: an autosave, 3 slots, and download/upload as a file |
 | [Minimum population](min-population.md) | Proposed (prototyped) | Training can take a city down to 400 people (was 1,000); other losses unchanged |

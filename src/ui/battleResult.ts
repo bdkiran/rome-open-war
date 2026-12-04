@@ -1,6 +1,6 @@
 import { cityAt, getFaction, type BattleReport, type Forces, type GameState } from "@/core/state.js";
 import { ALL_UNITS, UNITS } from "@/data/units.js";
-import { formatNumber } from "@/render/format.js";
+import { formatNumber, formatYear } from "@/render/format.js";
 import { escapeHtml } from "@/ui/html.js";
 
 export interface BattleResultElements {
@@ -21,7 +21,8 @@ export function showBattleResult(el: BattleResultElements, state: GameState, rep
   const playerWon = playerAttacked === report.attackerWon;
 
   el.root.dataset.outcome = playerWon ? "victory" : "defeat";
-  el.title.textContent = `${playerWon ? "Victory" : "Defeat"} ${report.place}`;
+  el.title.textContent = `${playerWon ? "Victory" : "Defeat"} ${report.place}, ${formatYear(report.turn)}`;
+  el.title.title = `Turn ${report.turn}`;
 
   const enemy = escapeHtml((playerAttacked ? defender : attacker)?.name ?? "the enemy");
   const fled = report.loserFled;
