@@ -35,7 +35,10 @@ export interface ControllerOptions {
 export class GameController {
   private state: GameState;
   private readonly listeners = new Set<StateListener>();
-  private aiRunning = false;
+  /** Counts the games this controller has held: a loaded save starts a new one. */
+  private generation = 0;
+  /** The generation whose AI turns are running, if any. */
+  private aiLoop: number | null = null;
 
   constructor(
     readonly ctx: GameContext,
@@ -61,6 +64,19 @@ export class GameController {
     void this.runAiTurns();
   }
 
+  /**
+   * Replaces the whole game with another (a loaded save) and plays on from
+   * it: listeners hear the new state, and AI turns run if an AI is to move.
+   * AI turns still running for the old game stop at their next step, without
+   * touching the new one.
+   */
+  load(state: GameState): void {
+    this.generation++;
+    this.state = state;
+    this.emit();
+    void this.runAiTurns();
+  }
+
   /** Apply an action on behalf of a faction. Used by the human player's UI. */
   dispatch(factionId: FactionId, action: Action): ActionResult {
     const result = applyAction(this.ctx, this.state, factionId, action);
@@ -73,12 +89,16 @@ export class GameController {
   }
 
   private async runAiTurns(): Promise<void> {
-    if (this.aiRunning) return;
-    this.aiRunning = true;
+    const generation = this.generation;
+    if (this.aiLoop === generation) return;
+    this.aiLoop = generation;
+    // Checked after every pause: a game loaded meanwhile leaves this loop behind.
+    const stale = () => generation !== this.generation;
     try {
       while (currentFaction(this.state).controller === "ai" && this.anyHumanAlive() && !winner(this.state)) {
         const faction = currentFaction(this.state);
         await delay(this.options.aiTurnDelayMs);
+        if (stale()) return;
 
         // Ask the AI for one action at a time until it ends its turn.
         for (let step = 0; step < MAX_AI_ACTIONS_PER_TURN; step++) {
@@ -93,6 +113,7 @@ export class GameController {
           if (this.options.showAiAction) {
             this.emit();
             await this.options.showAiAction({ factionId: faction.id, action, before, after: this.state });
+            if (stale()) return;
           }
           if (currentFaction(this.state).id !== faction.id) break;
         }
@@ -107,7 +128,7 @@ export class GameController {
         this.emit();
       }
     } finally {
-      this.aiRunning = false;
+      if (this.aiLoop === generation) this.aiLoop = null;
     }
   }
 

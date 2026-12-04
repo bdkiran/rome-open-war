@@ -1092,6 +1092,22 @@ in detail, and `npm run levers` covers the economy.
   expected: Macedon and the Greeks are small. In two other seeds an AI held Roma by
   turn 150, garrison or not.
 
+- **Save and load: an autosave, 3 slots, and files** (Phase 9). A save is the whole
+  `GameState` as JSON with a header (`saveVersion`, the scenario's name, the turn and the
+  player's faction for the label, "Rome · turn 32"); the map topology isn't saved but
+  rebuilt from the scenario, so a save for another scenario is refused. Saves live in the
+  browser's `localStorage` (for ease) and download and upload as `.json` files (backups,
+  other computers). The autosave is written at the start of each of the player's turns,
+  once the AI turns are done; Continue on the start screen loads it. A save from another
+  `saveVersion` is refused with a message rather than migrated: migrating is work for
+  later, and the version is bumped whenever the state's shape changes (AGENTS.md). Loading
+  replaces the controller's state (an AI turn still playing for the old game stops at its
+  next step) and starts the view fresh on the player's capital; this turn's reports are
+  dropped. Saving is on the player's turn only (or once the game is over), so a save never
+  starts mid-way through an AI turn. A save at turn 50 loaded and played on to turn 60
+  matches a game that never stopped (`tests/save.test.ts`). Size at turn 150: 0.50 MB
+  (about a third of it the map tiles), well within `localStorage`'s usual 5 MB.
+
 - **3D campaign map** (three.js), tilted camera, raised terrain. The 2D
   canvas map was removed. Models are built in code; real `.glb` files can
   replace them via `models/models.json`.
@@ -1145,7 +1161,6 @@ in detail, and `npm run levers` covers the economy.
 
 ## Backlog and known issues
 
-- **Phase 9: save and load** (not started; keep state serializable).
 - The AI doesn't single out the player; it targets whoever is cheapest to
   take.
 - Territory can straddle a sea crossing (cosmetic).
