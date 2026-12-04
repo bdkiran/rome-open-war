@@ -869,22 +869,24 @@ so.
       with their first owner −3% / 0%, factions fallen 5 → 5 / 5 → 5, garrisons 3
       regiments median as before; no invalid orders, stuck turns or debt. Levers: the
       conquest balance test passes unchanged.
-    - **Uneasy costs gold ×0.85 and growth ×0.75; the garrison counts +2 per 1% (was +4);
-      high taxes −25 (was −20)** (`ORDER.uneasy`, `orderBandEffect`). The player found the
-      game shallow: Uneasy cost nothing, and about 3 regiments held any city near 100%, so
-      order never forced a choice. The Uneasy cost alone changed nothing (4% of city-turns
-      Uneasy); +3 per 1% with −25 or −30 gave 10–16%; +2 with −25 gave 22–23%, and the
-      player chose it, with no AI change. Low taxes stay unused: the AI keeps up to 4
-      regiments for order rather than lower taxes, so normal taxes never fall into Unrest.
-      Teaching it to tax low when that makes a growing city Content was offered and not
-      taken.
+    - **Uneasy slows growth ×0.75; the garrison counts +2 per 1% (was +4); high taxes −25
+      (was −20)** (`ORDER.uneasy`, `orderBandEffect`). The player found the game shallow:
+      Uneasy cost nothing, and about 3 regiments held any city near 100%, so order never
+      forced a choice. A growth cost alone changed nothing (4% of city-turns Uneasy); +3
+      per 1% with −25 or −30 gave 10–16%; +2 with −25 gave 22–23%, and the player chose
+      it, with no AI change. **Uneasy costs no gold**, by the player's call: what order
+      costs in gold is the bigger garrison's upkeep (a gold cut of ×0.85 was measured:
+      AI income −36 / −37%, treasury −8 / −23%). Low taxes stay unused: the AI keeps up to
+      4 regiments for order rather than lower taxes, so normal taxes never fall into
+      Unrest. Teaching it to tax low when that makes a growing city Content was offered
+      and not taken.
       - **Measured** (8 seeds, 100 turns, open / garrisoned, with the siege and general
-        changes): AI city-turns Uneasy 26 / 24% (4 / 9%), Unrest 0 / 0, high taxes 38 /
-        24% (34 / 21%), low 0 / 0, riots and revolts 0. AI income −36 / −37% and
-        treasury −8 / −23%: the Uneasy cut is real money, not noise (order alone: −48 /
-        −22%). Level-3 cities 25 / 24 (31 / 29); factions fallen 5 / 5 and cities not
-        with their first owner 33 / 34 (36 / 34). Levers: no tax policy dominates (all
-        normal overtakes all high at turn 61); the conquest balance test passes.
+        changes): AI city-turns Uneasy 23 / 22% (4 / 9%), Unrest 0 / 0, high taxes 25 /
+        19% (34 / 21%), low 0 / 0, riots and revolts 0. AI income −31 / +17% and treasury
+        +12 / −9% (ranges overlap: noise). Level-3 cities 28 / 27 (31 / 29); factions
+        fallen 5 / 5 and cities not with their first owner 35 / 33 (36 / 34). Levers: no
+        tax policy dominates (all normal overtakes all high at turn 77); the conquest
+        balance test passes.
 
 - **Events** (`data/events.ts`, `systems/events.ts`): the only luck used to be in battles,
   so long games settled into a pattern. From turn 5, good and poor harvests (1% per city

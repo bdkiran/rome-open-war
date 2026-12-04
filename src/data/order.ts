@@ -40,8 +40,12 @@ export const ORDER = {
 
   /** The lowest order of each band: Content from `content`, Unrest below `unrest`, Uneasy in between. */
   bands: { content: 60, unrest: 30 },
-  /** What Uneasy does to the city's gold and growth: enough that high taxes or a thin garrison aren't free. */
-  uneasy: { gold: 0.85, growth: 0.75 },
+  /**
+   * What Uneasy does to the city's gold and growth: slower growth, so high
+   * taxes or a thin garrison aren't free. No gold cut: what order costs in
+   * gold is the garrison's upkeep.
+   */
+  uneasy: { gold: 1, growth: 0.75 },
   /** What Unrest does to the city's gold and growth (training stops too). Content does nothing. */
   unrest: { gold: 0.5, growth: 0 },
 

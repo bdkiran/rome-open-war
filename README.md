@@ -387,7 +387,7 @@ that turn, the conquest's −30 among them.
 | Order | Band | Effect |
 |---|---|---|
 | 60–100% | Content | None |
-| 30–59% | Uneasy | Gold ×0.85, growth ×0.75 |
+| 30–59% | Uneasy | Growth ×0.75 |
 | Under 30% | Unrest | Gold ×0.5, no growth, no training |
 
 Content brings no bonus: a calm city simply avoids Uneasy's cost, needs a
