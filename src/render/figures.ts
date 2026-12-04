@@ -87,7 +87,7 @@ function body(p: Painter, color: string, tier: Tier): void {
   p.circle(32, 16.5, 6.6, SKIN, INK, 1.4);
 }
 
-function drawFootSoldier(p: Painter, unit: "militia" | "spearmen" | "swordsmen" | "archers", color: string, tier: Tier): void {
+function drawFootSoldier(p: Painter, unit: "militia" | "spearmen" | "swordsmen" | "skirmishers" | "archers", color: string, tier: Tier): void {
   if (unit === "spearmen") {
     // The spear stands behind him; the shield hangs on his near arm.
     p.line(47, 4, 47, 60, WOOD, 2.4);
@@ -99,7 +99,35 @@ function drawFootSoldier(p: Painter, unit: "militia" | "spearmen" | "swordsmen" 
     p.path("M19.5 19.5 L18 14.5 L20.5 15 Z M22 19 L21.5 13.5 L24 14.5 Z", "#e9e1cc", INK, 0.8);
   }
 
-  body(p, color, tier);
+  if (unit === "skirmishers") {
+    // A bundle of spare javelins slung across his back, points up
+    p.line(15, 50, 25.5, 4, WOOD, 1.6);
+    p.line(18, 50.5, 28.5, 5, WOOD, 1.6);
+    p.path("M25.5 4 L26.6 -0.5 L27 4.6 Z M28.5 5 L29.6 0.5 L30 5.6 Z", IRON, INK, 0.6);
+    p.line(16, 44, 21, 45, LEATHER, 1.6);
+  }
+
+  // Skirmishers go lightly dressed: a paler tunic in their colours.
+  body(p, unit === "skirmishers" ? shade(color, 0.35) : color, tier);
+
+  if (unit === "skirmishers") {
+    // Bare-headed, with a headband in his colours (a bronze cap at Elite)
+    if (tier === 3) p.path("M25.3 16.5 Q25 8.6 32 8.4 Q39 8.6 38.8 16 Q32 12.8 25.3 16.5 Z", BRONZE, INK, 1.1);
+    else {
+      p.path("M25.4 16 Q25.5 9 32 9 Q38.6 9 38.6 15.5 Q36 12.5 32.5 13.2 Q28.5 12.6 25.4 16 Z", HAIR, INK, 1.1);
+      p.path("M25.5 14.2 Q32 11.2 38.6 13.6 L38.6 15.4 Q32 13 25.4 16 Z", color, INK, 0.8);
+    }
+    // A javelin raised to throw
+    p.line(37, 21.5, 61, 15, WOOD, 1.8);
+    p.path("M61 15 L64 14.3 L61.6 16.4 Z", IRON, INK, 0.7);
+    p.line(39.5, 29, 44.5, 20.5, SKIN, 3.4);
+    // A small round shield on his near arm
+    p.circle(24, 36, 7.5, color, INK, 1.5);
+    p.path("M24 28.5 A7.5 7.5 0 0 1 24 43.5 A5.6 7.5 0 0 0 24 28.5 Z", shade(color, -0.22), null);
+    p.circle(24, 36, 7.5, null, INK, 1.5);
+    p.circle(24, 36, 1.8, BRONZE, INK, 0.8);
+    return;
+  }
 
   if (unit === "militia") {
     // Bare-headed, a tuft of hair; a heavy club over the shoulder

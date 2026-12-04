@@ -4,11 +4,12 @@ import { GENERALS } from "@/data/generals.js";
 /**
  * Unit types, each a set of battle stats (see systems/combat.ts for how a
  * battle is fought). The stats are chosen so that, regiment for regiment,
- * swordsmen beat spearmen, spearmen beat cavalry, cavalry beat swordsmen and
- * archers, and archers beat spearmen and militia. Militia are large, cheap
- * regiments of poor fighters.
+ * swordsmen beat spearmen, spearmen beat cavalry, cavalry beat swordsmen,
+ * skirmishers and archers, archers beat spearmen and militia, and skirmishers
+ * beat archers and militia. Militia are large, cheap regiments of poor
+ * fighters.
  */
-export type UnitType = "militia" | "spearmen" | "swordsmen" | "cavalry" | "archers" | "bodyguard";
+export type UnitType = "militia" | "spearmen" | "swordsmen" | "skirmishers" | "cavalry" | "archers" | "bodyguard";
 
 export interface UnitDef {
   name: string;
@@ -22,15 +23,20 @@ export interface UnitDef {
   attack: number;
   /** Divides the melee losses the unit takes. Arrows ignore it. */
   armor: number;
-  /** Losses dealt by volleys before the lines meet, over COMBAT.arrowDivisor. Arrows ignore armor. */
+  /** Losses dealt by volleys before the lines meet, over COMBAT.arrowDivisor. Missiles ignore armor. */
   ranged: number;
+  /**
+   * Volleys the unit looses, from the first, at most COMBAT.volleys: archers
+   * shoot in both, skirmishers throw their javelins once. 0 without ranged.
+   */
+  volleys: number;
   /** Added to attack in the first melee round, when attacking on open ground. */
   charge: number;
   /** Added to attack against mounted troops. */
   antiCavalry: number;
   /** Added to attack in melee against particular units, e.g. swordsmen +30 against spearmen. */
   bonusAgainst: Partial<Record<UnitType, number>>;
-  /** Share of arrows' losses the unit takes: big shields halve them. */
+  /** Share of missiles' losses (arrows and javelins) the unit takes: shields halve them. */
   arrowsTaken: number;
   /** Horsemen: they close fast, so only the first volley hits them, at reduced effect. */
   mounted: boolean;
@@ -45,41 +51,49 @@ export interface UnitDef {
   regimentSize: number;
   /**
    * The building that trains it, whose level is the best tier the city can
-   * train (see TIERS). Spearmen and swordsmen share the Barracks. Militia need
+   * train (see TIERS). Spearmen and swordsmen share the Barracks, archers and
+   * skirmishers the Archery range. Militia need
    * none and come in one tier.
    */
   building: "barracks" | "archeryRange" | "stables" | null;
 }
 
 export const UNITS: Record<UnitType, UnitDef> = {
-  // A basic regiment costs 99 / 162 / 189 / 216 / 216 gold and about 1.9 / 3.1 / 2.8 / 3.2 / 3.4 gold a turn in upkeep.
+  // A basic regiment costs 99 / 162 / 189 / 216 / 216 / 216 gold and about 1.9 / 3.1 / 2.8 / 3.2 / 3.2 / 3.4 gold a turn in upkeep.
   militia: {
-    name: "Militia", movement: 12, attack: 20, armor: 20, ranged: 0, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
+    name: "Militia", movement: 12, attack: 20, armor: 20, ranged: 0, volleys: 0, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
     goldPerSoldier: 0.45, upkeep: 0.0085, regimentSize: 220, building: null,
   },
   spearmen: {
-    name: "Spearmen", movement: 12, attack: 30, armor: 30, ranged: 0, charge: 0, antiCavalry: 60, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
+    name: "Spearmen", movement: 12, attack: 30, armor: 30, ranged: 0, volleys: 0, charge: 0, antiCavalry: 60, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
     goldPerSoldier: 0.9, upkeep: 0.017, regimentSize: 180, building: "barracks",
   },
   // Heavy infantry: short swords get inside a spear line, and big shields halve arrows.
   swordsmen: {
-    name: "Swordsmen", movement: 12, attack: 35, armor: 30, ranged: 0, charge: 0, antiCavalry: 0,
+    name: "Swordsmen", movement: 12, attack: 35, armor: 30, ranged: 0, volleys: 0, charge: 0, antiCavalry: 0,
     bonusAgainst: { spearmen: 30 }, arrowsTaken: 0.5, mounted: false,
     goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 140, building: "barracks",
   },
+  // Light infantry: one throw of javelins before the lines meet, then a real
+  // fight behind a small shield that halves missiles.
+  skirmishers: {
+    name: "Skirmishers", movement: 12, attack: 25, armor: 20, ranged: 35, volleys: 1, charge: 0, antiCavalry: 0,
+    bonusAgainst: {}, arrowsTaken: 0.5, mounted: false,
+    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, building: "archeryRange",
+  },
   archers: {
-    name: "Archers", movement: 12, attack: 10, armor: 10, ranged: 60, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
+    name: "Archers", movement: 12, attack: 10, armor: 10, ranged: 60, volleys: 2, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
     goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, building: "archeryRange",
   },
   cavalry: {
-    name: "Cavalry", movement: 16, attack: 60, armor: 20, ranged: 0, charge: 20, antiCavalry: 0,
-    bonusAgainst: { swordsmen: 30 }, arrowsTaken: 1, mounted: true,
+    name: "Cavalry", movement: 16, attack: 60, armor: 20, ranged: 0, volleys: 0, charge: 20, antiCavalry: 0,
+    bonusAgainst: { swordsmen: 30, skirmishers: 30 }, arrowsTaken: 1, mounted: true,
     goldPerSoldier: 1.8, upkeep: 0.85 / 30, regimentSize: 120, building: "stables",
   },
   // A general's own riders (see data/generals.ts): never trained or hired, and
   // paid as a flat wage (GENERALS.wages) rather than per soldier.
   bodyguard: {
-    name: "Bodyguard", movement: 16, attack: 80, armor: 40, ranged: 0, charge: 30, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: true,
+    name: "Bodyguard", movement: 16, attack: 80, armor: 40, ranged: 0, volleys: 0, charge: 30, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: true,
     goldPerSoldier: 0, upkeep: 0, regimentSize: GENERALS.bodyguardSize, building: null,
   },
 };
@@ -105,6 +119,7 @@ export interface UnitStats {
   attack: number;
   armor: number;
   ranged: number;
+  volleys: number;
   charge: number;
   antiCavalry: number;
   bonusAgainst: Partial<Record<UnitType, number>>;
@@ -123,6 +138,7 @@ export function unitStats(unit: UnitType, tier: Tier, level = 0): UnitStats {
     attack: def.attack * k + level * EXPERIENCE.attackPerLevel,
     armor: def.armor * k + level * EXPERIENCE.armorPerLevel,
     ranged: def.ranged * k,
+    volleys: def.volleys,
     charge: def.charge * k,
     antiCavalry: def.antiCavalry * k,
     bonusAgainst: Object.fromEntries(Object.entries(def.bonusAgainst).map(([u, n]) => [u, n * k])),
@@ -142,7 +158,7 @@ export function regimentSize(unit: UnitType): number {
 }
 
 /** The units that can be trained or hired, from cheapest to most expensive. A general's bodyguard is neither. */
-export const UNIT_TYPES: UnitType[] = ["militia", "spearmen", "swordsmen", "archers", "cavalry"];
+export const UNIT_TYPES: UnitType[] = ["militia", "spearmen", "swordsmen", "skirmishers", "archers", "cavalry"];
 
 /** Every unit, a general's bodyguard included: for listing forces. */
 export const ALL_UNITS: UnitType[] = [...UNIT_TYPES, "bodyguard"];

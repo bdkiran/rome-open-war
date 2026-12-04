@@ -42,13 +42,14 @@ import { leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/sys
 // ---- Battle maths -------------------------------------------------------
 //
 // A battle is fought in rounds. First come the volleys (COMBAT.volleys
-// rounds), when only ranged troops fight: arrows ignore armor, but horsemen
+// rounds), when only ranged troops fight: archers in every volley,
+// skirmishers' javelins in the first only. Missiles ignore armor, but horsemen
 // close fast, so only the first volley reaches them, at reduced effect, and
-// shields (swordsmen) halve them. Then the lines meet and every regiment
+// shields (swordsmen, skirmishers) halve them. Then the lines meet and every regiment
 // fights in melee each round, dealing losses by its attack over the target's
 // armor; spearmen add their anti-cavalry against horsemen, a unit adds its
 // bonus against particular units (swordsmen against spearmen, cavalry
-// against swordsmen), and attacking cavalry add their charge in
+// against swordsmen and skirmishers), and attacking cavalry add their charge in
 // the first melee round on open ground. Each regiment's losses dealt are
 // spread over the enemy's regiments by their share of soldiers.
 //
@@ -111,7 +112,8 @@ const soldiersIn = (kinds: readonly { soldiers: number }[]) => kinds.reduce((sum
 /** Losses one soldier of `from` deals to `to` in a round, before the kill rate and the dice. */
 function blow(from: Kind, to: Kind, round: number, charging: boolean): number {
   if (round < COMBAT.volleys) {
-    if (from.stats.ranged === 0) return 0;
+    // Archers shoot in every volley; skirmishers throw their javelins once.
+    if (from.stats.ranged === 0 || round >= from.stats.volleys) return 0;
     const arrows = (from.stats.ranged / COMBAT.arrowDivisor / to.drill) * to.stats.arrowsTaken;
     if (!to.stats.mounted) return arrows;
     return round === 0 ? arrows * COMBAT.rangedVsMounted : 0;

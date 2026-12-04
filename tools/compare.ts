@@ -55,6 +55,7 @@ interface GameMetrics {
   militiaShare: number;
   spearmenShare: number;
   swordsmenShare: number;
+  skirmishersShare: number;
   archersShare: number;
   cavalryShare: number;
   walledSieges: number;
@@ -122,6 +123,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "militiaShare", label: "AI regiments of militia, %" },
   { key: "spearmenShare", label: "...of spearmen, %" },
   { key: "swordsmenShare", label: "...of swordsmen, %" },
+  { key: "skirmishersShare", label: "...of skirmishers, %" },
   { key: "archersShare", label: "...of archers, %" },
   { key: "cavalryShare", label: "...of cavalry, %" },
   { key: "walledSieges", label: "Sieges of walled cities" },
@@ -375,9 +377,10 @@ async function runWorker(): Promise<void> {
     fieldArmySize: Math.max(0, ...fieldArmies.map((a) => a.regiments.length)),
     basicShare: percent(aiRegiments.filter((r) => r.tier === 1).length, aiRegiments.length),
     militiaShare: percent(aiRegiments.filter((r) => r.unit === "militia").length, aiRegiments.length),
-    // Compared by name, so versions without swordsmen read 0.
+    // Compared by name, so versions without swordsmen or skirmishers read 0.
     spearmenShare: percent(aiRegiments.filter((r) => r.unit === "spearmen").length, aiRegiments.length),
     swordsmenShare: percent(aiRegiments.filter((r) => (r.unit as string) === "swordsmen").length, aiRegiments.length),
+    skirmishersShare: percent(aiRegiments.filter((r) => (r.unit as string) === "skirmishers").length, aiRegiments.length),
     archersShare: percent(aiRegiments.filter((r) => r.unit === "archers").length, aiRegiments.length),
     cavalryShare: percent(aiRegiments.filter((r) => r.unit === "cavalry").length, aiRegiments.length),
     walledSieges: sieges.laid,

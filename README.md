@@ -277,7 +277,7 @@ militia until it builds one.
 | Building | Effect per level (1 / 2 / 3)                               | Cost (1 / 2 / 3)     | Turns     |
 |----------|------------------------------------------------------------|----------------------|-----------|
 | Barracks      | Trains basic / advanced / elite spearmen and swordsmen | 180 / 350 / 550 gold | 2 / 3 / 4 |
-| Archery range | Trains basic / advanced / elite archers  | 180 / 350 / 550 gold | 2 / 3 / 4 |
+| Archery range | Trains basic / advanced / elite archers and skirmishers | 180 / 350 / 550 gold | 2 / 3 / 4 |
 | Stables       | Trains basic / advanced / elite cavalry  | 225 / 400 / 650 gold | 2 / 3 / 4 |
 | Walls    | +15% / +30% / +50% defense, on top of the city's 10%       | 180 / 400 / 700 gold | 2 / 3 / 4 |
 | Farms    | +25% / +50% / +75% population growth, and +0.5 / +1 / +1.5 gold per plains tile in its land | 130 / 300 / 550 gold | 2 / 3 / 4 |
@@ -423,19 +423,21 @@ remaining city becomes its capital.
 
 Every unit is a set of battle stats (see **Battles** for how they're used).
 They make swordsmen beat spearmen, spearmen beat cavalry, and cavalry beat
-swordsmen and archers; archers beat spearmen and militia. Militia are big,
-cheap regiments of poor fighters.
+swordsmen, skirmishers and archers; archers beat spearmen and militia, and
+skirmishers beat archers and militia. Militia are big, cheap regiments of
+poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
 | Militia  | 12       | 20     | 20    | none                     | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
 | Spearmen | 12       | 30     | 30    | Anti-cavalry +60         | 180 soldiers | 162 gold                  | about 3 gold a turn         | a Barracks       |
 | Swordsmen | 12      | 35     | 30    | +30 against spearmen; shields halve arrows | 140 soldiers | 189 gold | about 3 gold a turn | a Barracks |
+| Skirmishers | 12    | 25     | 20    | Javelins 35 (1 volley); shields halve arrows and javelins | 160 soldiers | 216 gold | about 3 gold a turn | an Archery range |
 | Archers  | 12       | 10     | 10    | Ranged 60                | 160 soldiers | 216 gold                  | about 3 gold a turn         | an Archery range |
-| Cavalry  | 16       | 60     | 20    | Charge +20, +30 against swordsmen, mounted | 120 soldiers | 216 gold                  | about 3 gold a turn         | Stables          |
+| Cavalry  | 16       | 60     | 20    | Charge +20, +30 against swordsmen and skirmishers, mounted | 120 soldiers | 216 gold                  | about 3 gold a turn         | Stables          |
 
 Any city can train militia. Spearmen and swordsmen need a Barracks, archers
-an Archery range and cavalry Stables, which even a level-1 city can build.
+and skirmishers an Archery range and cavalry Stables, which even a level-1 city can build.
 Each level of the building unlocks a better **tier** of its units:
 
 | Tier     | Building level | Stats | Gold and upkeep | People |
@@ -492,6 +494,7 @@ marked with a gold dot:
 | Militia     | 198 gold | about 4 gold a turn |
 | Spearmen    | 324 gold | about 6 gold a turn |
 | Swordsmen   | 378 gold | about 6 gold a turn |
+| Skirmishers | 432 gold | about 6 gold a turn |
 | Archers     | 432 gold | about 6 gold a turn |
 | Cavalry     | 432 gold | about 7 gold a turn |
 
@@ -514,7 +517,7 @@ Stopping on a friendly army merges into it, if the combined stack has room.
 **Experience.** Regiments earn experience from the enemy soldiers they kill:
 a point for every 15, won or lost, if they survive. A regiment's kills are its
 own: the enemy's losses in the battle are shared out by what each regiment dealt
-(archers' volleys count), and the winners also share the rout, the horsemen
+(archers' volleys and skirmishers' javelins count), and the winners also share the rout, the horsemen
 taking those they ride down. A regiment that barely fought earns little, and
 chasing a small band earns little, since there's little to kill. At 2, 3, 6, 8, 13 and 17 points a regiment
 reaches levels 1 to 6, each adding +5 attack and +5 armor, shown as pips on
@@ -618,14 +621,15 @@ it marches up, then attacks if it has movement left when it arrives.
 
 A battle is fought in **rounds**:
 
-1. **Volleys.** For two rounds only archers fight. Arrows ignore armor, which
-   is why archers beat well-armored spearmen. Horsemen close fast: only the
-   first volley reaches them, at half effect. Swordsmen's shields halve
-   arrows.
+1. **Volleys.** For two rounds only archers and skirmishers fight. Archers
+   shoot in both; javelins: one volley, the first. Arrows and javelins ignore
+   armor, which is why archers beat well-armored spearmen. Horsemen close
+   fast: only the first volley reaches them, at half effect. Swordsmen's and
+   skirmishers' shields halve arrows and javelins.
 2. **Melee.** Then every regiment fights each round, killing soldiers by its
    attack over the target's armor. Spearmen add their anti-cavalry against
    horsemen, swordsmen their bonus against spearmen, and cavalry theirs
-   against swordsmen. Attacking cavalry add their charge in the first melee round, on
+   against swordsmen and skirmishers. Attacking cavalry add their charge in the first melee round, on
    open ground (plains or desert) and never against a city.
 3. Each regiment's blows are spread over the enemy's regiments by size, and
    each round has a large element of luck.

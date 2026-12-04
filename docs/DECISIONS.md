@@ -259,6 +259,24 @@ so.
   only match spearmen (46%), which are cheaper; the price is the next lever if
   that matters. Cavalry +20 / +30 / +40 gave the same AI unit mix over 8
   seeds; +30 was kept for the regiment matchups. No faction starts with them.
+- **Skirmishers: a javelin line with shields and real melee.** A flexible middle
+  unit: they beat archers and militia and lose to spearmen, swordsmen and cavalry
+  (archers keep their job against spearmen). Javelins are missiles like arrows
+  (they ignore armor, horsemen take them only in the first volley at half effect,
+  shields halve them) but are thrown **once**: each unit has `volleys` (archers 2,
+  skirmishers 1, others 0), so they aren't a second kind of archer. Stats alone
+  couldn't fit the role: a sweep of 288 combinations (140–180 soldiers, attack
+  20–35, armor 15–25, ranged 20–60, one or two volleys) found none. Without shields
+  they beat archers at best 46% (and then they were archers); skirmishers good
+  enough to beat militia also beat cavalry (62%). So they carry shields
+  (`arrowsTaken: 0.5`) and cavalry get +30 against them, as against swordsmen
+  (+20 / +30 / +40 gave the skirmishers 36 / 29 / 22% against cavalry). 160
+  soldiers, attack 25, armor 20, javelins 35, movement 12. Regiment against regiment
+  on plains, attacking: militia 58%, spearmen 37%, swordsmen 40%, archers 78%,
+  cavalry 32%. Priced like archers (216 a regiment): at 1.1 gold a soldier they beat
+  swordsmen (58%) and cavalry (70%) on equal gold and would be the best buy; at 1.35
+  equal gold gives spearmen 1%, swordsmen 11%, archers 78%, cavalry 32%. Measured
+  against master: see Armies and recruitment.
 - **The stats were fitted to the old matchups** (regiment against regiment,
   attacking) so balance didn't jump: spearmen against cavalry 2.25 → 2.22,
   archers against spearmen 1.33 → 1.38, cavalry against archers 1.13 → 1.36,
@@ -566,6 +584,16 @@ so.
   their first owner 32 to 36, factions fallen 5 to 6, median AI net income
   426 to 547 and treasury 695 to 820 (one building fewer to buy), no invalid
   orders or debt.
+- **The Archery range trains archers and skirmishers** (the Barracks pattern: no new
+  building or AI build slot). No faction starts with skirmishers; they're hireable as
+  mercenaries like any unit. The AI needed no change: its strength check
+  (`trainAgainst`) picks them against archer- and militia-heavy enemies. Over 8 seeds
+  × 100 turns against master (garrisoned / not): AI regiments militia 19 to 17% /
+  18 to 17%, spearmen 26 to 25% / 25 to 27%, swordsmen 18 to 18% / 18 to 15%,
+  skirmishers 7% / 6%, archers 23 to 22% / 26 to 22%, cavalry 5 to 4% / 6 to 3%
+  (worth watching); battles 654 to 668 / 690 to 675, cities not with their first
+  owner 34 to 35 / 34 to 36, factions fallen 5 to 6 / 5 to 5, median AI net income
+  686 to 621 / 443 to 463 (wide ranges); no invalid orders, stuck turns or debt.
 - **Experience comes from kills** (`EXPERIENCE.killsPerPoint`): a point per 15 enemy
   soldiers a regiment kills, won or lost, if it survives. It was a flat 2 points a win and
   1 a loss (nothing against under a quarter of your soldiers), so a regiment that never

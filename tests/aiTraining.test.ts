@@ -32,8 +32,9 @@ describe("the AI's choice of unit", () => {
 
   it("is never militia with a unit building, however big their regiments", () => {
     const city = cityWith({ archeryRange: 1 });
-    for (const unit of ["militia", "spearmen", "archers", "cavalry"] as const) {
-      assert.equal(trainAgainst(city, enemy(unit)), "archers");
+    // The Archery range offers archers and skirmishers: either will do, militia never.
+    for (const unit of ["militia", "spearmen", "skirmishers", "archers", "cavalry"] as const) {
+      assert.notEqual(trainAgainst(city, enemy(unit)), "militia", `against ${unit}`);
     }
   });
 

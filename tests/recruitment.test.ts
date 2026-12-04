@@ -58,6 +58,8 @@ describe("recruitment", () => {
       { unit: "swordsmen", tier: 1 },
       { unit: "swordsmen", tier: 2 },
       { unit: "swordsmen", tier: 3 },
+      { unit: "skirmishers", tier: 1 },
+      { unit: "skirmishers", tier: 2 },
       { unit: "archers", tier: 1 },
       { unit: "archers", tier: 2 },
       { unit: "cavalry", tier: 1 },

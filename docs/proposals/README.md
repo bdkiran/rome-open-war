@@ -24,7 +24,6 @@ and its doc is deleted. This folder only holds open proposals.
 | [Battles](battles.md) | Proposed | Morale that carries over, frontage by terrain with reserves, and formation, doctrine and orders that decide the tactics (replaces battle stances) |
 | [Events](events.md) | Proposed | Seeded events: good and poor harvests that move order, and rebel armies that rise and attack |
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
-| [Skirmishers](skirmishers.md) | Proposed | A javelin line with shields and real melee: hunts archers and militia, loses to spearmen, swordsmen and cavalry |
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Play any faction](play-any-faction.md) | Proposed | Choose any of the 16 factions on the start screen |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |

@@ -58,7 +58,7 @@ function winChance(attackers: readonly Troops[], defenders: readonly Troops[], f
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const row = (label: string, cells: (string | number)[], width = 34) => console.log(`  ${label.padEnd(width)}${cells.map((c) => String(c).padStart(10)).join("")}`);
+const row = (label: string, cells: (string | number)[], width = 34) => console.log(`  ${label.padEnd(width)}${cells.map((c) => String(c).padStart(12)).join("")}`);
 const header = (label: string, width = 34) => row(label, UNIT_TYPES.map((u) => UNITS[u].name), width);
 
 console.log(`Units report: ${TIERS[TIER].name.toLowerCase()} regiments (militia always basic), ${BATTLES} battles each\n`);

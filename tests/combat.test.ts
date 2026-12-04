@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createRng } from "@/core/rng.js";
-import { LINE_UNITS, regimentSize, type Tier, type UnitType } from "@/data/units.js";
+import { COMBAT } from "@/data/combat.js";
+import { LINE_UNITS, regimentSize, UNITS, type Tier, type UnitType } from "@/data/units.js";
 import { battleStrength, estimateBattle, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const OPEN: Battlefield = { defenseBonus: 0, openGround: true };
@@ -33,6 +34,10 @@ describe("the triangle, regiment against regiment", () => {
     ["cavalry", "archers"],
     ["swordsmen", "spearmen"],
     ["cavalry", "swordsmen"],
+    ["skirmishers", "archers"],
+    ["spearmen", "skirmishers"],
+    ["swordsmen", "skirmishers"],
+    ["cavalry", "skirmishers"],
   ];
   for (const [counter, victim] of counters) {
     it(`${counter} beat ${victim}, attacking or defending, on open or rough ground`, () => {
@@ -48,6 +53,29 @@ describe("the triangle, regiment against regiment", () => {
       assert.equal(wins(regiment(unit), regiment("militia")), true, `${unit} attacking`);
       assert.equal(wins(regiment("militia"), regiment(unit)), false, `militia attacking ${unit}`);
     }
+  });
+});
+
+describe("skirmishers", () => {
+  it("beat a militia regiment on open ground, attacking or defending", () => {
+    assert.equal(wins(regiment("skirmishers"), regiment("militia")), true, "attacking");
+    assert.equal(wins(regiment("militia"), regiment("skirmishers")), false, "defending");
+  });
+
+  it("throw their javelins in the first volley only", () => {
+    // Against a crowd that breaks them in the first melee round, all they deal is
+    // one volley of javelins and at most one round of melee: a second volley
+    // would double the javelins.
+    const s = regimentSize("skirmishers");
+    const javelins = s * COMBAT.killRate * (UNITS.skirmishers.ranged / COMBAT.arrowDivisor);
+    const melee = s * COMBAT.killRate * (UNITS.skirmishers.attack / UNITS.militia.armor);
+    const r = resolveBattle(regiment("skirmishers"), [{ unit: "militia", soldiers: 100000 }], ROUGH, null);
+    assert.ok(r.defenderLosses >= javelins * 0.99, `${r.defenderLosses} against ${javelins}`);
+    assert.ok(r.defenderLosses <= javelins + melee, `${r.defenderLosses} against ${javelins + melee}`);
+  });
+
+  it("carry shields that halve arrows", () => {
+    assert.equal(UNITS.skirmishers.arrowsTaken, 0.5);
   });
 });
 
