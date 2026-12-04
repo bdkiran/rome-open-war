@@ -54,7 +54,8 @@ state and sends actions.
 src/
   core/        state.ts (all types, small helpers), actions.ts (Action union +
                applyAction, the ONLY way state changes), setup.ts (new game),
-               context.ts (fixed info: the map topology), rng.ts (seeded)
+               context.ts (fixed info: the map topology), rng.ts (seeded),
+               calendar.ts (turns as years)
   data/        every tunable number: terrain, units, economy, buildings,
                combat, experience, siege, conquest, order, rebels, vision, scouts, watchtowers, trade, ai,
                gameSetup,
@@ -71,7 +72,8 @@ src/
                scouts (moving them), watchtowers (building them, who sees
                through them),
                turn (start/end of each faction's turn), victory (last standing,
-               key cities), pathfinding
+               key cities), chronicle (each round's snapshot, key moments),
+               pathfinding
   ai/          ai.ts (nextAction: one action at a time), assess.ts (targets,
                threats, relief of besieged cities)
   game/        controller.ts: holds the state, runs AI turns, notifies the UI
@@ -100,7 +102,7 @@ tests/         simulation.test.ts (whole games: invalid orders, debt, state
                watchtowers.test.ts, scouts.test.ts, experience.test.ts, combat.test.ts,
                flight.test.ts, crossings.test.ts, order.test.ts,
                controller.test.ts, playbackBanner.test.ts, aiGovernment.test.ts,
-               movement.test.ts (rules checked directly),
+               movement.test.ts, chronicle.test.ts (rules checked directly),
                balance.test.ts (no tax policy or conquest choice dominates)
 tools/         build_europe_map.py (map generator), simulation.ts (plays a
                game in Node), simulate.ts (the balance report), compare.ts
