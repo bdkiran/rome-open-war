@@ -52,6 +52,7 @@ export function createGame(
     battles: [],
     nextBattleNumber: 1,
     mapSeed: scenario.seed,
+    seed: scenario.seed,
     rngState: scenario.seed >>> 0,
     victory: { preset: options.victory ?? VICTORY.defaultPreset, keyCities: [], holding: null, winner: null },
   };

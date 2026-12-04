@@ -394,8 +394,9 @@ the city goes over to the **Rebels**, with the surviving rebels as its
 garrison. Ending a turn at 30% or more starts the count over. Losing your last
 city this way puts you out of the game.
 
-**Rebels** (grey) hold every city that revolted. They take no turns: their
-cities don't grow, pay or build, and their militia never march out or sally.
+**Rebels** (grey) hold every city that revolted, or that a rebel army took
+(see Events). They take no turns in the order: their cities don't grow, pay or
+build, and their garrisons never march out or sally.
 Every 3 turns after its revolt, a rebel city raises another regiment of
 militia, up to the size of its revolt. Anyone may attack, besiege or starve a
 rebel city. Whoever takes one chooses its fate as usual, but pays **no conquest
@@ -404,7 +405,8 @@ the scoreboard, and a key city they hold counts for no one.
 
 Only the owner sees a city's order. The city panel shows it ("Order 52% ·
 Uneasy", with "Riot next turn." or "Rioting: revolt next turn." under it when
-one is coming), and its tooltip lists each cause with its points, the garrison as
+one is coming), and its tooltip lists each cause with its points (a recent
+harvest among them), the garrison as
 "580 soldiers, 5.8% of the people: +23". The tax arrows' tooltips show the
 order each rate would give. The money breakdown shows Unrest's effect on gold,
 and a raised fist on the name plate marks a city that's Uneasy (yellow) or in
@@ -754,6 +756,40 @@ enslaving and 450 after exterminating. With none it's Uneasy on normal
 taxes, and after 20 turns it's content with none. You must decide before ending your turn; a city that surrenders at the
 end of your turn is decided at the start of your next. A faction with no
 cities left is eliminated.
+
+## Events
+
+From turn 5, a little luck beyond battles. Every roll comes from the game's
+seed, so the same seed brings the same events while the game plays the same.
+
+**Harvests**, rolled for each city as its owner's turn ends:
+
+| Harvest | Chance a turn | Effect |
+|---|---|---|
+| Good | 1%, never while besieged | +5% people (up to capacity), +20 gold per city level, order +10 |
+| Poor | 1%, 2% while besieged | −5% people (never below 1,000), −20 gold per city level (debt allowed), order −10 |
+
+The order change shows at once and fades evenly over 4 turns ("Poor harvest
+−8" in the order tooltip). A new harvest replaces the last. The owner hears
+about it in the reports.
+
+**Rebel armies.** Each round there's a 3% chance that a **rebel army** rises
+on a free land tile 2–6 tiles from some city (never on a city, and never on or
+next to an army). Everyone hears of it ("Rebels have risen near Apulum"). It
+has 1 regiment if it rises before turn 15 and one more every 10 turns, up to 6
+from turn 55: the first is militia, the others are basic militia, spearmen,
+archers or cavalry, all full and green, with no general.
+
+It does nothing the round it rises. From the next, at the start of each round
+(the **Rebels turn**, before the first faction), it marches with all its
+movement on the nearest city by path, whoever holds it, attacks any army in
+its way, storms an unwalled city, and besieges a walled one. If its target
+falls to someone else first, it keeps it only if it would still win there
+(50% or better); otherwise it marches on the weakest city it would beat within
+3 turns' march, or waits where it stands until there is one. A city it takes
+becomes a rebel city (no plunder, no fate), raising militia like any other.
+Rebel armies cost nobody anything, never raise a general, and are gone when
+destroyed. Any faction, you included, can be hit.
 
 ## Your opponents
 
