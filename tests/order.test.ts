@@ -157,7 +157,7 @@ describe("a city's order", () => {
 });
 
 describe("what low order costs", () => {
-  it("slows growth while Uneasy, and halves gold, stops growth and stops training in Unrest", () => {
+  it("Uneasy costs no more than its multipliers say, and Unrest halves gold, stops growth and stops training in Unrest", () => {
     const { ctx, state: start } = newGame();
     const capua = byName(start, "Capua");
     const base = withCity(emptied(start, capua), capua, { formerOwner: "samnites" });
@@ -173,7 +173,7 @@ describe("what low order costs", () => {
     const x = cityStats(ctx, base, unrest);
     assert.equal(u.income.order, ORDER.uneasy.gold);
     assert.ok(u.gold <= c.gold && u.gold > x.gold, "Uneasy costs no more gold than Content, less than Unrest");
-    assert.ok(Math.abs(u.growthRate - c.growthRate * ORDER.uneasy.growth) < 1e-9, "Uneasy slows growth");
+    assert.ok(Math.abs(u.growthRate - c.growthRate * ORDER.uneasy.growth) < 1e-9, "Uneasy growth as set");
     assert.equal(x.income.order, ORDER.unrest.gold);
     assert.ok(x.gold < c.gold);
     assert.equal(x.growthRate, 0, "no growth in unrest");

@@ -5,22 +5,19 @@ import { applyAction } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import type { Rng } from "@/core/rng.js";
 import { createGame } from "@/core/setup.js";
-import { citiesOf, type Army, type GameState, type Regiment } from "@/core/state.js";
+import { type Army, type GameState, type Regiment } from "@/core/state.js";
 import { EXPERIENCE } from "@/data/experience.js";
 import { GENERALS, type GeneralTrait } from "@/data/generals.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
-import { ARMY_RULES, regimentSize, UNITS, type UnitType } from "@/data/units.js";
+import { regimentSize, UNITS, type UnitType } from "@/data/units.js";
 import { canMove, refreshMovement, regimentUpkeep } from "@/systems/armies.js";
-import { resolveBattle, routLosses, type Battlefield } from "@/systems/combat.js";
+import { resolveBattle, routLosses, routSpread, type Battlefield } from "@/systems/combat.js";
 import {
-  escapeGenerals,
   generalCap,
   generalCount,
-  generalsCutDown,
   grantChance,
   leadershipOf,
   replenishBodyguards,
-  reportFallen,
   traitChanceFor,
   rewardVictors,
   strikeGenerals,
@@ -56,13 +53,6 @@ function standoff(mine: Regiment[], theirs: Regiment[]): { state: GameState; att
   return { state: { ...state, armies: { a: attacker, d: defender } }, attacker, target };
 }
 
-/** Every city of a faction's besieged (by Carthage). */
-function besiegeAll(state: GameState, factionId: string): GameState {
-  const cities = { ...state.cities };
-  for (const c of citiesOf(state, factionId)) cities[c.id] = { ...c, besiegedBy: "carthage", besiegedSince: state.turn };
-  return { ...state, cities };
-}
-
 describe("a general's traits", () => {
   it("Fierce: his side deals more in melee", () => {
     const plain = resolveBattle([general(["wary"]), ...line()], line(), open, null);
@@ -91,6 +81,19 @@ describe("a general's traits", () => {
       resolveBattle([general(["besieger"]), ...line()], line(), noWalls, null),
       resolveBattle([general(["wary"]), ...line()], line(), noWalls, null),
     );
+  });
+
+  it("his bodyguard outrides the pursuit: it takes only part of its share of the rout", () => {
+    const guard = general(["fierce"]);
+    const foot = regiment("militia");
+    const total = guard.soldiers + foot.soldiers;
+    const losses = Math.round(total / 2);
+    const [guardLeft, footLeft] = routSpread([guard, foot], losses);
+    const [plainLeft] = routSpread([{ ...guard, general: undefined }, foot], losses);
+    const share = guard.soldiers - plainLeft;
+    assert.ok(share > 0);
+    assert.equal(guard.soldiers - guardLeft, Math.round(share * GENERALS.bodyguardRoutShare));
+    assert.equal(footLeft, routSpread([{ ...guard, general: undefined }, foot], losses)[1], "the spared riders aren't passed on");
   });
 
   it("Wary: his beaten army loses fewer while it flees", () => {
@@ -205,61 +208,13 @@ describe("gaining and losing generals", () => {
   });
 
   it("he dies with his bodyguard, and both sides hear of it", () => {
-    const setup = standoff([general(["fierce"], 10), regiment("militia", 30)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
-    // Every Roman city besieged: he has nowhere to escape to.
-    const state = besiegeAll(setup.state, "rome");
-    const { attacker, target } = setup;
+    const { state, attacker, target } = standoff([general(["fierce"], 10), regiment("militia", 30)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
     const result = applyAction(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
     assert.ok(result.ok);
     assert.equal(generalCount(result.state, "rome"), 0);
     const entry = result.state.log.find((e) => e.text.startsWith("Testus fell"))!;
     assert.ok(entry.major);
     assert.deepEqual(entry.factions, ["rome", "carthage"]);
-  });
-
-  it("cut down, he may escape to his nearest city that isn't besieged, the same general with a few riders", () => {
-    const { state, target } = standoff([regiment("militia")], line());
-    const lost = { ...general(["fierce", "wary"], 5), experience: 7 };
-    const byDistance = citiesOf(state, "rome").sort((a, b) => ctx.topology.distance(target, a.tile) - ctx.topology.distance(target, b.tile));
-    const [nearest, second] = byDistance;
-    // The nearest is besieged: he rides on to the next.
-    const besieged = { ...state, cities: { ...state.cities, [nearest.id]: { ...nearest, besiegedBy: "carthage", besiegedSince: state.turn } } };
-    const escaped = escapeGenerals(ctx, besieged, dice(0), [{ regiment: lost, owner: "rome" }], target);
-    const refuge = Object.values(escaped.armies).find((a) => a.tile === second.tile)!;
-    assert.equal(refuge.owner, "rome");
-    assert.equal(refuge.id, `army${state.nextArmyNumber}`);
-    assert.deepEqual(refuge.regiments, [{ ...lost, soldiers: GENERALS.escapeRiders, movementLeft: 0 }]);
-    const entry = escaped.log.find((e) => e.text === `Testus escaped to ${second.name}.`)!;
-    assert.ok(entry.major);
-    assert.deepEqual(entry.factions, ["rome"]);
-    assert.deepEqual(brokenRules(escaped), []);
-    // The fallen report then skips him.
-    assert.ok(!reportFallen(escaped, [lost], "here", ["rome"]).log.some((e) => e.text.startsWith("Testus fell")));
-    // Into an existing garrison, he joins it.
-    const held = { ...state, armies: { ...state.armies, g: { id: "g", owner: "rome", tile: nearest.tile, regiments: line(), destination: null } } };
-    const joined = escapeGenerals(ctx, held, dice(0), [{ regiment: lost, owner: "rome" }], target);
-    assert.equal(joined.armies.g.regiments.length, 4);
-    assert.equal(joined.armies.g.regiments[3].general?.name, "Testus");
-  });
-
-  it("he doesn't escape on a bad roll, into a full garrison, or with nowhere to go", () => {
-    const { state, target } = standoff([regiment("militia")], line());
-    const lost = general(["fierce"], 5);
-    const fallen = [{ regiment: lost, owner: "rome" }];
-    assert.equal(escapeGenerals(ctx, state, dice(0.99), fallen, target), state);
-    const shutIn = besiegeAll(state, "rome");
-    assert.equal(escapeGenerals(ctx, shutIn, dice(0), fallen, target), shutIn);
-    const nearest = citiesOf(state, "rome").sort((a, b) => ctx.topology.distance(target, a.tile) - ctx.topology.distance(target, b.tile))[0];
-    const full = Array.from({ length: ARMY_RULES.maxRegiments }, () => regiment("militia"));
-    const crowded = { ...state, armies: { ...state.armies, g: { id: "g", owner: "rome", tile: nearest.tile, regiments: full, destination: null } } };
-    assert.equal(escapeGenerals(ctx, crowded, dice(0), fallen, target), crowded);
-  });
-
-  it("only a general cut down or lost with his army can escape, not one struck down by chance", () => {
-    const { state } = standoff([general(["fierce"]), ...line()], [general(["wary"])]);
-    const gone = { ...general(["swift"]), id: "gone" };
-    const fought = [...state.armies.a.regiments, gone].map((regiment) => ({ regiment, owner: "rome" }));
-    assert.deepEqual(generalsCutDown(state, fought).map((f) => f.regiment.id), ["gone"]);
   });
 
   it("any general who fights may fall by chance, his bodyguard with him", () => {

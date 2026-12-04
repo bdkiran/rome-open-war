@@ -387,11 +387,11 @@ that turn, the conquest's −30 among them.
 | Order | Band | Effect |
 |---|---|---|
 | 60–100% | Content | None |
-| 30–59% | Uneasy | Growth ×0.75 |
+| 30–59% | Uneasy | None. A warning. |
 | Under 30% | Unrest | Gold ×0.5, no growth, no training |
 
-Content brings no bonus: a calm city simply avoids Uneasy's cost, needs a
-smaller garrison, or can bear higher taxes.
+Content brings no bonus: a calm city simply needs a smaller garrison, or can
+bear higher taxes.
 
 **Riots and revolts** are counted at the end of the owner's turn. A city that
 ends a turn in Unrest is warned ("Riot next turn"). If it ends the next one in
@@ -567,12 +567,11 @@ plume on his helmet, by culture (Hellenistic generals also a bronze cuirass).
 He's never trained, hired, retrained or merged. His bodyguard gets 6 riders
 back at the start of each of your turns, free, wherever it is. He's paid a
 flat 6 gold a turn in wages. Every battle he fights in, won or lost, carries
-a 5% chance he's killed, and his bodyguard goes with him. If instead his
-bodyguard is wiped out, as when his whole army is destroyed or his besieged
-garrison falls, he has a 75% chance to **escape**: he turns up in your nearest
-city that isn't besieged with 20 riders, which refill as usual. He's lost if
-that city's garrison is full (10 regiments) or you have no such city. A side
-that loses a general in a battle doesn't gain a new one from it.
+a 5% chance he's killed, and his bodyguard goes with him. He also dies if his
+bodyguard is wiped out, as when his whole army is destroyed. When his army is
+beaten and flees, his bodyguard **outrides the pursuit**: it loses no
+riders on the way. A side that loses a general in a battle
+doesn't gain a new one from it.
 
 He starts with one trait, and each battle his side wins may teach him
 another, until he has all six. The harder the win, the better the chance, by

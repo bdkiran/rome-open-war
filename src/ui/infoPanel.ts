@@ -183,6 +183,15 @@ function cityDetails(input: InfoPanelInput, city: City): string {
  * The city's public order and its band, with what makes it up in the
  * tooltip. Only the owner sees it.
  */
+/** What Uneasy costs, for the order tooltip; nothing to say if it costs nothing. */
+function uneasyNote(): string {
+  const costs = [
+    ORDER.uneasy.gold === 1 ? "" : `×${ORDER.uneasy.gold} gold`,
+    ORDER.uneasy.growth === 1 ? "" : `×${ORDER.uneasy.growth} growth`,
+  ].filter(Boolean);
+  return costs.length > 0 ? ` Under ${ORDER.bands.content}%: ${costs.join(", ")}.` : "";
+}
+
 export function orderFact(input: InfoPanelInput, city: City): string {
   const t = cityOrder(input.ctx, input.state, city);
   const band = orderBand(t.total);
@@ -202,7 +211,7 @@ export function orderFact(input: InfoPanelInput, city: City): string {
   if (t.soldiers > 0) part(`${formatNumber(t.soldiers)} soldiers, ${(t.soldierShare * 100).toFixed(1)}% of the people:`, t.garrison);
   const sum = t.base + t.taxes + t.capital + t.conquered + t.cowed + t.harvest + t.siege + t.distance + t.garrison;
   const capped = sum > 100 ? ", capped at 100" : sum < 0 ? ", but never below 0" : "";
-  const title = `${parts.join(", ")}${capped}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: ×${ORDER.unrest.gold} gold, no growth, no training; it riots, then revolts, if it stays.` : band === "uneasy" ? ` Under ${ORDER.bands.content}%: ${ORDER.uneasy.gold === 1 ? "" : `×${ORDER.uneasy.gold} gold, `}×${ORDER.uneasy.growth} growth.` : ""}`;
+  const title = `${parts.join(", ")}${capped}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: ×${ORDER.unrest.gold} gold, no growth, no training; it riots, then revolts, if it stays.` : band === "uneasy" ? uneasyNote() : ""}`;
   const warn = band === "unrest" ? " &#9888;" : "";
   return `<dt>Order</dt><dd class="order-${band}" title="${escapeHtml(title)}">${t.total}% · ${ORDER_BAND_NAMES[band]}${warn}</dd>`;
 }

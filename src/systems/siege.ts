@@ -1,5 +1,5 @@
 import type { GameContext } from "@/core/context.js";
-import { garrisonGeneralsLost } from "@/systems/generals.js";
+import { reportFallen } from "@/systems/generals.js";
 import {
   addLog,
   armiesOf,
@@ -134,12 +134,12 @@ export function processSieges(ctx: GameContext, state: GameState, besiegerId: Fa
     next = attrition(next, next.cities[city.id]);
     if (garrison && !armyAt(next, city.tile)) {
       next = garrisonFell(ctx, next, besiegerId, next.cities[city.id]);
-      if (garrison.owner === city.owner) next = garrisonGeneralsLost(ctx, next, garrison.regiments, city.owner, city.tile, `at ${city.name}`, [besiegerId, city.owner]);
+      if (garrison.owner === city.owner) next = reportFallen(next, garrison.regiments, `at ${city.name}`, [besiegerId, city.owner]);
       continue;
     }
-    // A general whose bodyguard starved while the garrison holds may still get away.
+    // A general whose bodyguard starved while the garrison holds is reported fallen.
     if (garrison && garrison.owner === city.owner) {
-      next = garrisonGeneralsLost(ctx, next, garrison.regiments, city.owner, city.tile, `at ${city.name}`, [besiegerId, city.owner]);
+      next = reportFallen(next, garrison.regiments, `at ${city.name}`, [besiegerId, city.owner]);
     }
     const worn = next.cities[city.id];
     const supplies = Math.max(0, worn.supplies - 1);
@@ -185,7 +185,7 @@ function surrender(ctx: GameContext, state: GameState, besiegerId: FactionId, ci
     { kind: "siege", factions: [besiegerId, previousOwner], major: true, chronicle: cityChangeIsKeyMoment(state, city.id, [besiegerId, previousOwner]) },
   );
   const fallen = garrison && garrison.owner !== besiegerId ? garrison.regiments : [];
-  const told = garrisonGeneralsLost(ctx, next, fallen, previousOwner, city.tile, `at ${city.name}`, [besiegerId, previousOwner]);
+  const told = reportFallen(next, fallen, `at ${city.name}`, [besiegerId, previousOwner]);
   return eliminateIfDefeated(told, previousOwner);
 }
 

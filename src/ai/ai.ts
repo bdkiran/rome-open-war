@@ -380,7 +380,7 @@ function launchRelief(ctx: GameContext, real: GameState, state: GameState, facti
 }
 
 /**
- * A general sitting in a garrison (raised there, or escaped to it) rides out
+ * A general sitting in a garrison (raised there, or fled into it) rides out
  * to lead a field army without one, but only one he can reach this turn, so
  * he's never left alone in the open, and only if the garrison keeps what its
  * city needs without him. The biggest such army gets him.

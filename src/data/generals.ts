@@ -55,14 +55,10 @@ export const GENERALS = {
    */
   deathChance: 0.05,
   /**
-   * Chance that a general whose bodyguard is cut down, or whose army is
-   * destroyed, gets away (not when he's struck down by `deathChance`, nor in
-   * a riot or revolt): he reaches his faction's nearest city that isn't
-   * besieged with `escapeRiders` of his bodyguard, if its garrison has room.
+   * A bodyguard outrides the pursuit: when a beaten army flees, its share of
+   * the rout's losses is multiplied by this (0 = it loses no riders fleeing).
    */
-  escapeChance: 0.75,
-  /** Riders left in the bodyguard of a general who escaped. */
-  escapeRiders: 20,
+  bodyguardRoutShare: 0,
   /** Fierce: his army's melee blows deal this much more, e.g. 0.15 = +15%. */
   fierce: 0.15,
   /** Stubborn: his army takes this much less when it defends. */
