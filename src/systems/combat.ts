@@ -38,7 +38,7 @@ import {
 } from "@/systems/armies.js";
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
-import { leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/systems/generals.js";
+import { escapeGenerals, generalsCutDown, leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/systems/generals.js";
 
 // ---- Battle maths -------------------------------------------------------
 //
@@ -772,8 +772,11 @@ export function attack(
   const seasoned = gainExperience(routed.state, [...fighting, ...holding], kills);
   const place = placeName(state, target);
   let afterBattle = addLog(seasoned, report, { kind: "battle", factions: [army.owner, defender.owner] });
-  // Any general who fought may fall, won or lost.
+  // Generals cut down or lost with their army may get away; any who fought may fall by chance, won or lost.
+  const ownerOf = new Map([...sides, ...defending].flatMap((s) => s.regiments.map((r) => [r.id, s.army.owner] as const)));
+  const cutDown = generalsCutDown(afterBattle, [...fighting, ...holding].map((r) => ({ regiment: r, owner: ownerOf.get(r.id)! })));
   afterBattle = strikeGenerals(afterBattle, rng, [...fighting, ...holding]);
+  afterBattle = escapeGenerals(ctx, afterBattle, rng, cutDown, target);
   afterBattle = reportFallen(afterBattle, [...fighting, ...holding], place, [army.owner, defender.owner]);
   // A win can make a general of the winners' leader, and teach their generals: likelier the stronger the beaten enemy was.
   const winning = won ? fighting : holding;

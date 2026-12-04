@@ -79,6 +79,7 @@ interface GameMetrics {
   mercenariesAlive: number;
   generalsGranted: number;
   generalsFallen: number;
+  generalsEscaped: number;
   generalsAlive: number;
   generalLifetime: number;
   generalTraits: number;
@@ -155,6 +156,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "mercenariesAlive", label: "...still serving at the end" },
   { key: "generalsGranted", label: "Generals risen" },
   { key: "generalsFallen", label: "...fallen" },
+  { key: "generalsEscaped", label: "...escaped" },
   { key: "generalsAlive", label: "...alive at the end" },
   { key: "generalLifetime", label: "...turns lived, fallen ones, median" },
   { key: "generalTraits", label: "...traits each at the end, median ×10" },
@@ -266,7 +268,7 @@ async function runWorker(): Promise<void> {
   const started = performance.now();
   const mercenaries = { hired: 0, toppedUp: 0 };
   // Versions before generals have none: every generals row shows 0.
-  const generals = { granted: 0, fallen: 0, lifetimes: [] as number[], born: new Map<string, number>(), ledBattles: 0, ledWins: 0 };
+  const generals = { granted: 0, fallen: 0, escaped: 0, lifetimes: [] as number[], born: new Map<string, number>(), ledBattles: 0, ledWins: 0 };
   type Led = { id: string; soldiers: number; general?: { traits: string[] } };
   const generalsIn = (s: GameState) =>
     new Map(Object.values(s.armies).flatMap((a) => (a.regiments as Led[]).filter((r) => r.general).map((r) => [r.id, a.owner] as const)));
@@ -319,6 +321,8 @@ async function runWorker(): Promise<void> {
         if (entry.text.includes(" and declared for no one")) order.toRebels++;
         if (entry.text.includes(" is rioting: ")) order.riots++;
         if (entry.text.includes(" capital moves to ")) action.type === "moveCapital" ? order.chosen++ : order.capitals++;
+        // Versions before escapes have none, and show 0.
+        if (/^\S+ escaped to /.test(entry.text)) generals.escaped++;
       }
       const was = generalsIn(before);
       const now = generalsIn(after);
@@ -460,6 +464,7 @@ async function runWorker(): Promise<void> {
     mercenariesAlive: aiRegiments.filter((r) => (r as { mercenary?: boolean }).mercenary).length,
     generalsGranted: generals.granted,
     generalsFallen: generals.fallen,
+    generalsEscaped: generals.escaped,
     generalsAlive: (aiRegiments as Led[]).filter((r) => r.general).length,
     generalLifetime: medianExact(generals.lifetimes),
     generalTraits: Math.round(medianExact((aiRegiments as Led[]).flatMap((r) => (r.general ? [r.general.traits.length] : []))) * 10),

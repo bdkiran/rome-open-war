@@ -38,12 +38,21 @@ export const GENERALS = {
   /** Winning against an enemy this many times your strength makes a general for certain (while a slot is free). */
   underdogFullAt: 1.5,
   /** Chance that a general learns a trait he doesn't have when his side wins, times the odds (at most 1). */
-  traitChance: 0.25,
+  traitChance: 0.4,
   /**
    * Chance that a general who fights in a battle, won or lost, is killed in
    * it, and his bodyguard with him. He also dies if his bodyguard is cut down.
    */
   deathChance: 0.05,
+  /**
+   * Chance that a general whose bodyguard is cut down, or whose army is
+   * destroyed, gets away (not when he's struck down by `deathChance`, nor in
+   * a riot or revolt): he reaches his faction's nearest city that isn't
+   * besieged with `escapeRiders` of his bodyguard, if its garrison has room.
+   */
+  escapeChance: 0.75,
+  /** Riders left in the bodyguard of a general who escaped. */
+  escapeRiders: 20,
   /** Fierce: his army's melee blows deal this much more, e.g. 0.15 = +15%. */
   fierce: 0.15,
   /** Stubborn: his army takes this much less when it defends. */

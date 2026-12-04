@@ -31,13 +31,14 @@ import {
 import {
   attackOptions,
   canMerge,
-
+  canMove,
   factionUpkeep,
   mercenaryCost,
   reachableTiles,
   upkeepFor,
 } from "@/systems/armies.js";
 import { canHire, canTopUp, topUpPlan } from "@/systems/mercenaries.js";
+import { hasGeneral } from "@/systems/generals.js";
 import { canMoveCapital, cityStats, factionIncome, mineableTiles, regionOwner, tradeRoutes } from "@/systems/cities.js";
 import { SCOUT } from "@/data/scouts.js";
 import { reachableScoutTiles, scoutsOf } from "@/systems/scouts.js";
@@ -102,6 +103,7 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
     attackAction(ctx, real, seen, factionId, plan, visible) ??
     retreatAction(ctx, real, seen, factionId) ??
     launchAction(ctx, real, seen, factionId, plan) ??
+    joinAction(ctx, real, seen, factionId, plan) ??
     advanceAction(ctx, real, seen, factionId, plan) ??
     trainingAction(ctx, seen, factionId, plan, "defense") ??
     (armyIsCheap(ctx, seen, factionId) ? trainingAction(ctx, seen, factionId, plan, "field") : null) ??
@@ -375,6 +377,32 @@ function launchRelief(ctx: GameContext, real: GameState, state: GameState, facti
   const regimentIds = group.map((r) => r.id);
   const step = stepToward(ctx, real, state, army, regimentIds, relief.city.tile);
   return step ? { type: "moveArmy", armyId: army.id, regimentIds, to: step } : null;
+}
+
+/**
+ * A general sitting in a garrison (raised there, or escaped to it) rides out
+ * to lead a field army without one, but only one he can reach this turn, so
+ * he's never left alone in the open, and only if the garrison keeps what its
+ * city needs without him. The biggest such army gets him.
+ */
+function joinAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
+  const leaderless = fieldArmies(state, factionId).filter((a) => !hasGeneral(a) && a.regiments.length < ARMY_RULES.maxRegiments);
+  if (leaderless.length === 0) return null;
+  for (const city of citiesOf(state, factionId)) {
+    const garrison = armyAt(state, city.tile);
+    if (!garrison || garrison.owner !== factionId || city.besiegedBy) continue;
+    if (garrison.regiments.length - 1 < (plan.garrisonNeed.get(city.id) ?? 0)) continue;
+    const general = garrison.regiments.find((r) => r.general && r.movementLeft > 0 && !r.pinned);
+    if (!general) continue;
+    const reach = reachableTiles(ctx, real, garrison, [general.id]);
+    const target = leaderless
+      .filter((a) => reach.has(a.tile))
+      .sort((a, b) => b.regiments.length - a.regiments.length)[0];
+    if (!target) continue;
+    if (!canMove(ctx, real, factionId, garrison.id, [general.id], target.tile).ok) continue;
+    return { type: "moveArmy", armyId: garrison.id, regimentIds: [general.id], to: target.tile };
+  }
+  return null;
 }
 
 // ---- 4. Advance ---------------------------------------------------------
