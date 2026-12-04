@@ -100,13 +100,14 @@ export function generalCap(state: GameState, factionId: FactionId): number {
 }
 
 /**
- * How much of the trait chance a win earns, 0 to 1, from `odds`: the beaten
- * side's strength before the battle as a share of the winners'
- * (battleStrength). Full against an equal or stronger enemy, in proportion
- * below that, and nothing against stragglers under GENERALS.minFoe.
+ * The chance a win teaches each of the winners' generals a new trait, from
+ * `odds`: the beaten side's strength before the battle as a share of the
+ * winners' (battleStrength). The harder the fight, the higher the bracket
+ * (GENERALS.traitChances); nothing against stragglers under GENERALS.minFoe.
  */
-export function rewardChance(odds: number): number {
-  return odds < GENERALS.minFoe ? 0 : Math.min(1, odds);
+export function traitChanceFor(odds: number): number {
+  if (odds < GENERALS.minFoe) return 0;
+  return GENERALS.traitChances.find((b) => odds >= b.odds)?.chance ?? 0;
 }
 
 /**
@@ -130,7 +131,7 @@ export function grantChance(state: GameState, factionId: FactionId, odds: number
  * After a win, the winning side may gain a general and its generals may
  * learn: its leading army, if it has none, gains one with grantChance, and
  * each surviving general of the side learns a new trait with
- * GENERALS.traitChance × rewardChance. `odds` is the beaten side's strength
+ * traitChanceFor(odds). `odds` is the beaten side's strength
  * before the battle as a share of the winners'. A full army can't take the
  * general: the winner is told instead. Rolled with the battle's dice.
  */
@@ -142,13 +143,13 @@ export function rewardVictors(
   place: string,
   odds: number,
 ): GameState {
-  const share = rewardChance(odds);
-  if (share <= 0) return state;
+  if (odds < GENERALS.minFoe) return state;
+  const traitChance = traitChanceFor(odds);
   let next = state;
   const alive = new Set(Object.values(state.armies).flatMap((a) => a.regiments.map((r) => r.id)));
   for (const r of winners) {
     if (!r.general || !alive.has(r.id) || r.general.traits.length >= GENERAL_TRAITS.length) continue;
-    if (rng.next() >= GENERALS.traitChance * share) continue;
+    if (rng.next() >= traitChance) continue;
     next = learnTrait(next, rng, r.id);
   }
 

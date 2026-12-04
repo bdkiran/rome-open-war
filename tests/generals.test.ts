@@ -21,7 +21,7 @@ import {
   leadershipOf,
   replenishBodyguards,
   reportFallen,
-  rewardChance,
+  traitChanceFor,
   rewardVictors,
   strikeGenerals,
 } from "@/systems/generals.js";
@@ -152,10 +152,13 @@ describe("gaining and losing generals", () => {
   });
 
   it("the weaker the beaten enemy, the smaller the chance, with a floor, and nothing for stragglers", () => {
-    assert.equal(rewardChance(1), 1);
-    assert.equal(rewardChance(2), 1);
-    assert.equal(rewardChance(0.4), 0.4);
-    assert.equal(rewardChance(GENERALS.minFoe / 2), 0);
+    // Traits come in brackets by how hard the win was.
+    assert.equal(traitChanceFor(2), 0.5);
+    assert.equal(traitChanceFor(0.8), 0.5);
+    assert.equal(traitChanceFor(0.6), 0.25);
+    assert.equal(traitChanceFor(0.4), 0.1);
+    assert.equal(traitChanceFor(0.2), 0.05);
+    assert.equal(traitChanceFor(GENERALS.minFoe / 2), 0);
     const { state } = standoff(line(), line());
     const full = GENERALS.grantChance; // no generals yet: every slot free
     assert.equal(grantChance(state, "rome", 1), full);
