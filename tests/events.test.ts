@@ -165,7 +165,6 @@ describe("harvests", () => {
     const s = newGame();
     const capua = named(s, "Capua");
     const gold = getFaction(s, capua.owner)!.gold;
-    const before = cityOrder(ctx, s, capua);
     const after = applyHarvest(ctx, s, capua, "good");
     const city = after.cities[capua.id];
     const room = cityStats(ctx, s, capua).capacity - capua.population;
@@ -173,7 +172,9 @@ describe("harvests", () => {
     assert.equal(getFaction(after, capua.owner)!.gold, gold + 20 * capua.buildings.government);
     const order = cityOrder(ctx, after, city);
     assert.equal(order.harvest, EVENTS.harvest.order);
-    assert.equal(order.total, Math.min(100, before.total + EVENTS.harvest.order));
+    // More people thin the garrison's share, so compare with the order at the new size.
+    const grown = cityOrder(ctx, s, { ...capua, population: city.population });
+    assert.equal(order.total, Math.min(100, grown.total + EVENTS.harvest.order));
     assert.match(after.log[after.log.length - 1].text, /^Good harvest at Capua/);
     assert.deepEqual(after.log[after.log.length - 1].factions, [capua.owner]);
     assert.deepEqual(brokenRules(after), []);

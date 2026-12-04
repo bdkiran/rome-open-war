@@ -14,7 +14,7 @@ export const SIEGE = {
    * has as many whole points of works as the walls' level (see systems/siege.ts).
    * Soldiers next to the city build this many points a turn each, as a fraction.
    */
-  worksPerSoldier: 1 / 500,
+  worksPerSoldier: 1 / 1000,
   /** Horsemen are poor at carpentry: each counts as this share of a soldier. */
   mountedWorkShare: 0.5,
   maxWorks: 5,

@@ -15,7 +15,7 @@ import { BUILDING_EFFECTS, LEVEL_POPULATION_LIMIT } from "@/data/buildings.js";
 import { ECONOMY, TAX_RATES } from "@/data/economy.js";
 import { GAME_SETUP } from "@/data/gameSetup.js";
 import { MERCENARIES } from "@/data/units.js";
-import { ORDER, orderBand } from "@/data/order.js";
+import { orderBand, orderBandEffect } from "@/data/order.js";
 import { isRebels } from "@/data/rebels.js";
 import { TRADE } from "@/data/trade.js";
 import { maxSupplies } from "@/systems/siege.js";
@@ -282,7 +282,7 @@ export function cityStats(ctx: GameContext, state: GameState, city: City, assume
   const tax = TAX_RATES[city.taxRate];
   const farms = BUILDING_EFFECTS.farmsGrowth[city.buildings.farms];
   const port = BUILDING_EFFECTS.portGrowth[city.buildings.port] * seaShare(state, city);
-  const orderEffect = orderBand(cityOrder(ctx, state, city, assume).total) === "unrest" ? ORDER.unrest : { gold: 1, growth: 1 };
+  const orderEffect = orderBandEffect(orderBand(cityOrder(ctx, state, city, assume).total));
   const growthRate = baseGrowthRate * tax.growth * orderEffect.growth * (1 + farms + port);
   const levelLimit = LEVEL_POPULATION_LIMIT[city.buildings.government];
   const fedCapacity = Math.min(capacity, levelLimit);

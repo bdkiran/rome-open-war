@@ -19,6 +19,7 @@ import {
 import { BUILDING_EFFECTS } from "@/data/buildings.js";
 import { COMBAT } from "@/data/combat.js";
 import { EXPERIENCE, experienceLevel, MAX_EXPERIENCE } from "@/data/experience.js";
+import { GENERALS } from "@/data/generals.js";
 import { SIEGE } from "@/data/siege.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, regimentSize, TIERS, UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
@@ -38,7 +39,7 @@ import {
 } from "@/systems/armies.js";
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
-import { leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/systems/generals.js";
+import { isGeneral, leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/systems/generals.js";
 
 // ---- Battle maths -------------------------------------------------------
 //
@@ -543,7 +544,7 @@ function rout(
   const factor = leadershipOf(regiments).routFactor;
   const lost = routLosses(fleeing, winners, factor);
   const pursued = Math.min(lost, Math.round(pursuers(winners) * COMBAT.cavalryPursuit * factor));
-  const spread = spreadLosses(away.map((r) => r.soldiers), lost).map((n, i) => scatter(away[i], n));
+  const spread = routSpread(away, lost).map((n, i) => scatter(away[i], n));
   const after = new Map(away.map((r, i) => [r.id, spread[i]]));
   const armiesAfter = { ...next.armies };
   for (const army of Object.values(next.armies)) {
@@ -559,6 +560,21 @@ function rout(
   const total = regiments.reduce((sum, r) => sum + r.soldiers, 0);
   const kept = spread.reduce((sum, n) => sum + n, 0);
   return { state: { ...next, armies: armiesAfter }, losses: total - kept, pursued, fled: kept > 0 };
+}
+
+/**
+ * Each fleeing regiment's soldiers after the rout's `losses`: spread in
+ * proportion to their size, except that a general's bodyguard outrides the
+ * pursuit and takes only GENERALS.bodyguardRoutShare of its part (the rest
+ * of its part isn't passed on: those riders simply get away).
+ */
+export function routSpread(fleeing: readonly Troops[], losses: number): number[] {
+  const spread = spreadLosses(fleeing.map((r) => r.soldiers), losses);
+  return spread.map((left, i) => {
+    const r = fleeing[i];
+    if (!isGeneral(r)) return left;
+    return r.soldiers - Math.round((r.soldiers - left) * GENERALS.bodyguardRoutShare);
+  });
 }
 
 /** What's left of a fleeing regiment: nothing if it's down to less than COMBAT.scatterBelow of a full one. */
@@ -966,7 +982,7 @@ export function estimateBattle(
     const fleeing = side.flatMap((_, i) => (free[i] ? [i] : []));
     const survivors = fleeing.map((i) => left[i]);
     const total = survivors.reduce((sum, n) => sum + n, 0);
-    const after = spreadLosses(survivors, routLosses(total, winners, leadershipOf(side).routFactor)).map((n, j) => scatter(side[fleeing[j]], n));
+    const after = routSpread(fleeing.map((i) => ({ ...side[i], soldiers: left[i] })), routLosses(total, winners, leadershipOf(side).routFactor)).map((n, j) => scatter(side[fleeing[j]], n));
     const kept = after.reduce((sum, n) => sum + n, 0);
     return side.reduce((sum, t) => sum + t.soldiers, 0) - kept;
   };

@@ -5,14 +5,23 @@ import { applyAction } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import type { Rng } from "@/core/rng.js";
 import { createGame } from "@/core/setup.js";
-import type { Army, GameState, Regiment } from "@/core/state.js";
+import { type Army, type GameState, type Regiment } from "@/core/state.js";
 import { EXPERIENCE } from "@/data/experience.js";
 import { GENERALS, type GeneralTrait } from "@/data/generals.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { regimentSize, UNITS, type UnitType } from "@/data/units.js";
 import { canMove, refreshMovement, regimentUpkeep } from "@/systems/armies.js";
-import { resolveBattle, routLosses, type Battlefield } from "@/systems/combat.js";
-import { generalCap, generalCount, grantChance, leadershipOf, replenishBodyguards, rewardChance, rewardVictors, strikeGenerals } from "@/systems/generals.js";
+import { resolveBattle, routLosses, routSpread, type Battlefield } from "@/systems/combat.js";
+import {
+  generalCap,
+  generalCount,
+  grantChance,
+  leadershipOf,
+  replenishBodyguards,
+  traitChanceFor,
+  rewardVictors,
+  strikeGenerals,
+} from "@/systems/generals.js";
 import { canRetrain } from "@/systems/recruitment.js";
 import { brokenRules } from "./invariants.js";
 
@@ -74,6 +83,19 @@ describe("a general's traits", () => {
     );
   });
 
+  it("his bodyguard outrides the pursuit: it takes only part of its share of the rout", () => {
+    const guard = general(["fierce"]);
+    const foot = regiment("militia");
+    const total = guard.soldiers + foot.soldiers;
+    const losses = Math.round(total / 2);
+    const [guardLeft, footLeft] = routSpread([guard, foot], losses);
+    const [plainLeft] = routSpread([{ ...guard, general: undefined }, foot], losses);
+    const share = guard.soldiers - plainLeft;
+    assert.ok(share > 0);
+    assert.equal(guard.soldiers - guardLeft, Math.round(share * GENERALS.bodyguardRoutShare));
+    assert.equal(footLeft, routSpread([{ ...guard, general: undefined }, foot], losses)[1], "the spared riders aren't passed on");
+  });
+
   it("Wary: his beaten army loses fewer while it flees", () => {
     assert.equal(leadershipOf([general(["wary"])]).routFactor, GENERALS.wary);
     assert.equal(routLosses(1000, [], GENERALS.wary), Math.round(routLosses(1000, []) * GENERALS.wary));
@@ -133,10 +155,13 @@ describe("gaining and losing generals", () => {
   });
 
   it("the weaker the beaten enemy, the smaller the chance, with a floor, and nothing for stragglers", () => {
-    assert.equal(rewardChance(1), 1);
-    assert.equal(rewardChance(2), 1);
-    assert.equal(rewardChance(0.4), 0.4);
-    assert.equal(rewardChance(GENERALS.minFoe / 2), 0);
+    // Traits come in brackets by how hard the win was.
+    assert.equal(traitChanceFor(2), 0.5);
+    assert.equal(traitChanceFor(0.8), 0.5);
+    assert.equal(traitChanceFor(0.6), 0.25);
+    assert.equal(traitChanceFor(0.4), 0.1);
+    assert.equal(traitChanceFor(0.2), 0.05);
+    assert.equal(traitChanceFor(GENERALS.minFoe / 2), 0);
     const { state } = standoff(line(), line());
     const full = GENERALS.grantChance; // no generals yet: every slot free
     assert.equal(grantChance(state, "rome", 1), full);

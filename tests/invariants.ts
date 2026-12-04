@@ -69,6 +69,16 @@ export function brokenRules(state: GameState): string[] {
 
   const regimentIds = Object.values(state.armies).flatMap((a) => a.regiments.map((r) => r.id));
   if (new Set(regimentIds).size !== regimentIds.length) broken.push(`${at}: a regiment is in two armies`);
+  // Ids come from the counters, so a new regiment or army (an escaped general's included) never takes a future one.
+  for (const id of regimentIds) {
+    const n = /^reg(\d+)$/.exec(id);
+    if (n && Number(n[1]) >= state.nextRegimentNumber) broken.push(`${at}: regiment ${id} is ahead of the counter`);
+  }
+  for (const id of Object.keys(state.armies)) {
+    const n = /^army(\d+)$/.exec(id);
+    if (n && Number(n[1]) >= state.nextArmyNumber) broken.push(`${at}: army ${id} is ahead of the counter`);
+    if (state.armies[id].id !== id) broken.push(`${at}: army ${state.armies[id].id} is filed as ${id}`);
+  }
 
   for (const city of Object.values(state.cities)) {
     if (!holders.has(city.owner)) broken.push(`${at}: ${city.name} belongs to fallen ${city.owner}`);

@@ -37,13 +37,28 @@ export const GENERALS = {
   minFoe: 0.15,
   /** Winning against an enemy this many times your strength makes a general for certain (while a slot is free). */
   underdogFullAt: 1.5,
-  /** Chance that a general learns a trait he doesn't have when his side wins, times the odds (at most 1). */
-  traitChance: 0.25,
+  /**
+   * Chance that a general learns a trait he doesn't have when his side wins,
+   * by how hard the win was: the first bracket whose `odds` (the beaten
+   * side's strength as a share of the winners') the battle reached. Beating
+   * stragglers under `minFoe` teaches nothing.
+   */
+  traitChances: [
+    { odds: 0.8, chance: 0.5 },
+    { odds: 0.5, chance: 0.25 },
+    { odds: 0.25, chance: 0.1 },
+    { odds: 0.15, chance: 0.05 },
+  ],
   /**
    * Chance that a general who fights in a battle, won or lost, is killed in
    * it, and his bodyguard with him. He also dies if his bodyguard is cut down.
    */
   deathChance: 0.05,
+  /**
+   * A bodyguard outrides the pursuit: when a beaten army flees, its share of
+   * the rout's losses is multiplied by this (0 = it loses no riders fleeing).
+   */
+  bodyguardRoutShare: 0,
   /** Fierce: his army's melee blows deal this much more, e.g. 0.15 = +15%. */
   fierce: 0.15,
   /** Stubborn: his army takes this much less when it defends. */

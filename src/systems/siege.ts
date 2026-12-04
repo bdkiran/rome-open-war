@@ -130,11 +130,16 @@ export function processSieges(ctx: GameContext, state: GameState, besiegerId: Fa
 
     if (city.besiegedSince === next.turn) continue;
 
-    const held = armyAt(next, city.tile) !== undefined;
+    const garrison = armyAt(next, city.tile);
     next = attrition(next, next.cities[city.id]);
-    if (held && !armyAt(next, city.tile)) {
+    if (garrison && !armyAt(next, city.tile)) {
       next = garrisonFell(ctx, next, besiegerId, next.cities[city.id]);
+      if (garrison.owner === city.owner) next = reportFallen(next, garrison.regiments, `at ${city.name}`, [besiegerId, city.owner]);
       continue;
+    }
+    // A general whose bodyguard starved while the garrison holds is reported fallen.
+    if (garrison && garrison.owner === city.owner) {
+      next = reportFallen(next, garrison.regiments, `at ${city.name}`, [besiegerId, city.owner]);
     }
     const worn = next.cities[city.id];
     const supplies = Math.max(0, worn.supplies - 1);
@@ -180,7 +185,8 @@ function surrender(ctx: GameContext, state: GameState, besiegerId: FactionId, ci
     { kind: "siege", factions: [besiegerId, previousOwner], major: true, chronicle: cityChangeIsKeyMoment(state, city.id, [besiegerId, previousOwner]) },
   );
   const fallen = garrison && garrison.owner !== besiegerId ? garrison.regiments : [];
-  return eliminateIfDefeated(reportFallen(next, fallen, `at ${city.name}`, [besiegerId, previousOwner]), previousOwner);
+  const told = reportFallen(next, fallen, `at ${city.name}`, [besiegerId, previousOwner]);
+  return eliminateIfDefeated(told, previousOwner);
 }
 
 /** The city goes to the besieger, and its strongest army next to the city moves in. */
