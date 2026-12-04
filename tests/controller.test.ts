@@ -38,3 +38,37 @@ it("plays the same game with or without the hook", async () => {
   const plain = await playRound({ aiTurnDelayMs: 0 });
   assert.deepEqual(watched, plain);
 });
+
+it("loading a game while AI turns run drops the old game's turns and plays on from the loaded one", async () => {
+  const fresh = createGame(ctx, map, ROMAN_WORLD);
+  const player = currentFaction(fresh).id;
+  let release: () => void = () => {};
+  let paused = false;
+  const controller = new GameController(ctx, fresh, {
+    aiTurnDelayMs: 0,
+    // The first AI action waits until the game has been loaded.
+    showAiAction: () => {
+      if (paused) return Promise.resolve();
+      paused = true;
+      return new Promise<void>((done) => (release = done));
+    },
+  });
+  assert.ok(controller.dispatch(player, { type: "endTurn" }).ok);
+  while (!paused) await new Promise((done) => setTimeout(done, 0));
+
+  // Load the game as it was at the start, mid-way through the first AI's turn.
+  controller.load(fresh);
+  assert.equal(controller.getState(), fresh);
+  release();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(controller.getState(), fresh, "the old game's AI turns don't touch the loaded one");
+
+  // The loaded game plays on as any other.
+  const round = new Promise<GameState>((done) =>
+    controller.subscribe((state) => {
+      if (state.turn > 1 && currentFaction(state).id === player) done(state);
+    }),
+  );
+  assert.ok(controller.dispatch(player, { type: "endTurn" }).ok);
+  assert.deepEqual(await round, await playRound({ aiTurnDelayMs: 0 }));
+});

@@ -55,6 +55,7 @@ interface GameMetrics {
   militiaShare: number;
   spearmenShare: number;
   swordsmenShare: number;
+  skirmishersShare: number;
   archersShare: number;
   cavalryShare: number;
   walledSieges: number;
@@ -97,6 +98,12 @@ interface GameMetrics {
   lowTaxTurns: number;
   garrisonRegiments: number;
   conqueredGarrison: number;
+  goodHarvests: number;
+  poorHarvests: number;
+  rebelArmies: number;
+  rebelArmyCities: number;
+  rebelArmiesDestroyed: number;
+  rebelArmyLifetime: number;
   seconds: number;
 }
 
@@ -122,6 +129,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "militiaShare", label: "AI regiments of militia, %" },
   { key: "spearmenShare", label: "...of spearmen, %" },
   { key: "swordsmenShare", label: "...of swordsmen, %" },
+  { key: "skirmishersShare", label: "...of skirmishers, %" },
   { key: "archersShare", label: "...of archers, %" },
   { key: "cavalryShare", label: "...of cavalry, %" },
   { key: "walledSieges", label: "Sieges of walled cities" },
@@ -166,6 +174,12 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "lowTaxTurns", label: "AI city-turns on low taxes, %" },
   { key: "garrisonRegiments", label: "AI garrison regiments, median ×10" },
   { key: "conqueredGarrison", label: "...in cities taken in the last 30 turns ×10" },
+  { key: "goodHarvests", label: "Good harvests" },
+  { key: "poorHarvests", label: "Poor harvests" },
+  { key: "rebelArmies", label: "Rebel armies risen" },
+  { key: "rebelArmyCities", label: "...cities they took" },
+  { key: "rebelArmiesDestroyed", label: "...destroyed" },
+  { key: "rebelArmyLifetime", label: "...turns before destroyed, median" },
   { key: "seconds", label: "Seconds per game" },
 ];
 
@@ -216,6 +230,37 @@ async function runWorker(): Promise<void> {
   const conqueredGarrisons: number[] = [];
   const takenOn = new Map<string, number>();
 
+  // Events (versions before them show 0): harvests and rebel armies, read from the log as it grows.
+  const events = { good: 0, poor: 0, risen: 0, took: 0, destroyed: 0, lifetimes: [] as number[] };
+  let lastLog = 0;
+  const readLog = (s: GameState) => {
+    for (const entry of s.log) {
+      if (entry.id <= lastLog) continue;
+      lastLog = entry.id;
+      if (entry.text.startsWith("Good harvest at ")) events.good++;
+      if (entry.text.startsWith("Poor harvest at ")) events.poor++;
+      if (entry.text.startsWith("Rebels have risen near ")) events.risen++;
+      if (/^Rebels captured |surrendered to Rebels\.|, and Rebels marched in\./.test(entry.text)) events.took++;
+    }
+  };
+  // Rebel armies in the field, by id, with the turn each was first seen; one gone from the map was destroyed.
+  const rebelArmies = new Map<string, number>();
+  const watchRebels = (s: GameState) => {
+    const cityTiles = new Map(Object.values(s.cities).map((c) => [c.tile, c.owner] as const));
+    for (const army of Object.values(s.armies)) {
+      if (army.owner === "rebels" && cityTiles.get(army.tile) !== "rebels" && !rebelArmies.has(army.id)) rebelArmies.set(army.id, s.turn);
+    }
+    for (const [id, born] of [...rebelArmies]) {
+      const army = s.armies[id];
+      if (army && cityTiles.get(army.tile) !== "rebels") continue;
+      rebelArmies.delete(id);
+      if (!army) {
+        events.destroyed++;
+        events.lifetimes.push(s.turn - born);
+      }
+    }
+  };
+
   const seed = Number(option("seed"));
   let firstOwners: Record<string, string> | null = null;
   const started = performance.now();
@@ -237,6 +282,8 @@ async function runWorker(): Promise<void> {
       return s;
     },
     onRound: (s: GameState) => {
+      readLog(s);
+      watchRebels(s);
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
       for (const city of Object.values(s.cities)) {
         if (city.owner === "rome") continue;
@@ -262,6 +309,7 @@ async function runWorker(): Promise<void> {
     },
     // Versions before this option ignore it, and show 0 in the siege rows.
     onAction: (before: GameState, action: Action, factionId: string, after: GameState) => {
+      readLog(after);
       if (action.type === "settleCity") takenOn.set(action.cityId, after.turn);
       for (const entry of after.log) {
         if (entry.id < before.nextLogNumber) continue;
@@ -375,9 +423,10 @@ async function runWorker(): Promise<void> {
     fieldArmySize: Math.max(0, ...fieldArmies.map((a) => a.regiments.length)),
     basicShare: percent(aiRegiments.filter((r) => r.tier === 1).length, aiRegiments.length),
     militiaShare: percent(aiRegiments.filter((r) => r.unit === "militia").length, aiRegiments.length),
-    // Compared by name, so versions without swordsmen read 0.
+    // Compared by name, so versions without swordsmen or skirmishers read 0.
     spearmenShare: percent(aiRegiments.filter((r) => r.unit === "spearmen").length, aiRegiments.length),
     swordsmenShare: percent(aiRegiments.filter((r) => (r.unit as string) === "swordsmen").length, aiRegiments.length),
+    skirmishersShare: percent(aiRegiments.filter((r) => (r.unit as string) === "skirmishers").length, aiRegiments.length),
     archersShare: percent(aiRegiments.filter((r) => r.unit === "archers").length, aiRegiments.length),
     cavalryShare: percent(aiRegiments.filter((r) => r.unit === "cavalry").length, aiRegiments.length),
     walledSieges: sieges.laid,
@@ -433,6 +482,12 @@ async function runWorker(): Promise<void> {
       (aiRegiments as Led[]).filter((r) => r.general).length * wages,
       aliveAi.reduce((n, f) => n + factionUpkeep(state, f.id), 0),
     ),
+    goodHarvests: events.good,
+    poorHarvests: events.poor,
+    rebelArmies: events.risen,
+    rebelArmyCities: events.took,
+    rebelArmiesDestroyed: events.destroyed,
+    rebelArmyLifetime: medianExact(events.lifetimes),
     seconds: Math.round((performance.now() - started) / 100) / 10,
   };
   process.stdout.write(JSON.stringify(metrics));

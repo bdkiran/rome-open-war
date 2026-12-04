@@ -1,6 +1,10 @@
 /** Formatting shared by the map and the UI. */
+import { COMBAT } from "@/data/combat.js";
 import { UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
 import type { IncomeBreakdown } from "@/systems/cities.js";
+
+/** Turn 1 -> "218 BC". The arithmetic lives in core, so log text can use it too. */
+export { formatYear } from "@/core/calendar.js";
 
 /** 12345 -> "12,345" */
 export function formatNumber(n: number): string {
@@ -34,6 +38,15 @@ function bonuses(s: UnitStats): [UnitType, number][] {
   return (Object.entries(s.bonusAgainst) as [UnitType, number][]).filter(([, n]) => n > 0);
 }
 
+/**
+ * A unit's missiles: "Ranged 60" for troops that shoot in every volley,
+ * "Javelins 35" (with "(1 volley)" in full) for those that throw fewer.
+ */
+function missiles(s: UnitStats, value: string, full: boolean): string {
+  if (s.volleys >= COMBAT.volleys) return `Ranged ${value}`;
+  return full ? `Javelins ${value} (${s.volleys} volley${s.volleys === 1 ? "" : "s"})` : `Javelins ${value}`;
+}
+
 /** "Attack 30 · Armor 30" for a unit at a tier. */
 export function describeAttackArmor(unit: UnitType, tier: Tier, level = 0): string {
   const s = unitStats(unit, tier, level);
@@ -44,11 +57,11 @@ export function describeAttackArmor(unit: UnitType, tier: Tier, level = 0): stri
 export function describeSpecials(unit: UnitType, tier: Tier): string {
   const s = unitStats(unit, tier);
   return [
-    s.ranged > 0 ? `Ranged ${stat(s.ranged)}` : "",
+    s.ranged > 0 ? missiles(s, stat(s.ranged), true) : "",
     s.charge > 0 ? `Charge +${stat(s.charge)}` : "",
     s.antiCavalry > 0 ? `Anti-cavalry +${stat(s.antiCavalry)}` : "",
     ...bonuses(s).map(([u, n]) => `+${stat(n)} against ${UNITS[u].name.toLowerCase()}`),
-    s.arrowsTaken < 1 ? `Shields: arrows ×${stat(s.arrowsTaken)}` : "",
+    s.arrowsTaken < 1 ? `Shields: missiles ×${stat(s.arrowsTaken)}` : "",
   ].filter(Boolean).join(" · ");
 }
 
@@ -56,7 +69,7 @@ export function describeSpecials(unit: UnitType, tier: Tier): string {
 export function describeStatsShort(unit: UnitType, tier: Tier): [string, string] {
   const s = unitStats(unit, tier);
   const n = (x: number) => Math.round(x);
-  const special = s.ranged > 0 ? `Ranged ${n(s.ranged)}`
+  const special = s.ranged > 0 ? missiles(s, String(n(s.ranged)), false)
     : s.charge > 0 ? `Charge +${n(s.charge)}`
     : s.antiCavalry > 0 ? `Anti-cav +${n(s.antiCavalry)}`
     : bonuses(s).length > 0 ? bonuses(s).map(([u, b]) => `+${n(b)} vs ${UNITS[u].name.toLowerCase()}`).join(" · ")

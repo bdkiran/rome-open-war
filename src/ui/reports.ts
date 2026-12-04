@@ -1,4 +1,5 @@
 import type { FactionId, LogEntry, LogKind } from "@/core/state.js";
+import { formatYear } from "@/render/format.js";
 import { escapeHtml } from "@/ui/html.js";
 
 /**
@@ -44,7 +45,7 @@ export function renderReports(el: ReportElements, view: ReportView): void {
           <button type="button" class="report-body" data-report="${entry.id}" aria-expanded="${open}">
             ${ICONS[entry.kind]}
             <span class="report-text">${escapeHtml(entry.text)}</span>
-            <span class="report-turn">T${entry.turn}</span>
+            <span class="report-turn" title="Turn ${entry.turn}">${formatYear(entry.turn)}</span>
           </button>
           <button type="button" class="report-dismiss" data-dismiss="${entry.id}" aria-label="Dismiss">&times;</button>
         </li>`;

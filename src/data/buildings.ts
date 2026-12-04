@@ -58,7 +58,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   },
   archeryRange: {
     name: "Archery range",
-    purpose: "Trains archers: basic, then advanced, then elite.",
+    purpose: "Trains archers and skirmishers: basic, then advanced, then elite.",
     levels: [
       { name: "Archery range", cost: 180, turns: 2 },
       { name: "Bowyers' yard", cost: 350, turns: 3 },

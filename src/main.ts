@@ -1,6 +1,6 @@
 import type { Action } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
-import { createGame } from "@/core/setup.js";
+import { createGame, randomFaction } from "@/core/setup.js";
 import {
   armyAt,
   cityAt,
@@ -39,12 +39,15 @@ import { describeStep } from "@/ui/playbackBanner.js";
 import { hideSettlement, showSettlement } from "@/ui/settlementPanel.js";
 import { unsettledCities } from "@/systems/conquest.js";
 import type { SettlementChoice } from "@/data/conquest.js";
-import { showGameOver } from "@/ui/gameOver.js";
+import { showGameOver, showGameOverTab, type GameOverTab } from "@/ui/gameOver.js";
 import { previewBattle, type BattlePreview } from "@/systems/combat.js";
 import { concerns, renderReports } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
 import { updateTurnPanel } from "@/ui/turnPanel.js";
-import { chooseVictoryPreset } from "@/ui/startScreen.js";
+import { chooseVictoryPreset, RANDOM_FACTION, showFactionPicker } from "@/ui/startScreen.js";
+import { randomSeed } from "@/core/rng.js";
+import { playerFaction } from "@/game/save.js";
+import { downloadSave, offerSavedGames, readSlot, renderGameMenu, uploadSave, writeSlot, type SaveSlot } from "@/ui/saveMenu.js";
 
 // ---- Scenario -------------------------------------------------------------
 
@@ -57,17 +60,39 @@ const ctx: GameContext = { topology };
 
 // AI actions the player can see are played one at a time (see "Watching the enemy's turns"),
 // so the pause before each AI turn can be short.
-// The start screen: the player picks how the game is won before it begins.
-const victory = await chooseVictoryPreset(
-  { root: byId<HTMLElement>("start"), options: byId<HTMLElement>("start-options") },
-  scenario.keyCities ?? [],
+// The start screen: the player picks a faction (the scenario's own player
+// first), then how the game is won, which starts it; or carries on with a
+// saved game (Continue, Load).
+const factionChoice = showFactionPicker(
+  byId<HTMLElement>("start-factions"),
+  [...scenario.factions]
+    .sort((a, b) => Number(b.controller === "human") - Number(a.controller === "human"))
+    .map((f) => ({ id: f.id, name: f.name, color: f.color, culture: f.culture, cities: f.cities.length })),
 );
-const controller = new GameController(ctx, createGame(ctx, map, scenario, { victory }), {
+const saveFile = byId<HTMLInputElement>("save-file");
+const startRoot = byId<HTMLElement>("start");
+const start = await Promise.race([
+  chooseVictoryPreset({ root: startRoot, options: byId<HTMLElement>("start-options") }, scenario.keyCities ?? []).then(
+    (victory) => ({ victory, saved: null }),
+  ),
+  offerSavedGames({ root: startRoot, saves: byId<HTMLElement>("start-saves"), file: saveFile }, scenario.name).then(
+    (save) => ({ victory: null, saved: save.state }),
+  ),
+]);
+/** The faction picked on the start screen, with Random rolled here. */
+function chosenFaction(): string {
+  const picked = factionChoice();
+  return picked === RANDOM_FACTION ? randomFaction(scenario, randomSeed()) : picked;
+}
+// A saved game is for this scenario (save.ts checks), so the context built above is the one it needs.
+const initialState =
+  start.saved ?? createGame(ctx, map, scenario, { victory: start.victory ?? undefined, playerFaction: chosenFaction() });
+const controller = new GameController(ctx, initialState, {
   aiTurnDelayMs: 40,
   showAiAction: (step) => showAiStep(step),
 });
-/** The faction the person at the keyboard controls, if any. */
-const humanId = controller.getState().factions.find((f) => f.controller === "human")?.id ?? null;
+/** The faction the person at the keyboard controls, if any. Changes only when a game is loaded. */
+let humanId = playerFaction(controller.getState())?.id ?? null;
 
 // ---- DOM ----------------------------------------------------------------
 
@@ -103,6 +128,7 @@ const gameOver = {
   root: byId<HTMLElement>("game-over"),
   title: byId<HTMLElement>("game-over-title"),
   text: byId<HTMLElement>("game-over-text"),
+  chronicle: byId<HTMLElement>("game-over-chronicle"),
   playAgain: byId<HTMLButtonElement>("play-again"),
 };
 const viewMapButton = byId<HTMLButtonElement>("view-map");
@@ -746,6 +772,7 @@ window.addEventListener(
     else if (!siegePanel.root.hidden) closeSiegePanel();
     else if (!battleResult.root.hidden) closeBattleResult();
     else if (cityScreenOpen) closeCityScreen();
+    else if (!gameMenu.hidden) toggleGameMenu(false);
     else if (popup) {
       popup = null;
       renderInfo(controller.getState());
@@ -987,6 +1014,10 @@ function checkGameOver(state: GameState): void {
 }
 
 gameOver.playAgain.addEventListener("click", () => window.location.reload());
+gameOver.root.addEventListener("click", (event) => {
+  const tab = (event.target as HTMLElement).closest<HTMLElement>("[data-game-over-tab]");
+  if (tab) showGameOverTab(gameOver, tab.dataset.gameOverTab as GameOverTab);
+});
 viewMapButton.addEventListener("click", () => {
   gameOverDismissed = true;
   gameOver.root.hidden = true;
@@ -1307,6 +1338,114 @@ window.addEventListener("keydown", (e) => {
   e.preventDefault();
 });
 
+// ---- Saved games ---------------------------------------------------------
+
+const gameButton = byId<HTMLButtonElement>("game-button");
+const gameMenu = byId<HTMLElement>("game-menu");
+
+/** Whether the open Game menu offers Save: on the player's turn, or once the game is over. */
+let menuCanSave: boolean | null = null;
+
+/**
+ * Redraws the Game menu, if it's open. On a state change only when Save
+ * comes or goes: reading the slots parses every save, too slow for each AI step.
+ */
+function drawGameMenu(force = false): void {
+  const canSave = isPlayerTurn() || isGameOver();
+  if (gameMenu.hidden || (!force && canSave === menuCanSave)) return;
+  menuCanSave = canSave;
+  gameMenu.innerHTML = renderGameMenu(scenario.name, canSave);
+}
+
+function toggleGameMenu(open = gameMenu.hidden): void {
+  gameMenu.hidden = !open;
+  gameButton.setAttribute("aria-expanded", String(open));
+  drawGameMenu(true);
+}
+
+gameButton.addEventListener("click", () => toggleGameMenu());
+gameMenu.addEventListener("click", async (e) => {
+  const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("button") : null;
+  if (!button) return;
+  const scenarioName = scenario.name;
+  if (button.dataset.closeGameMenu !== undefined) {
+    toggleGameMenu(false);
+  } else if (button.dataset.saveSlot) {
+    const error = writeSlot(button.dataset.saveSlot as SaveSlot, controller.getState(), scenarioName);
+    showNotice(error ?? "Game saved.");
+    drawGameMenu(true);
+  } else if (button.dataset.downloadSave !== undefined) {
+    downloadSave(controller.getState(), scenarioName);
+  } else {
+    const read = button.dataset.loadSlot
+      ? readSlot(button.dataset.loadSlot as SaveSlot, scenarioName)
+      : button.dataset.uploadSave !== undefined
+        ? await uploadSave(saveFile, scenarioName)
+        : null;
+    if (read?.ok) loadGame(read.save.state);
+    else if (read) showNotice(read.reason);
+  }
+});
+
+/** The turn last autosaved, so each of the player's turns is saved once, as it begins. */
+let autosavedTurn: number | null = null;
+
+/** At the start of each of the player's turns, once the AI turns are done, the game goes in the autosave. */
+function autosave(state: GameState): void {
+  if (!isPlayerTurn() || state.turn === autosavedTurn) return;
+  autosavedTurn = state.turn;
+  const error = writeSlot("auto", state, scenario.name);
+  if (error) showNotice(error);
+}
+
+/**
+ * Plays on from a loaded game (checked by save.ts, for this scenario, so the
+ * map and context stay as they are). Every dialog closes, what was selected,
+ * queued for playback or waiting to be reported is dropped, and the view
+ * starts fresh on the player's capital. The controller then takes the state,
+ * leaving behind any AI turn still playing in the old game.
+ */
+function loadGame(state: GameState): void {
+  toggleGameMenu(false);
+  closeBattlePanel();
+  pendingStorm = null;
+  hideSiegePanel(siegePanel);
+  hideBattleResult(battleResult);
+  hideSettlement(settlement);
+  gameOver.root.hidden = true;
+  gameOverDismissed = false;
+  cityScreenOpen = false;
+  popup = null;
+  releaseFocus();
+
+  resultQueue.length = 0;
+  resultsHeld = false;
+  lastBattleSeen = state.nextBattleNumber - 1;
+  unreadReports = [];
+  openReports.clear();
+  reportsFrom = state.nextLogNumber;
+  skipPlayback = false;
+  playbackHint.hidden = true;
+  hideBanner();
+  cameraHome = null;
+  autosavedTurn = null;
+
+  humanId = playerFaction(state)?.id ?? null;
+  view.player = humanId;
+  view.activeFaction = humanId;
+  view.hovered = null;
+  deselect();
+  retrainQueue = new Set();
+  retrainCity = null;
+  barTabFor = null;
+
+  mapView.clearPieces();
+  const home = humanId ? citiesOf(state, humanId).find((c) => c.isCapital) : undefined;
+  if (home) camera.centerOn(topology.tileCenter(home.tile), 1);
+  savedCamera = camera.lookingAt;
+  controller.load(state);
+}
+
 controller.subscribe((state) => {
   endPlayback();
   refreshAll(state);
@@ -1314,6 +1453,8 @@ controller.subscribe((state) => {
   showNextResult();
   showNextSettlement();
   checkGameOver(state);
+  autosave(state);
+  drawGameMenu();
 });
 controller.start();
 

@@ -1,4 +1,5 @@
 import { VICTORY, VICTORY_PRESETS, type VictoryPreset } from "@/data/gameSetup.js";
+import { CULTURE_NAMES, type Culture } from "@/data/cultures.js";
 import { escapeHtml } from "@/ui/html.js";
 
 export interface StartScreenElements {
@@ -34,4 +35,47 @@ export function chooseVictoryPreset(el: StartScreenElements, keyCities: readonly
       resolve(button.dataset.preset as VictoryPreset);
     });
   });
+}
+
+// ---- Faction picker ------------------------------------------------------
+
+/** One row of the faction list: who they are and how big a start they have. */
+export interface FactionChoice {
+  id: string;
+  name: string;
+  color: string;
+  culture: Culture;
+  cities: number;
+}
+
+/** The faction list's entry that leaves the choice to the seed. */
+export const RANDOM_FACTION = "random";
+
+/**
+ * Fills the start screen's faction list: one entry per faction, in its
+ * colour with its city count and culture, then "Random". The first faction
+ * (the scenario's own player) is chosen until the player clicks another.
+ * Returns the current choice: a faction id or RANDOM_FACTION.
+ */
+export function showFactionPicker(list: HTMLElement, factions: readonly FactionChoice[]): () => string {
+  let chosen = factions[0]?.id ?? RANDOM_FACTION;
+  const entry = (id: string, color: string, name: string, detail: string) => `
+    <button type="button" class="start-faction secondary" data-faction="${escapeHtml(id)}" aria-pressed="${id === chosen}" style="--faction: ${escapeHtml(color)}">
+      <span class="start-faction-swatch"></span>
+      <span class="start-faction-name">${escapeHtml(name)}</span>
+      <span class="start-faction-detail">${escapeHtml(detail)}</span>
+    </button>`;
+  list.innerHTML =
+    factions
+      .map((f) => entry(f.id, f.color, f.name, `${f.cities} ${f.cities === 1 ? "city" : "cities"} · ${CULTURE_NAMES[f.culture]}`))
+      .join("") + entry(RANDOM_FACTION, "#888888", "Random", "Any faction");
+  list.addEventListener("click", (e) => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("button[data-faction]") : null;
+    if (!button) return;
+    chosen = button.dataset.faction!;
+    for (const b of list.querySelectorAll<HTMLButtonElement>("button[data-faction]")) {
+      b.setAttribute("aria-pressed", String(b === button));
+    }
+  });
+  return () => chosen;
 }

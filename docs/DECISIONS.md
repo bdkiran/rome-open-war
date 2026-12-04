@@ -259,6 +259,24 @@ so.
   only match spearmen (46%), which are cheaper; the price is the next lever if
   that matters. Cavalry +20 / +30 / +40 gave the same AI unit mix over 8
   seeds; +30 was kept for the regiment matchups. No faction starts with them.
+- **Skirmishers: a javelin line with shields and real melee.** A flexible middle
+  unit: they beat archers and militia and lose to spearmen, swordsmen and cavalry
+  (archers keep their job against spearmen). Javelins are missiles like arrows
+  (they ignore armor, horsemen take them only in the first volley at half effect,
+  shields halve them) but are thrown **once**: each unit has `volleys` (archers 2,
+  skirmishers 1, others 0), so they aren't a second kind of archer. Stats alone
+  couldn't fit the role: a sweep of 288 combinations (140–180 soldiers, attack
+  20–35, armor 15–25, ranged 20–60, one or two volleys) found none. Without shields
+  they beat archers at best 46% (and then they were archers); skirmishers good
+  enough to beat militia also beat cavalry (62%). So they carry shields
+  (`arrowsTaken: 0.5`) and cavalry get +30 against them, as against swordsmen
+  (+20 / +30 / +40 gave the skirmishers 36 / 29 / 22% against cavalry). 160
+  soldiers, attack 25, armor 20, javelins 35, movement 12. Regiment against regiment
+  on plains, attacking: militia 58%, spearmen 37%, swordsmen 40%, archers 78%,
+  cavalry 32%. Priced like archers (216 a regiment): at 1.1 gold a soldier they beat
+  swordsmen (58%) and cavalry (70%) on equal gold and would be the best buy; at 1.35
+  equal gold gives spearmen 1%, swordsmen 11%, archers 78%, cavalry 32%. Measured
+  against master: see Armies and recruitment.
 - **The stats were fitted to the old matchups** (regiment against regiment,
   attacking) so balance didn't jump: spearmen against cavalry 2.25 → 2.22,
   archers against spearmen 1.33 → 1.38, cavalry against archers 1.13 → 1.36,
@@ -566,6 +584,16 @@ so.
   their first owner 32 to 36, factions fallen 5 to 6, median AI net income
   426 to 547 and treasury 695 to 820 (one building fewer to buy), no invalid
   orders or debt.
+- **The Archery range trains archers and skirmishers** (the Barracks pattern: no new
+  building or AI build slot). No faction starts with skirmishers; they're hireable as
+  mercenaries like any unit. The AI needed no change: its strength check
+  (`trainAgainst`) picks them against archer- and militia-heavy enemies. Over 8 seeds
+  × 100 turns against master (garrisoned / not): AI regiments militia 19 to 17% /
+  18 to 17%, spearmen 26 to 25% / 25 to 27%, swordsmen 18 to 18% / 18 to 15%,
+  skirmishers 7% / 6%, archers 23 to 22% / 26 to 22%, cavalry 5 to 4% / 6 to 3%
+  (worth watching); battles 654 to 668 / 690 to 675, cities not with their first
+  owner 34 to 35 / 34 to 36, factions fallen 5 to 6 / 5 to 5, median AI net income
+  686 to 621 / 443 to 463 (wide ranges); no invalid orders, stuck turns or debt.
 - **Experience comes from kills** (`EXPERIENCE.killsPerPoint`): a point per 15 enemy
   soldiers a regiment kills, won or lost, if it survives. It was a flat 2 points a win and
   1 a loss (nothing against under a quarter of your soldiers), so a regiment that never
@@ -808,6 +836,57 @@ so.
       regiments median as before; no invalid orders, stuck turns or debt. Levers: the
       conquest balance test passes unchanged.
 
+- **Events** (`data/events.ts`, `systems/events.ts`): the only luck used to be in battles,
+  so long games settled into a pattern. From turn 5, good and poor harvests (1% per city
+  per turn each) and rebel armies (3% a round) add turning points without becoming the
+  main game.
+  - **Rolls are stateless**: `mix(seed, turn, city, kind)` (`core/rng.ts`) seeds a fresh
+    RNG for each roll, from the scenario seed stored as `GameState.seed`. Events don't
+    shift battle luck (`rngState`) or depend on the order the AI acts in, and each
+    `--seed` has its own schedule.
+  - **Harvests are mirror images**: ±5% people (within capacity / never below 1,000),
+    ±20 gold per city level, and ±10 order fading over 4 turns as one more line in
+    `cityOrder` (`City.eventOrder`; a new harvest replaces the last). A poor harvest may
+    put its owner in debt: debt is a normal state, and the AI raises taxes. Good harvests
+    skip besieged cities, poor ones are twice as likely there (the fields are burned).
+  - **Rebel armies rise anywhere, at any time**, 2–6 tiles from a living faction's city,
+    never on or next to an army, sized by the turn (1 militia from turn 5, one more basic
+    regiment every 10 turns, up to 6). They act in a **Rebels turn** at the start of each
+    round, after rebel cities raise militia: armies already out march on the nearest city
+    by path and attack, storm or besiege it (`processSieges` for the Rebels), then the
+    rising roll, so a new army waits a full round and every faction gets a turn to see it.
+    This replaces "rebels never march out" above for these armies only; rebel garrisons
+    still never sally. A rebel army keeps its target (stored as its `destination`) until
+    the city falls to someone else, then keeps it only at 50% odds or better, else picks
+    the weakest city it would beat within 3 turns' march, or holds. Odds come from
+    `estimateBattle`, the engine behind `previewBattle` (which only covers attacks this
+    turn). Cities it takes become rebel cities with no fate choice (`captureCity` leaves
+    a city the Rebels take settled); rebel armies never raise generals and cost nothing.
+    The AI already counted them as threats (`enemyRegimentsNear` counts any foreign field
+    army) and attacks them like any enemy.
+  - **Rejected for now**: a city offering to change sides (it would almost never fire,
+    and handing a city back goes against the rebels rule), and a random plague (it should
+    come from crowding near capacity, as its own proposal; no paying to end it).
+  - **The AI debt check** in `npm test` now fails only on an AI in debt more than 10 rounds
+    in a row, not on one that ends the game in debt by luck. That also cleared the old edge
+    of a fallen faction ending at −8.
+  - **Measured** (8 seeds, 100 turns, against master; open / `--garrison`):
+
+    | Variant | Growth | Largest | Chance a round | Rebel armies | Cities they took | Rebel cities at end | Factions fallen |
+    |---|---|---|---|---|---|---|---|
+    | Light | +1 every 15 turns | 4 | 2% | 1 / 1 | 0 / 0 | 0 / 0 | 6 / 4 |
+    | **Proposed (shipped)** | +1 every 10 turns | 6 | 3% | 2 / 2 | 1 / 1 | 1 / 1 | 6 / 6 |
+    | Strong | +1 every 7 turns | 9 | 5% | 5 / 5 | 3 / 4 | 1 / 2 (up to 4) | 7 / 5 |
+
+    Master: factions fallen 5 / 5. With the proposed numbers: 48 good and 52 poor harvests
+    (46 / 52 garrisoned), each rebel army destroyed a median 2–3 turns after its first
+    fight, no riots or revolts, AI income +7% / −35% and treasury +29% / −19% (ranges
+    overlap widely: 194–974 against 220–911 open, 246–1081 against 135–823 garrisoned, so
+    noise), cities not with their first owner +6% / 0%, battles −6% / −4%, factions fallen
+    5 → 6 in both (light also gave 6 open, with barely any rebel conquests, so not the
+    rebels' doing alone); no invalid orders, stuck turns or AI debt. Strong overshoots
+    (5 armies, 3–4 cities taken, rebel cities piling up to 4); light rarely matters.
+
 - **Growth floor: a small city grows as if it had 1,000 people.** Growth is
   a share of the people already there, so a city drained to a few hundred
   barely grew: Samarobriva, on the Britannia–Germania border, changed hands
@@ -819,6 +898,20 @@ so.
   from 3,000 to 1,100 before it was ever taken. In 8 AI games: cities taken
   390 (was 304), median AI income 450 a turn (was 391), factions fallen 15
   (unchanged); peacetime numbers unchanged, since no city starts that small.
+- **Training can take a city down to 400 people** (`ARMY_RULES.minCityPopulation`, was
+  1,000), so a small city near 1,000 can still raise a regiment or two: every city gets
+  600 people it can draw on once, and the growth floor refills them. In 8 seeds × 100
+  turns (without / with `--garrison`), against 1,000: AI soldiers −1% / +4%, regiments
+  alive 0% / +6%, factions fallen 5 to 6 / 5 to 5, cities changing hands +3% / 0%,
+  level-3 cities 31 to 31 / 28 to 29; AI income +14% / −36%, but with ranges
+  overlapping (220–911 vs 382–770, 135–823 vs 259–766), so that's noise between seeds.
+  No invalid orders, stuck turns or AI debt. The AI's own floor (`AI.minRecruitPopulation`,
+  2,000) is unchanged, so the AI barely uses the reserve: under 1% of its training
+  orders leave a city under 1,000 people (0–9 a game), which is why nothing moved.
+  Lowering that floor too (to 1,600, 1,200 or 800) was measured and left for later.
+  - **Not extended to other losses.** A single 400 floor that also stopped extermination,
+    enslavement, siege hunger, riots and revolts was built and rejected: those can still
+    take a city down to a single person.
 
 - **Growth slows only near the limit** (`ECONOMY.growthCurve` 1.25): a city grows at
   its rate × (1 − (people / limit)^1.25), was ^1. In the first 30 turns no city but the 16
@@ -1062,6 +1155,13 @@ in detail, and `npm run levers` covers the economy.
 
 ## Game structure
 
+- **Play any faction, Rome by default.** The start screen lists all 16 (colour, cities,
+  culture) and a Random entry; `createGame` makes the pick the human and every other
+  faction an AI, leaving the scenario data alone. Small factions are hard starts, and
+  that's part of the replay value. The rules never assumed Rome, so nothing else changed.
+  Random rolls a fresh seed: the scenario's seed is fixed, so rolling from it would
+  always give the same faction.
+
 - **One bar along the bottom instead of a side panel and a floating bar.** The selected
   city, army, scout or tile is described on its left; Army / Town tabs over ten fixed
   slots in the middle (empty slots drawn, so nothing floats); four order buttons on the
@@ -1091,6 +1191,36 @@ in detail, and `npm run levers` covers the economy.
   Corinthus, Antiochia, Alexandria, warned on turn 139). The east is the easy route, as
   expected: Macedon and the Greeks are small. In two other seeds an AI held Roma by
   turn 150, garrison or not.
+
+- **A turn is a year, from 218 BC; the game ends with a chronicle.** A bare turn number
+  gave no sense of the setting. Years over seasons, as seasons would want season rules:
+  150 turns run from 218 BC to 69 BC, and 1 BC is followed by AD 1 (no year 0). The year
+  arithmetic is in `core/calendar.ts` so log text can use it. Every round adds a snapshot
+  of each faction's cities and soldiers to `state.history`, and key moments go to
+  `state.chronicle` through `addLog`'s `chronicle` flag, so they match the reports: factions
+  falling, key cities and the player's cities changing hands, the player's generals rising
+  and falling, revolts, and the key-city race. Every faction's generals swamped it (370 of
+  391 moments in one game), so only the player's count. The game-over screen's Chronicle
+  tab charts cities by year (an inline SVG, the player's line thicker) and lists the
+  moments. Measured at turn 150 (4 games, with and without `--garrison`): the history is
+  55–62 KB of JSON and the chronicle 1.4–2 KB (17–23 moments), on a state of about 500 KB
+  without them.
+
+- **Save and load: an autosave, 3 slots, and files** (Phase 9). A save is the whole
+  `GameState` as JSON with a header (`saveVersion`, the scenario's name, the turn and the
+  player's faction for the label, "Rome · 187 BC · turn 32"); the map topology isn't saved but
+  rebuilt from the scenario, so a save for another scenario is refused. Saves live in the
+  browser's `localStorage` (for ease) and download and upload as `.json` files (backups,
+  other computers). The autosave is written at the start of each of the player's turns,
+  once the AI turns are done; Continue on the start screen loads it. A save from another
+  `saveVersion` is refused with a message rather than migrated: migrating is work for
+  later, and the version is bumped whenever the state's shape changes (AGENTS.md). Loading
+  replaces the controller's state (an AI turn still playing for the old game stops at its
+  next step) and starts the view fresh on the player's capital; this turn's reports are
+  dropped. Saving is on the player's turn only (or once the game is over), so a save never
+  starts mid-way through an AI turn. A save at turn 50 loaded and played on to turn 60
+  matches a game that never stopped (`tests/save.test.ts`). Size at turn 150: 0.50 MB
+  (about a third of it the map tiles), well within `localStorage`'s usual 5 MB.
 
 - **3D campaign map** (three.js), tilted camera, raised terrain. The 2D
   canvas map was removed. Models are built in code; real `.glb` files can
@@ -1145,13 +1275,8 @@ in detail, and `npm run levers` covers the economy.
 
 ## Backlog and known issues
 
-- **Phase 9: save and load** (not started; keep state serializable).
 - The AI doesn't single out the player; it targets whoever is cheapest to
   take.
 - Territory can straddle a sea crossing (cosmetic).
 - The test suite plays whole games and checks invariants; there are no unit
   tests of single rules yet, and no automated browser checks.
-- A faction whose last city is besieged earns nothing but still pays upkeep, and can fall
-  in debt (Thrace, −8, in one compare game at the 1.25 growth curve). `npm test` would
-  fail on it as an AI in debt. Fix: skip fallen factions in the debt check, or keep upkeep
-  from taking a treasury below zero.

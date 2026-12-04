@@ -950,6 +950,25 @@ export class MapView3D {
     for (const battle of this.battles) battle.released ??= this.lastTime;
   }
 
+  /**
+   * Forgets every army and scout on the map, and any battle playing, so the
+   * next frame draws them where they stand rather than walking them there.
+   * For a loaded game, whose armies have nothing to do with the last one's.
+   */
+  clearPieces(): void {
+    const figures = [
+      ...[...this.armies.values(), ...this.scouts.values(), ...this.ghosts].map((e) => e.figure.object),
+      ...this.clashes.map((c) => c.object),
+    ];
+    for (const object of figures) this.scene.remove(object);
+    this.armies.clear();
+    this.scouts.clear();
+    this.ghosts.length = 0;
+    this.clashes.length = 0;
+    this.battles.length = 0;
+    this.regimentSpots = new Map();
+  }
+
   /** Whether a battle on this tile hasn't yet struck, or struck less than `after` seconds ago. */
   private battleBefore(tile: TileId, after: number): boolean {
     return this.battles.some((b) => b.tile === tile && (b.struck === null || this.lastTime < b.struck + after));

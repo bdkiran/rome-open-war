@@ -58,6 +58,8 @@ describe("recruitment", () => {
       { unit: "swordsmen", tier: 1 },
       { unit: "swordsmen", tier: 2 },
       { unit: "swordsmen", tier: 3 },
+      { unit: "skirmishers", tier: 1 },
+      { unit: "skirmishers", tier: 2 },
       { unit: "archers", tier: 1 },
       { unit: "archers", tier: 2 },
       { unit: "cavalry", tier: 1 },
@@ -88,6 +90,17 @@ describe("recruitment", () => {
     state = withCity(state, withBuildings(state.cities[ariminum.id], { government: 3, barracks: 3 }));
     assert.equal(canRetrain(state, "rome", ariminum.id, [elite.id]).ok, true);
     assert.equal(retrainCost(elite), Math.ceil(90 * UNITS.spearmen.goldPerSoldier * TIERS[3].cost));
+  });
+
+  it("trains from a city down to 400 people, and no lower", () => {
+    const state = newGame();
+    const ariminum = cityNamed(state, "Ariminum");
+    const size = regimentSize("militia");
+    const at = (people: number) => withCity(state, { ...ariminum, population: people, recruitQueue: [] });
+    assert.equal(canTrain(ctx, at(400 + size), "rome", ariminum.id, "militia").ok, true);
+    const short = canTrain(ctx, at(400 + size - 1), "rome", ariminum.id, "militia");
+    assert.equal(short.ok, false);
+    assert.match(short.ok ? "" : short.reason, /can't spare/);
   });
 
   it("merges only regiments of the same unit and tier", () => {

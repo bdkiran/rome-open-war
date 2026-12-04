@@ -320,7 +320,7 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
   font-weight: 600;
 }
 .faction-list .name {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -343,6 +343,7 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
 }
 .faction-list .keys { font-size: 12px; font-weight: 600; color: var(--brass); }
 .faction-list .keys:empty { display: none; }
+.faction-list .you { flex: 1 0 auto; margin-left: -6px; font-size: 12px; font-weight: 400; color: var(--bone-dim); }
 .faction-list li.defeated { text-decoration: line-through; opacity: 0.5; }
 /* Numbers line up in columns under the header: people, soldiers, gold. */
 .faction-list .count { min-width: 3.2em; text-align: right; }
@@ -834,6 +835,23 @@ button.city-screen-close:hover { background: rgba(224, 181, 79, 0.25); }
 .start-option-name { font-family: var(--serif); font-size: 18px; font-weight: 600; }
 .start-option-summary { font-size: 13px; opacity: 0.85; }
 
+/* The start screen: who you play */
+.start-card { width: min(760px, 100%); padding-top: 24px; padding-bottom: 22px; }
+.start-card h2 { font-size: 22px; margin-bottom: 10px; }
+.start-factions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 18px; }
+.start-faction {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  column-gap: 8px;
+  padding: 5px 10px;
+  text-align: left;
+  line-height: 1.2;
+}
+.start-faction-swatch { grid-row: 1 / span 2; align-self: stretch; background: var(--faction); border-radius: 2px; }
+.start-faction-name { font-weight: 600; font-size: 13px; }
+.start-faction-detail { font-size: 11px; opacity: 0.8; }
+.start-faction[aria-pressed="true"] { background: rgba(224, 181, 79, 0.28); border-color: var(--faction); box-shadow: inset 0 0 0 1px var(--faction); }
+
 /* Victory and defeat */
 .game-over-card { text-align: center; padding-top: 36px; }
 .game-over-card h2 {
@@ -850,6 +868,40 @@ button.city-screen-close:hover { background: rgba(224, 181, 79, 0.25); }
   font-size: 18px;
   line-height: 1.5;
 }
+.game-over-tabs { justify-content: center; margin: 0 0 20px; }
+/* The chronicle needs room for its chart. */
+.game-over[data-tab="chronicle"] .game-over-card { width: min(760px, 100%); }
+.chronicle { text-align: left; margin-bottom: 20px; }
+.chronicle-chart { display: block; width: 100%; height: auto; }
+.chronicle-chart text { font-family: var(--sans); font-size: 11px; fill: var(--bone-dim); font-variant-numeric: tabular-nums; }
+.chronicle-chart .chronicle-grid { stroke: rgba(236, 228, 208, 0.12); stroke-width: 1; }
+.chronicle-chart polyline { stroke-opacity: 0.85; }
+.chronicle-chart polyline:hover, .chronicle-chart .chronicle-player-line { stroke-opacity: 1; }
+.chronicle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+.chronicle-legend li { display: flex; align-items: center; gap: 5px; }
+.chronicle-legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.chronicle-legend .chronicle-player { color: var(--bone); font-weight: 600; }
+.chronicle-heading { margin: 16px 0 6px; font-family: var(--serif); font-size: 16px; font-weight: 600; }
+.chronicle-moments {
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.chronicle-moments li { padding: 2px 0; }
+.chronicle-year { display: inline-block; min-width: 56px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
 
 /* Battle panel */
 .battle-card { width: min(600px, 100%); }
@@ -1318,6 +1370,29 @@ button.end-turn {
 .dock-popup-list .action { margin-top: 0; }
 button.dock-popup-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; font-size: 18px; color: var(--bone-dim); background: none; }
 button.dock-popup-close:hover:not(:disabled) { color: var(--bone); background: none; }
+
+/* Saved games: the Game button and its menu by End turn, and the start screen's Continue and Load. */
+button.game-button { padding: 4px 0; font-size: 13px; }
+.game-menu {
+  right: 8px;
+  bottom: calc(var(--dock-height) + 8px);
+  z-index: 3;
+  width: 360px;
+}
+.game-menu[hidden] { display: none; }
+.game-menu-title { margin: 0 28px 10px 0; font-size: 15px; font-weight: 600; }
+.save-slots { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.save-slot { display: grid; grid-template-columns: 74px 1fr auto auto; align-items: center; gap: 6px; font-size: 13px; }
+.save-slot-name { color: var(--bone-dim); }
+.save-slot-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.save-slot button, .game-menu-files button { padding: 4px 10px; font-size: 13px; }
+.game-menu-files { display: flex; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(224, 181, 79, 0.25); }
+.game-menu-files button { flex: 1; }
+.start-saves { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(224, 181, 79, 0.25); }
+.start-save-buttons { display: flex; justify-content: center; gap: 10px; }
+.start-save-list { display: grid; gap: 6px; margin-top: 10px; }
+button.save-choice { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.start-save-message { margin: 10px 0 0; color: #f0806f; font-size: 14px; }
 
 @media (max-width: 1360px) {
   .dock-selection { width: 240px; padding: 12px 16px; }

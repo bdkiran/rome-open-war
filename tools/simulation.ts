@@ -19,12 +19,16 @@ export interface SimulationOptions {
   turns: number;
   /** How the game can be won. Defaults to the start screen's default. */
   victory?: VictoryPreset;
+  /** The passive player's faction. Defaults to the scenario's human (Rome). */
+  playerFaction?: string;
   /** Seeds the battles. Defaults to the scenario's own seed. */
   seed?: number;
   /** Give the passive player a strong garrison in each city, so the AIs fight each other. */
   garrison?: boolean;
   /** Freeze every state, so any rule that mutates state instead of copying it throws. */
   freeze?: boolean;
+  /** Plays on from this state (a loaded save) instead of starting a new game; `garrison` and `victory` then don't apply. */
+  from?: GameState;
   /** Changes the starting state before play begins (for tests that need a particular situation). */
   prepare?: (ctx: GameContext, state: GameState) => GameState;
   /** Called at the start of every round (each time the player's turn comes up). */
@@ -57,9 +61,9 @@ export function simulate(options: SimulationOptions): SimulationResult {
   const map = scenario.mapEngine.createMap();
   const ctx: GameContext = { topology: map.topology };
   const keep = (s: GameState) => (options.freeze ? deepFreeze(s) : s);
-  let state = createGame(ctx, map, scenario, { victory: options.victory });
+  let state = options.from ?? createGame(ctx, map, scenario, { victory: options.victory, playerFaction: options.playerFaction });
   const player = state.factions.find((f) => f.controller === "human")!.id;
-  if (options.garrison) state = garrisonCities(state, player);
+  if (options.garrison && !options.from) state = garrisonCities(state, player);
   if (options.prepare) state = options.prepare(ctx, state);
   state = keep(state);
 

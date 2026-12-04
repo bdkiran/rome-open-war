@@ -25,12 +25,14 @@ instead, see `models/README.md`.
 
 ## The scenario
 
-You play the **Roman Republic** on the eve of the Second Punic War. Fifteen
-AI powers share the map with you, some with many cities and some with few:
+The Mediterranean on the eve of the Second Punic War. On the start screen you
+choose which of the 16 factions to lead: the **Roman Republic** by default, any
+other, or Random. The other fifteen are played by the AI, some with many cities
+and some with few:
 
 | Faction                | Cities (capital first)                  |
 |------------------------|-----------------------------------------|
-| Roman Republic (you) | Roma, Arretium, Ariminum, Capua |
+| Roman Republic | Roma, Arretium, Ariminum, Capua |
 | Samnite League | Tarentum, Croton, Messana |
 | Carthage | Carthago, Lilybaeum, Thapsus, Carales, Corduba |
 | Kingdom of Macedon | Pella, Bylazora |
@@ -61,7 +63,7 @@ Every city can be reached from every other.
 
 **How to win** is chosen on the start screen:
 
-| Preset | Rome wins when | Rome loses when |
+| Preset | Your faction wins when | It loses when |
 |---|---|---|
 | **Conquest** | it's the last faction standing | it loses its last city |
 | **Key cities** (the default) | it holds 4 of the 6 key cities at the end of 5 of its turns in a row, or it's the last standing | it falls, or another faction meets the key-city goal |
@@ -74,7 +76,10 @@ starts the count again. Any faction can win this way, AI or not.
 
 There's no time limit: a game goes on until someone wins.
 
-When the game ends, a victory or defeat screen says how. You can close it
+When the game ends, a victory or defeat screen says how. Its **Chronicle**
+tab tells the game's story: a chart of each faction's cities by year (yours
+the thicker line) and the key moments (factions falling, key cities and your
+cities changing hands, your generals rising and falling, revolts). You can close it
 to look at the map, but no more orders go through, or play again.
 
 ## Controls
@@ -127,7 +132,17 @@ to look at the map, but no more orders go through, or play again.
 - In the bottom bar's Army tab: Merge combines damaged regiments of the same
   type. Leave some regiments unticked to split the army; move onto a
   friendly army to merge
-- End turn with the button in the bar's corner or Enter
+- End turn with the button in the bar's corner or Enter. Each turn is a
+  year, from 218 BC: the top-left panel, reports and battle results show the
+  year (the turn number is in its tooltip)
+- **Saving.** The game saves itself at the start of each of your turns
+  (the autosave); **Continue** on the start screen picks it up. The **Game**
+  button above End turn saves to one of 3 slots (on your turn), loads the
+  autosave or a slot, and downloads or uploads the game as a `.json` file.
+  Saves live in this browser; a download is your backup, or a way to move a
+  game to another computer. A save from another version of the game can't be
+  loaded. Load also appears on the start screen. A finished game can be saved
+  and loaded to look at, but takes no orders
 
 The game needs a window at least 1280 × 720 (zoom the page out on a smaller screen).
 
@@ -277,7 +292,7 @@ militia until it builds one.
 | Building | Effect per level (1 / 2 / 3)                               | Cost (1 / 2 / 3)     | Turns     |
 |----------|------------------------------------------------------------|----------------------|-----------|
 | Barracks      | Trains basic / advanced / elite spearmen and swordsmen | 180 / 350 / 550 gold | 2 / 3 / 4 |
-| Archery range | Trains basic / advanced / elite archers  | 180 / 350 / 550 gold | 2 / 3 / 4 |
+| Archery range | Trains basic / advanced / elite archers and skirmishers | 180 / 350 / 550 gold | 2 / 3 / 4 |
 | Stables       | Trains basic / advanced / elite cavalry  | 225 / 400 / 650 gold | 2 / 3 / 4 |
 | Walls    | +15% / +30% / +50% defense, on top of the city's 10%       | 180 / 400 / 700 gold | 2 / 3 / 4 |
 | Farms    | +25% / +50% / +75% population growth, and +0.5 / +1 / +1.5 gold per plains tile in its land | 130 / 300 / 550 gold | 2 / 3 / 4 |
@@ -392,8 +407,9 @@ the city goes over to the **Rebels**, with the surviving rebels as its
 garrison. Ending a turn at 30% or more starts the count over. Losing your last
 city this way puts you out of the game.
 
-**Rebels** (grey) hold every city that revolted. They take no turns: their
-cities don't grow, pay or build, and their militia never march out or sally.
+**Rebels** (grey) hold every city that revolted, or that a rebel army took
+(see Events). They take no turns in the order: their cities don't grow, pay or
+build, and their garrisons never march out or sally.
 Every 3 turns after its revolt, a rebel city raises another regiment of
 militia, up to the size of its revolt. Anyone may attack, besiege or starve a
 rebel city. Whoever takes one chooses its fate as usual, but pays **no conquest
@@ -402,7 +418,8 @@ the scoreboard, and a key city they hold counts for no one.
 
 Only the owner sees a city's order. The city panel shows it ("Order 52% ·
 Uneasy", with "Riot next turn." or "Rioting: revolt next turn." under it when
-one is coming), and its tooltip lists each cause with its points, the garrison as
+one is coming), and its tooltip lists each cause with its points (a recent
+harvest among them), the garrison as
 "580 soldiers, 5.8% of the people: +23". The tax arrows' tooltips show the
 order each rate would give. The money breakdown shows Unrest's effect on gold,
 and a raised fist on the name plate marks a city that's Uneasy (yellow) or in
@@ -423,19 +440,21 @@ remaining city becomes its capital.
 
 Every unit is a set of battle stats (see **Battles** for how they're used).
 They make swordsmen beat spearmen, spearmen beat cavalry, and cavalry beat
-swordsmen and archers; archers beat spearmen and militia. Militia are big,
-cheap regiments of poor fighters.
+swordsmen, skirmishers and archers; archers beat spearmen and militia, and
+skirmishers beat archers and militia. Militia are big, cheap regiments of
+poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
 | Militia  | 12       | 20     | 20    | none                     | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
 | Spearmen | 12       | 30     | 30    | Anti-cavalry +60         | 180 soldiers | 162 gold                  | about 3 gold a turn         | a Barracks       |
 | Swordsmen | 12      | 35     | 30    | +30 against spearmen; shields halve arrows | 140 soldiers | 189 gold | about 3 gold a turn | a Barracks |
+| Skirmishers | 12    | 25     | 20    | Javelins 35 (1 volley); shields halve arrows and javelins | 160 soldiers | 216 gold | about 3 gold a turn | an Archery range |
 | Archers  | 12       | 10     | 10    | Ranged 60                | 160 soldiers | 216 gold                  | about 3 gold a turn         | an Archery range |
-| Cavalry  | 16       | 60     | 20    | Charge +20, +30 against swordsmen, mounted | 120 soldiers | 216 gold                  | about 3 gold a turn         | Stables          |
+| Cavalry  | 16       | 60     | 20    | Charge +20, +30 against swordsmen and skirmishers, mounted | 120 soldiers | 216 gold                  | about 3 gold a turn         | Stables          |
 
 Any city can train militia. Spearmen and swordsmen need a Barracks, archers
-an Archery range and cavalry Stables, which even a level-1 city can build.
+and skirmishers an Archery range and cavalry Stables, which even a level-1 city can build.
 Each level of the building unlocks a better **tier** of its units:
 
 | Tier     | Building level | Stats | Gold and upkeep | People |
@@ -461,7 +480,7 @@ garrisoning each of its other cities, ready to move on turn 1.
 Recruitment tab of a city's screen: click a unit's card to queue it. Each city
 has a **recruitment queue** of up to 6 orders, shared by training and
 retraining. Orders are paid for in gold when queued, and each soldier takes
-one person from the city when completed (a city can't go below 1,000 people).
+one person from the city when completed (a city can't go below 400 people).
 At the end of each of your turns the city trains **one new regiment** (the
 first training order in the queue), which joins the army there, ready to move
 on your next turn. Every order can be
@@ -492,6 +511,7 @@ marked with a gold dot:
 | Militia     | 198 gold | about 4 gold a turn |
 | Spearmen    | 324 gold | about 6 gold a turn |
 | Swordsmen   | 378 gold | about 6 gold a turn |
+| Skirmishers | 432 gold | about 6 gold a turn |
 | Archers     | 432 gold | about 6 gold a turn |
 | Cavalry     | 432 gold | about 7 gold a turn |
 
@@ -514,7 +534,7 @@ Stopping on a friendly army merges into it, if the combined stack has room.
 **Experience.** Regiments earn experience from the enemy soldiers they kill:
 a point for every 15, won or lost, if they survive. A regiment's kills are its
 own: the enemy's losses in the battle are shared out by what each regiment dealt
-(archers' volleys count), and the winners also share the rout, the horsemen
+(archers' volleys and skirmishers' javelins count), and the winners also share the rout, the horsemen
 taking those they ride down. A regiment that barely fought earns little, and
 chasing a small band earns little, since there's little to kill. At 2, 3, 6, 8, 13 and 17 points a regiment
 reaches levels 1 to 6, each adding +5 attack and +5 armor, shown as pips on
@@ -618,14 +638,15 @@ it marches up, then attacks if it has movement left when it arrives.
 
 A battle is fought in **rounds**:
 
-1. **Volleys.** For two rounds only archers fight. Arrows ignore armor, which
-   is why archers beat well-armored spearmen. Horsemen close fast: only the
-   first volley reaches them, at half effect. Swordsmen's shields halve
-   arrows.
+1. **Volleys.** For two rounds only archers and skirmishers fight. Archers
+   shoot in both; javelins: one volley, the first. Arrows and javelins ignore
+   armor, which is why archers beat well-armored spearmen. Horsemen close
+   fast: only the first volley reaches them, at half effect. Swordsmen's and
+   skirmishers' shields halve arrows and javelins.
 2. **Melee.** Then every regiment fights each round, killing soldiers by its
    attack over the target's armor. Spearmen add their anti-cavalry against
    horsemen, swordsmen their bonus against spearmen, and cavalry theirs
-   against swordsmen. Attacking cavalry add their charge in the first melee round, on
+   against swordsmen and skirmishers. Attacking cavalry add their charge in the first melee round, on
    open ground (plains or desert) and never against a city.
 3. Each regiment's blows are spread over the enemy's regiments by size, and
    each round has a large element of luck.
@@ -749,6 +770,40 @@ taxes, and after 20 turns it's content with none. You must decide before ending 
 end of your turn is decided at the start of your next. A faction with no
 cities left is eliminated.
 
+## Events
+
+From turn 5, a little luck beyond battles. Every roll comes from the game's
+seed, so the same seed brings the same events while the game plays the same.
+
+**Harvests**, rolled for each city as its owner's turn ends:
+
+| Harvest | Chance a turn | Effect |
+|---|---|---|
+| Good | 1%, never while besieged | +5% people (up to capacity), +20 gold per city level, order +10 |
+| Poor | 1%, 2% while besieged | −5% people (never below 1,000), −20 gold per city level (debt allowed), order −10 |
+
+The order change shows at once and fades evenly over 4 turns ("Poor harvest
+−8" in the order tooltip). A new harvest replaces the last. The owner hears
+about it in the reports.
+
+**Rebel armies.** Each round there's a 3% chance that a **rebel army** rises
+on a free land tile 2–6 tiles from some city (never on a city, and never on or
+next to an army). Everyone hears of it ("Rebels have risen near Apulum"). It
+has 1 regiment if it rises before turn 15 and one more every 10 turns, up to 6
+from turn 55: the first is militia, the others are basic militia, spearmen,
+archers or cavalry, all full and green, with no general.
+
+It does nothing the round it rises. From the next, at the start of each round
+(the **Rebels turn**, before the first faction), it marches with all its
+movement on the nearest city by path, whoever holds it, attacks any army in
+its way, storms an unwalled city, and besieges a walled one. If its target
+falls to someone else first, it keeps it only if it would still win there
+(50% or better); otherwise it marches on the weakest city it would beat within
+3 turns' march, or waits where it stands until there is one. A city it takes
+becomes a rebel city (no plunder, no fate), raising militia like any other.
+Rebel armies cost nobody anything, never raise a general, and are gone when
+destroyed. Any faction, you included, can be hit.
+
 ## Your opponents
 
 The AI factions play by the same rules and under the same fog as you. What
@@ -810,7 +865,7 @@ to expect from them:
   limit chosen at the start, victory and defeat screens)
 - [ ] Phase 8: Fog of war and polish (done: fog of war, battle preview, march
   orders, next-army hotkey; to do: animations, balance passes)
-- [ ] Phase 9: Save and load
+- [x] Phase 9: Save and load (an autosave, 3 slots, download and upload)
 
 ## Development
 

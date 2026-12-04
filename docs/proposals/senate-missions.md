@@ -5,7 +5,7 @@
   kinds, how often, and what they pay.
 - **Where it goes once agreed:** an entry under Game structure in `docs/DECISIONS.md`
   with the measured numbers, and a Missions section in `README.md`.
-- **Related:** [Play any faction](play-any-faction.md) (who gives missions to a faction
+- **Related:** Play any faction (built, see `docs/DECISIONS.md`: who gives missions to a faction
   that isn't Rome).
 
 ## Context
@@ -24,7 +24,7 @@ winning battles), so they push the player one way or another without new rules.
 | Penalty for failing | None. A small order malus. | **None.** A missed mission simply lapses. A penalty turns a nudge into a chore. |
 | How many at once | One. Up to three to choose from. | **One at a time.** The next comes 5 turns after the last one ends. |
 | Reward | Gold. Order. Both. | **Gold, sized to the task**, and for the bigger ones also +10 order in every city for 5 turns (a fading cause, "Senate pleased"). |
-| Who gives them to other factions | The Senate for everyone. A name per culture. | **A name per culture**: Senate (Roman), Council (Punic), King (Hellenistic), Elders (Celtic and Thracian). Only matters once [Play any faction](play-any-faction.md) is built. |
+| Who gives them to other factions | The Senate for everyone. A name per culture. | **A name per culture**: Senate (Roman), Council (Punic), King (Hellenistic), Elders (Celtic and Thracian). Matters now that any faction can be played. |
 
 ## Proposal
 

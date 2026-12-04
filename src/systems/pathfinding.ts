@@ -67,8 +67,8 @@ export function cheapestPath(
   return path.reverse();
 }
 
-/** A small binary min-heap for Dijkstra. */
-class MinHeap<T> {
+/** A small binary min-heap for Dijkstra: push values with a key, pop the smallest key first. */
+export class MinHeap<T> {
   private items: { key: number; value: T }[] = [];
 
   get size(): number {
