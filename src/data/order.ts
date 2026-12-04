@@ -1,9 +1,10 @@
 /**
  * Public order: how content a city's people are with its owner, as a
  * percentage from 0 to 100. It's worked out fresh from the city's situation
- * whenever it's needed (systems/order.ts): no drift, no stored value. Under
- * the Unrest line it costs gold and growth and stops training, and a city
- * that stays there riots, then revolts.
+ * whenever it's needed (systems/order.ts): no drift, no stored value. An
+ * Uneasy city pays a little less gold and grows a little slower. Under the
+ * Unrest line it costs much more gold and all growth and stops training, and
+ * a city that stays there riots, then revolts.
  */
 import type { TaxRate } from "@/data/economy.js";
 
@@ -14,7 +15,7 @@ export const ORDER = {
   base: 60,
 
   /** Change for each tax rate. */
-  taxes: { low: 15, normal: 0, high: -20 } as Record<TaxRate, number>,
+  taxes: { low: 15, normal: 0, high: -25 } as Record<TaxRate, number>,
   /** Change in the capital. */
   capital: 10,
   /** Change right after a city is conquered, whatever its fate... */
@@ -33,13 +34,15 @@ export const ORDER = {
    * in the army standing in it. No cap: one army per tile is the limit, so
    * the largest cities can't be held by soldiers alone.
    */
-  garrisonPerPercent: 4,
+  garrisonPerPercent: 2,
   /** A revolt the garrison put down cows the city: so many points, fading evenly over so many turns. */
   cowed: { points: 20, fadeTurns: 10 },
 
   /** The lowest order of each band: Content from `content`, Unrest below `unrest`, Uneasy in between. */
   bands: { content: 60, unrest: 30 },
-  /** What Unrest does to the city's gold and growth (training stops too). The other bands do nothing. */
+  /** What Uneasy does to the city's gold and growth: enough that high taxes or a thin garrison aren't free. */
+  uneasy: { gold: 0.85, growth: 0.75 },
+  /** What Unrest does to the city's gold and growth (training stops too). Content does nothing. */
   unrest: { gold: 0.5, growth: 0 },
 
   /**
@@ -59,6 +62,11 @@ export function orderBand(order: number): OrderBand {
   if (order >= ORDER.bands.content) return "content";
   if (order >= ORDER.bands.unrest) return "uneasy";
   return "unrest";
+}
+
+/** What a band does to a city's gold and growth (multipliers; Content is 1 and 1). */
+export function orderBandEffect(band: OrderBand): { gold: number; growth: number } {
+  return band === "unrest" ? ORDER.unrest : band === "uneasy" ? ORDER.uneasy : { gold: 1, growth: 1 };
 }
 
 /** Display names of the bands. */

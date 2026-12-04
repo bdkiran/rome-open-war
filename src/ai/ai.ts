@@ -154,7 +154,9 @@ function capitalAction(ctx: GameContext, state: GameState, factionId: FactionId)
  * costs nothing. Otherwise taxes come back to normal, once the treasury has
  * recovered from any debt. Order comes first: a city whose order would sink
  * below AI.orderFloor (into unrest) on normal taxes gets low taxes, and no
- * city is taxed high if that would push its order below the floor.
+ * city is taxed high if that would push its order below the floor. High
+ * taxes into Uneasy are still allowed: ×1.5 gold × the Uneasy cut beats
+ * normal taxes, and high taxes are only wanted where growth doesn't matter.
  * `soldiers`, if given, stands in for the garrison (the peacetime economy
  * model has no armies).
  */
