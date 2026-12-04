@@ -1062,6 +1062,13 @@ in detail, and `npm run levers` covers the economy.
 
 ## Game structure
 
+- **Play any faction, Rome by default.** The start screen lists all 16 (colour, cities,
+  culture) and a Random entry; `createGame` makes the pick the human and every other
+  faction an AI, leaving the scenario data alone. Small factions are hard starts, and
+  that's part of the replay value. The rules never assumed Rome, so nothing else changed.
+  Random rolls a fresh seed: the scenario's seed is fixed, so rolling from it would
+  always give the same faction.
+
 - **One bar along the bottom instead of a side panel and a floating bar.** The selected
   city, army, scout or tile is described on its left; Army / Town tabs over ten fixed
   slots in the middle (empty slots drawn, so nothing floats); four order buttons on the

@@ -19,6 +19,8 @@ export interface SimulationOptions {
   turns: number;
   /** How the game can be won. Defaults to the start screen's default. */
   victory?: VictoryPreset;
+  /** The passive player's faction. Defaults to the scenario's human (Rome). */
+  playerFaction?: string;
   /** Seeds the battles. Defaults to the scenario's own seed. */
   seed?: number;
   /** Give the passive player a strong garrison in each city, so the AIs fight each other. */
@@ -57,7 +59,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
   const map = scenario.mapEngine.createMap();
   const ctx: GameContext = { topology: map.topology };
   const keep = (s: GameState) => (options.freeze ? deepFreeze(s) : s);
-  let state = createGame(ctx, map, scenario, { victory: options.victory });
+  let state = createGame(ctx, map, scenario, { victory: options.victory, playerFaction: options.playerFaction });
   const player = state.factions.find((f) => f.controller === "human")!.id;
   if (options.garrison) state = garrisonCities(state, player);
   if (options.prepare) state = options.prepare(ctx, state);

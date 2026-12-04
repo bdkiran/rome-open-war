@@ -1,8 +1,8 @@
 # Unlimited War
 
 A browser-based, turn-based grand strategy game set in the Mediterranean world
-of 218 BC. The player is Rome; 15 AI factions share a hex map from Iberia to
-Syria and from Egypt to Britain. 3D map (three.js), turn-based rules engine,
+of 218 BC. The player leads one faction (Rome by default); the other 15 are AI,
+on a hex map from Iberia to Syria and from Egypt to Britain. 3D map (three.js), turn-based rules engine,
 AI opponents. TypeScript, no bundler, no framework.
 
 `README.md` is the player-facing rulebook. `docs/DECISIONS.md` records why the
@@ -100,7 +100,7 @@ tests/         simulation.test.ts (whole games: invalid orders, debt, state
                watchtowers.test.ts, scouts.test.ts, experience.test.ts, combat.test.ts,
                flight.test.ts, crossings.test.ts, order.test.ts,
                controller.test.ts, playbackBanner.test.ts, aiGovernment.test.ts,
-               movement.test.ts (rules checked directly),
+               movement.test.ts, playerFaction.test.ts (rules checked directly),
                balance.test.ts (no tax policy or conquest choice dominates)
 tools/         build_europe_map.py (map generator), simulation.ts (plays a
                game in Node), simulate.ts (the balance report), compare.ts

@@ -25,12 +25,14 @@ instead, see `models/README.md`.
 
 ## The scenario
 
-You play the **Roman Republic** on the eve of the Second Punic War. Fifteen
-AI powers share the map with you, some with many cities and some with few:
+The Mediterranean on the eve of the Second Punic War. On the start screen you
+choose which of the 16 factions to lead: the **Roman Republic** by default, any
+other, or Random. The other fifteen are played by the AI, some with many cities
+and some with few:
 
 | Faction                | Cities (capital first)                  |
 |------------------------|-----------------------------------------|
-| Roman Republic (you) | Roma, Arretium, Ariminum, Capua |
+| Roman Republic | Roma, Arretium, Ariminum, Capua |
 | Samnite League | Tarentum, Croton, Messana |
 | Carthage | Carthago, Lilybaeum, Thapsus, Carales, Corduba |
 | Kingdom of Macedon | Pella, Bylazora |
@@ -61,7 +63,7 @@ Every city can be reached from every other.
 
 **How to win** is chosen on the start screen:
 
-| Preset | Rome wins when | Rome loses when |
+| Preset | Your faction wins when | It loses when |
 |---|---|---|
 | **Conquest** | it's the last faction standing | it loses its last city |
 | **Key cities** (the default) | it holds 4 of the 6 key cities at the end of 5 of its turns in a row, or it's the last standing | it falls, or another faction meets the key-city goal |

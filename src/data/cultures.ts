@@ -7,6 +7,15 @@ export const CULTURES = ["roman", "hellenistic", "punic", "celtic", "thracian"] 
 
 export type Culture = (typeof CULTURES)[number];
 
+/** What each culture is called on screen (the start screen's faction list). */
+export const CULTURE_NAMES: Record<Culture, string> = {
+  roman: "Roman",
+  hellenistic: "Hellenistic",
+  punic: "Punic",
+  celtic: "Celtic",
+  thracian: "Thracian",
+};
+
 /** What each culture's soldiers carry, in a few words (for docs and tooltips). */
 export const CULTURE_KITS: Record<Culture, string> = {
   roman: "Crested bronze helmet, curved rectangular shield, short sword",

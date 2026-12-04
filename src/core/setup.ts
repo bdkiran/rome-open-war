@@ -1,4 +1,5 @@
 import type { GameContext } from "@/core/context.js";
+import { createRng } from "@/core/rng.js";
 import { citiesOf, type Army, type GameState, type Regiment } from "@/core/state.js";
 import { ECONOMY } from "@/data/economy.js";
 import { GAME_SETUP, STARTING_ARMIES, VICTORY, type VictoryPreset } from "@/data/gameSetup.js";
@@ -14,15 +15,17 @@ import { claimTerritory, createCity, drawRegions, mapTradeRoutes, measureCoasts 
  * Builds the starting state for a scenario: every faction's cities at their
  * historical locations, and its starting armies in its cities. No other
  * cities are ever created. The victory preset says how the game can be won.
+ * `playerFaction` is who the person plays (the scenario's human by default):
+ * that faction becomes the human and every other one an AI.
  */
 export function createGame(
   ctx: GameContext,
   map: GameMap,
   scenario: Scenario,
-  options: { victory?: VictoryPreset } = {},
+  options: { victory?: VictoryPreset; playerFaction?: string } = {},
 ): GameState {
-  const { factions } = scenario;
-  if (factions.length === 0) throw new Error("A game needs at least one faction");
+  if (scenario.factions.length === 0) throw new Error("A game needs at least one faction");
+  const factions = withPlayer(scenario.factions, options.playerFaction);
 
   let state: GameState = {
     turn: 1,
@@ -62,6 +65,22 @@ export function createGame(
   });
   state = { ...state, victory: { ...state.victory, keyCities } };
   return placeStartingArmies(state);
+}
+
+/**
+ * The scenario's factions with `player` as the only human. Without one, the
+ * scenario's own controllers stand. The scenario data itself isn't changed.
+ */
+function withPlayer(factions: readonly ScenarioFaction[], player: string | undefined): readonly ScenarioFaction[] {
+  if (player === undefined) return factions;
+  if (!factions.some((f) => f.id === player)) throw new Error(`No faction ${player} in the scenario`);
+  return factions.map((f) => ({ ...f, controller: f.id === player ? "human" : "ai" }));
+}
+
+/** The faction the start screen's "Random" entry gives for this seed: any of the scenario's, equally likely. */
+export function randomFaction(scenario: Scenario, seed: number): string {
+  const { factions } = scenario;
+  return factions[Math.floor(createRng(seed).next() * factions.length)].id;
 }
 
 /**
