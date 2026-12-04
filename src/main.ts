@@ -39,7 +39,7 @@ import { describeStep } from "@/ui/playbackBanner.js";
 import { hideSettlement, showSettlement } from "@/ui/settlementPanel.js";
 import { unsettledCities } from "@/systems/conquest.js";
 import type { SettlementChoice } from "@/data/conquest.js";
-import { showGameOver } from "@/ui/gameOver.js";
+import { showGameOver, showGameOverTab, type GameOverTab } from "@/ui/gameOver.js";
 import { previewBattle, type BattlePreview } from "@/systems/combat.js";
 import { concerns, renderReports } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
@@ -113,6 +113,7 @@ const gameOver = {
   root: byId<HTMLElement>("game-over"),
   title: byId<HTMLElement>("game-over-title"),
   text: byId<HTMLElement>("game-over-text"),
+  chronicle: byId<HTMLElement>("game-over-chronicle"),
   playAgain: byId<HTMLButtonElement>("play-again"),
 };
 const viewMapButton = byId<HTMLButtonElement>("view-map");
@@ -997,6 +998,10 @@ function checkGameOver(state: GameState): void {
 }
 
 gameOver.playAgain.addEventListener("click", () => window.location.reload());
+gameOver.root.addEventListener("click", (event) => {
+  const tab = (event.target as HTMLElement).closest<HTMLElement>("[data-game-over-tab]");
+  if (tab) showGameOverTab(gameOver, tab.dataset.gameOverTab as GameOverTab);
+});
 viewMapButton.addEventListener("click", () => {
   gameOverDismissed = true;
   gameOver.root.hidden = true;

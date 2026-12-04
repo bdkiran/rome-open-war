@@ -76,7 +76,10 @@ starts the count again. Any faction can win this way, AI or not.
 
 There's no time limit: a game goes on until someone wins.
 
-When the game ends, a victory or defeat screen says how. You can close it
+When the game ends, a victory or defeat screen says how. Its **Chronicle**
+tab tells the game's story: a chart of each faction's cities by year (yours
+the thicker line) and the key moments (factions falling, key cities and your
+cities changing hands, your generals rising and falling, revolts). You can close it
 to look at the map, but no more orders go through, or play again.
 
 ## Controls
@@ -129,7 +132,9 @@ to look at the map, but no more orders go through, or play again.
 - In the bottom bar's Army tab: Merge combines damaged regiments of the same
   type. Leave some regiments unticked to split the army; move onto a
   friendly army to merge
-- End turn with the button in the bar's corner or Enter
+- End turn with the button in the bar's corner or Enter. Each turn is a
+  year, from 218 BC: the top-left panel, reports and battle results show the
+  year (the turn number is in its tooltip)
 
 The game needs a window at least 1280 × 720 (zoom the page out on a smaller screen).
 

@@ -108,7 +108,12 @@
   <div id="game-over" class="modal game-over" role="dialog" aria-modal="true" aria-labelledby="game-over-title" hidden>
     <div class="modal-card game-over-card">
       <h2 id="game-over-title"></h2>
+      <div class="city-tabs game-over-tabs" role="tablist">
+        <button type="button" role="tab" class="city-tab" data-game-over-tab="outcome" aria-selected="true">Outcome</button>
+        <button type="button" role="tab" class="city-tab" data-game-over-tab="chronicle" aria-selected="false" title="Each faction's cities by year, and the key moments">Chronicle</button>
+      </div>
       <p id="game-over-text"></p>
+      <div id="game-over-chronicle" class="chronicle" hidden></div>
       <div class="modal-actions">
         <button id="play-again" type="button">Play again</button>
         <button id="view-map" type="button" class="secondary">View the map</button>

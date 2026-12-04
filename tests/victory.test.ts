@@ -46,7 +46,7 @@ describe("key cities", () => {
       s = round(s);
       assert.equal(winner(s), null, `turn ${turn}`);
     }
-    assert.match(s.log.map((e) => e.text).join("\n"), /Roman Republic holds 4 key cities: it wins if it still holds them after turn 5/);
+    assert.match(s.log.map((e) => e.text).join("\n"), /Roman Republic holds 4 key cities: it wins if it still holds them after its turn in 214 BC/);
     s = apply(s, "rome", { type: "endTurn" });
     assert.deepEqual(outcomeFor(s, "rome"), { kind: "victory", faction: s.factions[0], reason: "keyCities" });
     assert.equal(s.victory.winner?.turn, VICTORY.holdTurns);

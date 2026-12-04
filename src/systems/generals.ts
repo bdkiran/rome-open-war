@@ -13,6 +13,7 @@ import {
 import { GENERAL_NAMES, GENERAL_TRAITS, GENERALS, TRAIT_INFO, type GeneralTrait } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
 import { ARMY_RULES, UNITS } from "@/data/units.js";
+import { involvesPlayer } from "@/systems/chronicle.js";
 
 // A general rides with his army in a bodyguard regiment of his own, so he
 // follows it wherever its regiments go, and dies when his bodyguard does. An
@@ -189,6 +190,8 @@ export function grantGeneral(state: GameState, rng: Rng, armyId: ArmyId, place: 
     kind: "battle",
     factions: [army.owner],
     major: true,
+    // Every faction raises generals: only the player's are key moments, or they would swamp the chronicle.
+    chronicle: involvesPlayer(next, [army.owner]),
   });
 }
 
@@ -235,7 +238,7 @@ export function reportFallen(after: GameState, before: readonly Regiment[], plac
   let next = after;
   for (const r of before) {
     if (!r.general || alive.has(r.id)) continue;
-    next = addLog(next, `${r.general.name} fell ${place}.`, { kind: "battle", factions, major: true });
+    next = addLog(next, `${r.general.name} fell ${place}.`, { kind: "battle", factions, major: true, chronicle: involvesPlayer(next, factions) });
   }
   return next;
 }

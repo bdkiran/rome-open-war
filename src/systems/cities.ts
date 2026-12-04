@@ -704,7 +704,7 @@ export function eliminateIfDefeated(state: GameState, factionId: FactionId): Gam
     freed.push(city);
   }
   let next = updateFaction({ ...state, armies, scouts, cities }, factionId, (f) => ({ ...f, alive: false }));
-  next = addLog(next, `${faction.name} has fallen.`, { kind: "war", factions: [factionId], major: true });
+  next = addLog(next, `${faction.name} has fallen.`, { kind: "war", factions: [factionId], major: true, chronicle: true });
   for (const city of freed) next = addLog(next, `The siege of ${city.name} is over.`, { kind: "siege", factions: [city.owner] });
   return next;
 }

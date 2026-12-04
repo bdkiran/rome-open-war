@@ -7,6 +7,7 @@ import {
   type GameState,
   type VictoryReason,
 } from "@/core/state.js";
+import { formatYear } from "@/core/calendar.js";
 import { VICTORY } from "@/data/gameSetup.js";
 
 /**
@@ -57,7 +58,7 @@ export function trackKeyCities(state: GameState, factionId: FactionId): GameStat
   if (holding && keyCitiesHeld(next, holding.factionId) < needed) {
     const name = getFaction(next, holding.factionId)?.name ?? "A faction";
     next = { ...next, victory: { ...next.victory, holding: null } };
-    next = addLog(next, `${name} no longer holds ${needed} key cities.`, { kind: "war", factions: [holding.factionId], major: true });
+    next = addLog(next, `${name} no longer holds ${needed} key cities.`, { kind: "war", factions: [holding.factionId], major: true, chronicle: true });
   }
 
   if (keyCitiesHeld(next, factionId) < needed) return next;
@@ -66,10 +67,11 @@ export function trackKeyCities(state: GameState, factionId: FactionId): GameStat
     next = { ...next, victory: { ...next.victory, holding: { factionId, since } } };
     if (VICTORY.holdTurns > 1) {
       const name = getFaction(next, factionId)?.name ?? factionId;
-      next = addLog(next, `${name} holds ${needed} key cities: it wins if it still holds them after turn ${keyCityWinTurn(since)}.`, {
+      next = addLog(next, `${name} holds ${needed} key cities: it wins if it still holds them after its turn in ${formatYear(keyCityWinTurn(since))}.`, {
         kind: "war",
         factions: [factionId],
         major: true,
+        chronicle: true,
       });
     }
   }
@@ -79,7 +81,7 @@ export function trackKeyCities(state: GameState, factionId: FactionId): GameStat
 function declareWinner(state: GameState, factionId: FactionId, reason: VictoryReason): GameState {
   const next: GameState = { ...state, victory: { ...state.victory, holding: null, winner: { factionId, reason, turn: state.turn } } };
   const name = getFaction(state, factionId)?.name ?? factionId;
-  return addLog(next, `${name} has won the game, holding ${VICTORY.keyCitiesNeeded} key cities.`, { kind: "war", factions: [factionId], major: true });
+  return addLog(next, `${name} has won the game, holding ${VICTORY.keyCitiesNeeded} key cities.`, { kind: "war", factions: [factionId], major: true, chronicle: true });
 }
 
 /** Who has won the game, and how, if anyone has. */

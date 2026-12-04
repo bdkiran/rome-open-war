@@ -267,6 +267,7 @@ export function revolt(state: GameState, city: City): GameState {
         kind: "city",
         factions: [owner],
         major: true,
+        chronicle: true,
       });
     }
     // Beaten in its own city, the garrison fights to the death.
@@ -285,6 +286,7 @@ export function revolt(state: GameState, city: City): GameState {
     kind: "city",
     factions: [owner],
     major: true,
+    chronicle: true,
   });
   return eliminateIfDefeated(next, owner);
 }

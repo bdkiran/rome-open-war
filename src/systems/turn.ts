@@ -11,14 +11,16 @@ import { processOrder } from "@/systems/order.js";
 import { processEvents, rebelTurn } from "@/systems/events.js";
 import { raiseRebelMilitia } from "@/systems/rebels.js";
 import { trackKeyCities } from "@/systems/victory.js";
+import { recordHistory } from "@/systems/chronicle.js";
 
 /**
  * Ends the current faction's turn: runs its end-of-turn processing, then
  * passes play to the next living faction. When play wraps back to the first
  * faction, the turn number goes up, every territory's mercenaries
- * refill a little, rebel cities may raise militia, and the Rebels turn is
+ * refill a little, rebel cities may raise militia, the Rebels turn is
  * played (systems/events.ts): rebel armies march and fight, and a new one
- * may rise.
+ * may rise. Then each faction's cities and soldiers are recorded for the
+ * chronicle.
  */
 export function endTurn(ctx: GameContext, state: GameState): GameState {
   const finished = endFactionTurn(ctx, state, currentFaction(state).id);
@@ -32,8 +34,10 @@ export function endTurn(ctx: GameContext, state: GameState): GameState {
     if (finished.factions[index].alive) break;
   }
 
-  // A new round: mercenaries refill, rebel cities raise militia, and the Rebels take their turn.
-  const rounded: GameState = turn > finished.turn ? rebelTurn(ctx, raiseRebelMilitia({ ...refillMercenaries(finished), turn })) : finished;
+  // A new round: mercenaries refill, rebel cities raise militia, the Rebels take their turn,
+  // and the chronicle takes its snapshot.
+  const rounded: GameState =
+    turn > finished.turn ? recordHistory(rebelTurn(ctx, raiseRebelMilitia({ ...refillMercenaries(finished), turn }))) : finished;
   const next: GameState = { ...rounded, currentFactionIndex: index, turn };
   return startFactionTurn(ctx, next, next.factions[index].id);
 }

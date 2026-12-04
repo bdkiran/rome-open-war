@@ -224,6 +224,23 @@ export interface LogEntry {
   major: boolean;
 }
 
+/** A key moment kept for the chronicle at the end of the game (the log keeps only the latest entries). */
+export interface ChronicleEntry {
+  turn: number;
+  text: string;
+  factions: FactionId[];
+}
+
+/**
+ * Each faction's cities and soldiers at the start of a round, for the
+ * chronicle's chart. A faction with neither is left out (counts as 0).
+ */
+export interface HistorySnapshot {
+  turn: number;
+  cities: Record<FactionId, number>;
+  soldiers: Record<FactionId, number>;
+}
+
 /**
  * Everything needed to describe a game in progress. Plain data only (no
  * classes, Maps or functions) so it can be saved as JSON in Phase 7.
@@ -281,6 +298,10 @@ export interface GameState {
   rngState: number;
   /** How the game is won, and how close anyone is (see systems/victory.ts). */
   victory: VictoryState;
+  /** One snapshot per round, oldest first (systems/chronicle.ts). */
+  history: HistorySnapshot[];
+  /** Key moments, oldest first: added by addLog with `chronicle`. */
+  chronicle: ChronicleEntry[];
 }
 
 /** Why a faction won. */
@@ -340,7 +361,7 @@ export function armySoldiers(army: Army): number {
 export function addLog(
   state: GameState,
   text: string,
-  about: { kind: LogKind; factions: readonly FactionId[]; major?: boolean },
+  about: { kind: LogKind; factions: readonly FactionId[]; major?: boolean; chronicle?: boolean },
 ): GameState {
   const entry: LogEntry = {
     id: state.nextLogNumber,
@@ -350,5 +371,7 @@ export function addLog(
     factions: [...new Set(about.factions)],
     major: about.major ?? false,
   };
-  return { ...state, log: [...state.log, entry].slice(-MAX_LOG_ENTRIES), nextLogNumber: state.nextLogNumber + 1 };
+  const next = { ...state, log: [...state.log, entry].slice(-MAX_LOG_ENTRIES), nextLogNumber: state.nextLogNumber + 1 };
+  // A key moment is also kept in the chronicle, which is never trimmed.
+  return about.chronicle ? { ...next, chronicle: [...next.chronicle, { turn: entry.turn, text, factions: entry.factions }] } : next;
 }

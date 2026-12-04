@@ -3,6 +3,9 @@ import { COMBAT } from "@/data/combat.js";
 import { UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
 import type { IncomeBreakdown } from "@/systems/cities.js";
 
+/** Turn 1 -> "218 BC". The arithmetic lives in core, so log text can use it too. */
+export { formatYear } from "@/core/calendar.js";
+
 /** 12345 -> "12,345" */
 export function formatNumber(n: number): string {
   return Math.round(n).toLocaleString("en-US");

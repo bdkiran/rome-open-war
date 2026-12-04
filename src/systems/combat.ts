@@ -36,6 +36,7 @@ import {
   placeNewArmy,
   relocate,
 } from "@/systems/armies.js";
+import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
 import { leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/systems/generals.js";
 
@@ -901,7 +902,12 @@ function takeCity(state: GameState, from: Army, regiments: Regiment[], tile: Til
   const name = getFaction(state, from.owner)?.shortName ?? "Unknown";
   let next = relocate(state, from, regiments, tile);
   next = captureCity(next, city.id, from.owner);
-  next = addLog(next, `${name} captured ${city.name}.`, { kind: "city", factions: [from.owner, previousOwner], major: true });
+  next = addLog(next, `${name} captured ${city.name}.`, {
+    kind: "city",
+    factions: [from.owner, previousOwner],
+    major: true,
+    chronicle: cityChangeIsKeyMoment(next, city.id, [from.owner, previousOwner]),
+  });
   return eliminateIfDefeated(next, previousOwner);
 }
 
