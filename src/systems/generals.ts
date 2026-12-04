@@ -1,7 +1,10 @@
-import type { Rng } from "@/core/rng.js";
+import type { GameContext } from "@/core/context.js";
+import { createRng, type Rng } from "@/core/rng.js";
 import {
   addLog,
   armiesOf,
+  armyAt,
+  citiesOf,
   getFaction,
   type Army,
   type ArmyId,
@@ -13,6 +16,8 @@ import {
 import { GENERAL_NAMES, GENERAL_TRAITS, GENERALS, TRAIT_INFO, type GeneralTrait } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
 import { ARMY_RULES, UNITS } from "@/data/units.js";
+import type { TileId } from "@/map/topology.js";
+import { placeNewArmy } from "@/systems/armies.js";
 import { involvesPlayer } from "@/systems/chronicle.js";
 
 // A general rides with his army in a bodyguard regiment of his own, so he
@@ -227,6 +232,95 @@ export function strikeGenerals(state: GameState, rng: Rng, fought: readonly Regi
     else delete armies[army.id];
   }
   return { ...state, armies };
+}
+
+/** A general's bodyguard that was destroyed, and whose it was. */
+export interface FallenGeneral {
+  regiment: Regiment;
+  owner: FactionId;
+}
+
+/**
+ * The generals among `fought` (with their owners) whose bodyguard is gone in
+ * `state`: cut down in the battle or lost with their army. Take them before
+ * strikeGenerals, so a general struck down by chance isn't among them.
+ */
+export function generalsCutDown(state: GameState, fought: readonly FallenGeneral[]): FallenGeneral[] {
+  const alive = new Set(Object.values(state.armies).flatMap((a) => a.regiments.map((r) => r.id)));
+  return fought.filter((f) => f.regiment.general && !alive.has(f.regiment.id));
+}
+
+/**
+ * Each general whose bodyguard was cut down or whose army was destroyed (at
+ * `from`) gets away with GENERALS.escapeChance: he rides to his faction's
+ * nearest city that isn't besieged (never the one at `from`) with
+ * GENERALS.escapeRiders riders, joining its garrison or standing as a new
+ * one. If its garrison is full, or there's no such city, he's lost after all.
+ * His bodyguard keeps its id, experience and his record, so he's the same
+ * general to everything that follows him; it has no movement left this turn.
+ * Rolls one die for each. Call before reportFallen, which then skips him.
+ */
+export function escapeGenerals(ctx: GameContext, state: GameState, rng: Rng, fallen: readonly FallenGeneral[], from: TileId): GameState {
+  let next = state;
+  for (const { regiment, owner } of fallen) {
+    if (!regiment.general || rng.next() >= GENERALS.escapeChance) continue;
+    let refuge: { tile: TileId; name: string } | undefined;
+    let best = Infinity;
+    for (const city of citiesOf(next, owner)) {
+      if (city.tile === from || city.besiegedBy) continue;
+      const there = armyAt(next, city.tile);
+      if (there && there.owner !== owner) continue;
+      const d = ctx.topology.distance(from, city.tile);
+      if (d < best) {
+        best = d;
+        refuge = { tile: city.tile, name: city.name };
+      }
+    }
+    if (!refuge) continue;
+    const garrison = armyAt(next, refuge.tile);
+    if (garrison && garrison.regiments.length >= ARMY_RULES.maxRegiments) continue;
+    const bodyguard: Regiment = {
+      id: regiment.id,
+      unit: regiment.unit,
+      tier: regiment.tier,
+      soldiers: GENERALS.escapeRiders,
+      experience: regiment.experience,
+      movementLeft: 0,
+      pinned: false,
+      general: regiment.general,
+    };
+    next = garrison
+      ? { ...next, armies: { ...next.armies, [garrison.id]: { ...garrison, regiments: [...garrison.regiments, bodyguard] } } }
+      : placeNewArmy(next, owner, refuge.tile, [bodyguard]);
+    next = addLog(next, `${regiment.general.name} escaped to ${refuge.name}.`, {
+      kind: "battle",
+      factions: [owner],
+      major: true,
+      chronicle: involvesPlayer(next, [owner]),
+    });
+  }
+  return next;
+}
+
+/**
+ * A garrison of `owner`'s at `from` was destroyed outside a battle (starved
+ * out or surrendered): each of its generals may escape (escapeGenerals,
+ * rolled from the game's RNG), and the rest are reported fallen.
+ */
+export function garrisonGeneralsLost(
+  ctx: GameContext,
+  state: GameState,
+  garrison: readonly Regiment[],
+  owner: FactionId,
+  from: TileId,
+  place: string,
+  factions: FactionId[],
+): GameState {
+  const lost = generalsCutDown(state, garrison.map((regiment) => ({ regiment, owner })));
+  if (lost.length === 0) return state;
+  const rng = createRng(state.rngState);
+  const escaped = escapeGenerals(ctx, state, rng, lost, from);
+  return reportFallen({ ...escaped, rngState: rng.state }, garrison, place, factions);
 }
 
 /**
