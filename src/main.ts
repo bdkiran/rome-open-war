@@ -1,6 +1,6 @@
 import type { Action } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
-import { createGame } from "@/core/setup.js";
+import { createGame, randomFaction } from "@/core/setup.js";
 import {
   armyAt,
   cityAt,
@@ -44,7 +44,8 @@ import { previewBattle, type BattlePreview } from "@/systems/combat.js";
 import { concerns, renderReports } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
 import { updateTurnPanel } from "@/ui/turnPanel.js";
-import { chooseVictoryPreset } from "@/ui/startScreen.js";
+import { chooseVictoryPreset, RANDOM_FACTION, showFactionPicker } from "@/ui/startScreen.js";
+import { randomSeed } from "@/core/rng.js";
 
 // ---- Scenario -------------------------------------------------------------
 
@@ -57,12 +58,21 @@ const ctx: GameContext = { topology };
 
 // AI actions the player can see are played one at a time (see "Watching the enemy's turns"),
 // so the pause before each AI turn can be short.
-// The start screen: the player picks how the game is won before it begins.
+// The start screen: the player picks a faction (the scenario's own player
+// first), then how the game is won, which starts it.
+const factionChoice = showFactionPicker(
+  byId<HTMLElement>("start-factions"),
+  [...scenario.factions]
+    .sort((a, b) => Number(b.controller === "human") - Number(a.controller === "human"))
+    .map((f) => ({ id: f.id, name: f.name, color: f.color, culture: f.culture, cities: f.cities.length })),
+);
 const victory = await chooseVictoryPreset(
   { root: byId<HTMLElement>("start"), options: byId<HTMLElement>("start-options") },
   scenario.keyCities ?? [],
 );
-const controller = new GameController(ctx, createGame(ctx, map, scenario, { victory }), {
+const picked = factionChoice();
+const playerFaction = picked === RANDOM_FACTION ? randomFaction(scenario, randomSeed()) : picked;
+const controller = new GameController(ctx, createGame(ctx, map, scenario, { victory, playerFaction }), {
   aiTurnDelayMs: 40,
   showAiAction: (step) => showAiStep(step),
 });

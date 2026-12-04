@@ -87,8 +87,12 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
 
       const name = document.createElement("span");
       name.className = "name";
-      name.textContent = faction.id === humanId ? `${faction.shortName} (you)` : faction.shortName;
+      name.textContent = faction.shortName;
       name.title = faction.name;
+      // "(you)" sits outside the name so a longer name (Carthage, Britannia) can't push it out of sight.
+      const you = document.createElement("span");
+      you.className = "you";
+      you.textContent = faction.id === humanId ? "(you)" : "";
 
       // Key cities held, when they can win the game.
       const held = faction.alive && keyCitiesCount(state) ? keyCitiesHeld(state, faction.id) : 0;
@@ -114,7 +118,7 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
       gold.textContent = faction.alive ? formatCompact(faction.gold) : "";
       gold.title = "Treasury (gold)";
 
-      item.append(swatch, keys, name, count, soldiers, gold);
+      item.append(swatch, keys, name, you, count, soldiers, gold);
       return item;
     }),
   );
