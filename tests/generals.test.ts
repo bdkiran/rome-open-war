@@ -236,12 +236,19 @@ describe("gaining and losing generals", () => {
     assert.equal(generalCount(rewardVictors(without, dice(0), "a", fallen, "", 1), "rome"), 0);
   });
 
-  it("his bodyguard refills a little each turn, free, and costs his flat wages", () => {
-    const { state } = standoff([general(["wary"], 50)], line());
+  it("his bodyguard refills a little each turn in his own territory, free, and costs his flat wages", () => {
+    const { state: anywhere } = standoff([general(["wary"], 50)], line());
+    const tile = anywhere.armies.a.tile;
+    const claimed = (owner: string): GameState => ({ ...anywhere, territory: { ...anywhere.territory, [tile]: { owner, cityId: Object.keys(anywhere.cities)[0] } } });
+    const state = claimed("rome");
     const once = replenishBodyguards(state, "rome");
     assert.equal(once.armies.a.regiments[0].soldiers, 50 + GENERALS.bodyguardRefill);
     assert.equal(replenishBodyguards(replenishBodyguards(once, "rome"), "rome").armies.a.regiments[0].soldiers, GENERALS.bodyguardSize);
     assert.equal(regimentUpkeep(state.armies.a.regiments[0]), GENERALS.wages);
+    // Abroad, or on land no one holds, he stays worn down.
+    assert.equal(replenishBodyguards(claimed("carthage"), "rome").armies.a.regiments[0].soldiers, 50);
+    const { [tile]: _gone, ...unclaimed } = anywhere.territory;
+    assert.equal(replenishBodyguards({ ...anywhere, territory: unclaimed }, "rome").armies.a.regiments[0].soldiers, 50);
   });
 });
 

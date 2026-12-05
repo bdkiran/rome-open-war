@@ -13,7 +13,7 @@ export const GENERAL_TRAITS: readonly GeneralTrait[] = ["fierce", "stubborn", "s
 export const GENERALS = {
   /** Riders in a full bodyguard, the most it can hold. */
   bodyguardSize: 60,
-  /** Riders a bodyguard gets back at the start of each of its owner's turns, free, anywhere. */
+  /** Riders a bodyguard gets back at the start of each of its owner's turns, free, while in its own territory. */
   bodyguardRefill: 6,
   /** Gold a turn to keep a general and his bodyguard, whatever its strength. */
   wages: 6,

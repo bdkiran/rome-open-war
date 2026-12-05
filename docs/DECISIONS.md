@@ -816,6 +816,18 @@ so.
       general lived a median of 8 / 8 turns (was 5 / 5), 19 / 19 alive at the end (18 /
       17), wages 13 / 13% of AI upkeep (12 / 12%), battles +14 / +12%. The median general
       still ends with 1 trait (range 1–2): the brackets didn't move it.
+  - **A bodyguard refills only in its own territory** (`replenishBodyguards`). The player
+    found generals hard to hunt down: a lone bodyguard was attacked about once for every
+    round it spent on the map and survived 9 times in 10 (withdrawing, outriding the
+    rout, and refilling 6 riders a turn wherever it was), so it was chased again and
+    again. Swept (8 seeds, 100 turns, open / garrisoned, against refilling anywhere):
+    - **Home refill:** a lone bodyguard attacked died 9 → 18% / 8 → 17% of the time,
+      rounds lone bodyguards spent on the map −35 / −54%, battles −12 / −19%, a fallen
+      general's lifetime 10 → 8 / 10 → 9 turns, generals alive at the end 19 → 19 /
+      21 → 19; factions fallen and conquest within the spread between seeds.
+    - **Rout losses** (`bodyguardRoutShare` 0.5 or 1, with or without home refill) took the
+      kill rate to 20–31%, but a fallen general's lifetime to 6–8 turns, below the 8 the
+      player had chosen. The player chose home refill alone.
 
 ## Cities and economy
 

@@ -601,7 +601,8 @@ from his name and culture) and a star on the army's banner.
 On the map his army's soldier wears a dark cloak and a white crest or a gold
 plume on his helmet, by culture (Hellenistic generals also a bronze cuirass).
 He's never trained, hired, retrained or merged. His bodyguard gets 6 riders
-back at the start of each of your turns, free, wherever it is. He's paid a
+back at the start of each of your turns, free, while it's in your own
+territory; abroad it stays as worn down as it is. He's paid a
 flat 6 gold a turn in wages. Every battle he fights in, won or lost, carries
 a 5% chance he's killed, and his bodyguard goes with him. He also dies if his
 bodyguard is wiped out, as when his whole army is destroyed. When his army is
