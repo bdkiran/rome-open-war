@@ -248,57 +248,50 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
   color: var(--bone-dim);
 }
 
-/* The plate in the top right: the year and the Overview button, the treasury, whose turn it is. */
-#turn-panel {
-  top: 16px;
-  right: 20px;
-  width: 300px;
-}
-button.overview-button { padding: 5px 14px; font-size: 13px; }
-button.overview-button[aria-pressed="true"] { color: #121c22; background: var(--brass); border-color: var(--brass); }
-.turn-header {
+/* The treasury, top of the bar's right end: opens the Overview's Treasury tab. */
+.treasury { margin: 0; font-variant-numeric: tabular-nums; }
+button.treasury-button {
+  width: 100%;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-.turn-header h2 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.treasury {
-  margin: 0 0 12px;
-  font-variant-numeric: tabular-nums;
-}
-.treasury strong {
-  font-family: var(--serif);
-  font-size: 20px;
-  color: var(--brass);
-}
-.treasury .income {
-  margin-left: 6px;
-  color: var(--bone-dim);
-}
-.treasury .income.negative,
-.treasury strong.negative { color: #f0806f; }
-.treasury button.breakdown {
-  display: block;
-  margin-top: 2px;
-  padding: 0;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0 2px;
   font: inherit;
   font-size: 13px;
   font-weight: 400;
   color: var(--bone-dim);
+  text-align: left;
+  white-space: nowrap;
   background: none;
   border: none;
-  cursor: pointer;
 }
-.treasury button.breakdown:hover:not(:disabled),
-.treasury button.breakdown:focus-visible { color: var(--bone); background: none; text-decoration: underline; }
+button.treasury-button:hover:not(:disabled),
+button.treasury-button:focus-visible { color: var(--bone); background: none; }
+.treasury strong { font-family: var(--serif); font-size: 19px; color: var(--brass); }
+.treasury .income { margin-left: auto; font-weight: 600; color: #9ccc6f; }
+.treasury .income.negative,
+.treasury strong.negative { color: #f0806f; }
+
+/* Over the bar's middle: a key-city countdown, or how the game ended. */
+.turn-status {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--dock-low) + 10px);
+  z-index: 3;
+  transform: translateX(-50%);
+  max-width: min(640px, calc(100vw - 600px));
+  margin: 0;
+  padding: 7px 16px;
+  background: var(--slate);
+  border: 1px solid rgba(224, 181, 79, 0.5);
+  border-radius: 3px;
+  color: var(--brass);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(8, 16, 20, 0.35);
+}
+.turn-status[hidden] { display: none; }
 
 /* The Overview window's scoreboard: every faction in turn order, numbers in columns. */
 .faction-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -348,10 +341,6 @@ button.overview-button[aria-pressed="true"] { color: #121c22; background: var(--
   flex: none;
   border-radius: 2px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-}
-.turn-status {
-  margin: 12px 0 0;
-  color: var(--bone-dim);
 }
 
 button {
@@ -638,16 +627,25 @@ button.queue-cancel:hover { color: #fff; background: #b8432f; }
 /* The city screen: one of the player's cities, over most of the screen */
 /* It leaves the bottom bar showing, so the bar's buttons still switch its tabs. */
 .city-screen { place-items: stretch center; padding: 28px; }
-/* The Overview window: a card over the map, its tabs in the header; the body scrolls if it's taller than the window. */
-/* Pinned near the top, so its tabs stay put when a tab's height changes. */
-.modal.overview { bottom: var(--dock-height); align-items: start; padding-top: 64px; }
-/* The plate in the top right stays above the window's dimmed backdrop, so its Overview button closes it. */
-body:has(#overview:not([hidden])) #turn-panel { z-index: 11; }
+/* The Overview window: a card floating over the map, no backdrop, so the map stays
+   in view and takes clicks around it. Its body scrolls if it's taller than the room. */
+.overview {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 48px));
+  max-height: calc(100vh - 16px - var(--dock-height) - 16px);
+  display: flex;
+}
+.overview[hidden] { display: none; }
 .overview-card {
   display: flex;
   flex-direction: column;
-  width: min(760px, 100%);
+  width: 100%;
   max-height: 100%;
+  box-sizing: border-box;
   padding: 18px 24px 22px;
   background: rgb(25, 38, 46);
   border: 1px solid rgba(224, 181, 79, 0.5);
@@ -1022,7 +1020,6 @@ button.settle-card:focus-visible { background: rgba(224, 181, 79, 0.12); border-
 
 @media (max-width: 600px) {
   .title-plate h1 { font-size: 26px; }
-  #turn-panel { right: 12px; width: 200px; }
 }
 
 /* Small buttons on the bottom bar's tab row: Merge, Cancel march */
@@ -1318,14 +1315,17 @@ button.dock-order[aria-pressed="true"] .dock-order-sub { color: #3a3220; }
 
 .dock-turn {
   flex: none;
-  width: 164px;
-  padding: 18px 14px 12px 22px;
+  width: 200px;
+  padding: 14px 14px 12px 22px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
+.dock-turn-menus { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.dock-turn-menus button { padding: 4px 0; font-size: 13px; }
+#overview-button[aria-pressed="true"] { color: #121c22; background: var(--brass); border-color: var(--brass); }
 .dock-turn .city-cycler { justify-content: space-between; }
-.dock-turn .city-cycler button { width: 36px; height: 36px; padding: 0; }
+.dock-turn .city-cycler button { width: 34px; height: 30px; padding: 0; }
 button.end-turn {
   flex: 1;
   display: flex;
@@ -1341,7 +1341,7 @@ button.end-turn {
 
 /* What an order button opened (mercenaries, or which city to besiege), just above the bar's orders. */
 .dock-popup {
-  right: 172px;
+  right: 208px;
   bottom: calc(var(--dock-low) + 8px);
   z-index: 3;
   width: min(440px, calc(100vw - 32px));

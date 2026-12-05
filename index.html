@@ -14,33 +14,29 @@
     <h1>Unlimited War</h1>
   </header>
 
-  <!-- The plate in the top right: the year, the treasury, whose turn it is, and the Overview window's button. -->
-  <section id="turn-panel" class="panel" aria-label="Turn">
-    <div class="turn-header">
-      <h2 id="turn-number"></h2>
-      <button id="overview-button" type="button" class="secondary overview-button" data-open-overview="factions" aria-expanded="false" title="Every faction, your treasury (O)">Overview</button>
-    </div>
-    <p id="treasury" class="treasury"></p>
-    <p id="turn-status" class="turn-status" aria-live="polite"></p>
-  </section>
-
-  <div id="overview" class="modal overview" hidden></div>
+  <div id="overview" class="overview" hidden></div>
 
   <div id="city-screen" class="modal city-screen" hidden></div>
 
   <!-- The bar along the bottom: what's selected, its regiments or buildings, its orders, and End turn. -->
   <section id="dock" class="dock" aria-label="Selection and orders">
     <div id="dock-main" class="dock-main" aria-live="polite"></div>
-    <div class="dock-turn">
+    <div id="dock-turn" class="dock-turn">
+      <p id="treasury" class="treasury"></p>
+      <div class="dock-turn-menus">
+        <button id="overview-button" type="button" class="secondary" data-open-overview="factions" aria-expanded="false" title="Every faction, your treasury (O)">Overview</button>
+        <button id="game-button" type="button" class="secondary game-button" aria-expanded="false" title="Save, load, download or upload a game">Game</button>
+      </div>
       <div class="city-cycler" role="group" aria-label="Your cities">
         <button id="prev-city" type="button" class="secondary" title="Previous city (Shift+Tab)" aria-label="Previous city">&#9664;</button>
         <span>Cities</span>
         <button id="next-city" type="button" class="secondary" title="Next city (Tab)" aria-label="Next city">&#9654;</button>
       </div>
-      <button id="game-button" type="button" class="secondary game-button" aria-expanded="false" title="Save, load, download or upload a game">Game</button>
-      <button id="end-turn" type="button" class="end-turn" title="End turn (Enter)">End turn<span id="end-turn-number" class="end-turn-number"></span></button>
+      <button id="end-turn" type="button" class="end-turn" title="End turn (Enter)"><span id="end-turn-label">End turn</span><span id="end-turn-number" class="end-turn-number"></span></button>
     </div>
   </section>
+  <!-- Over the bar's middle, only when there's news for everyone: a key-city countdown, or how the game ended. -->
+  <p id="turn-status" class="turn-status" aria-live="polite" hidden></p>
   <div id="dock-popup" class="panel dock-popup" hidden></div>
   <div id="game-menu" class="panel game-menu" role="dialog" aria-label="Game" hidden></div>
   <input id="save-file" type="file" accept=".json,application/json" hidden>

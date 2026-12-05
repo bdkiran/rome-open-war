@@ -8,10 +8,12 @@ import { VICTORY } from "@/data/gameSetup.js";
 import { keyCityWinTurn, outcomeFor } from "@/systems/victory.js";
 
 export interface TurnPanelElements {
-  turnNumber: HTMLElement;
+  /** The strip over the bar: a key-city countdown or how the game ended, hidden otherwise. */
   turnStatus: HTMLElement;
   treasury: HTMLElement;
   endTurnButton: HTMLButtonElement;
+  /** "End turn", or whose turn it is while the others play. */
+  endTurnLabel: HTMLElement;
   /** "215 BC" under the End turn button in the bottom bar. */
   endTurnNumber: HTMLElement;
   prevCityButton: HTMLButtonElement;
@@ -19,9 +21,11 @@ export interface TurnPanelElements {
 }
 
 /**
- * The plate in the top right (the year, with the turn number in its tooltip;
- * the treasury; whose turn it is) and the End turn button. The scoreboard and
- * the money breakdown live in the Overview window (`ui/overview.ts`).
+ * The bottom bar's right end: the treasury (opening the Overview's Treasury
+ * tab), the city selector, and the End turn button with the year under it
+ * (turn number in its tooltip), which names whose turn it is while the others
+ * play. A key-city countdown or the game's end shows in a strip over the bar.
+ * The scoreboard and money breakdown live in the Overview window (`ui/overview.ts`).
  */
 export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: GameState, humanId: FactionId | null): void {
   const current = currentFaction(state);
@@ -31,9 +35,10 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
 
   // Each turn is a year; the turn number is in the tooltip.
   const year = formatYear(state.turn);
-  el.turnNumber.textContent = year;
-  el.turnNumber.title = `Turn ${state.turn}`;
   el.endTurnNumber.textContent = year;
+  el.endTurnNumber.title = `Turn ${state.turn}`;
+  el.endTurnLabel.textContent = playerTurn || outcome ? "End turn" : `${current.shortName}'s turn`;
+  el.endTurnButton.title = playerTurn ? "End turn (Enter)" : `${current.name} is taking its turn.`;
   const holding = state.victory.holding;
   const holder = holding ? getFaction(state, holding.factionId) : undefined;
   if (outcome?.kind === "defeat") {
@@ -45,7 +50,8 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
     // Someone is counting down to a key-city win: say so every turn until it's over.
     const mine = holder.id === humanId;
     el.turnStatus.textContent = `${mine ? "You win" : `${holder.shortName} wins`} after ${mine ? "your" : "its"} turn in ${formatYear(keyCityWinTurn(holding.since))} unless ${mine ? "you fall" : "it falls"} below ${VICTORY.keyCitiesNeeded} key cities.`;
-  } else el.turnStatus.textContent = playerTurn ? "Your turn." : `${current.name} is taking its turn.`;
+  } else el.turnStatus.textContent = "";
+  el.turnStatus.hidden = el.turnStatus.textContent === "";
   el.endTurnButton.disabled = !playerTurn;
   const hasCities = humanId !== null && citiesOf(state, humanId).length > 0;
   el.prevCityButton.disabled = !hasCities;
@@ -56,9 +62,10 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
     const income = factionIncome(ctx, state, human.id);
     const upkeep = factionUpkeep(state, human.id);
     el.treasury.innerHTML = `
-      <strong class="${human.gold < 0 ? "negative" : ""}">${human.gold.toLocaleString("en-US")}</strong> gold${human.gold < 0 ? " (in debt)" : ""}
-      <span class="income ${income - upkeep < 0 ? "negative" : ""}">${signed(income - upkeep)} per turn</span>
-      <button type="button" class="breakdown" data-open-overview="treasury"
-        title="Where your money comes from and goes">Income +${income}, upkeep −${formatNumber(Math.round(upkeep))}</button>`;
+      <button type="button" class="treasury-button" data-open-overview="treasury"
+        title="${human.gold < 0 ? "In debt. " : ""}Income +${income}, upkeep −${formatNumber(Math.round(upkeep))} per turn: where it comes from and goes">
+        <strong class="${human.gold < 0 ? "negative" : ""}">${human.gold.toLocaleString("en-US")}</strong> gold
+        <span class="income ${income - upkeep < 0 ? "negative" : ""}">${signed(income - upkeep)}</span>
+      </button>`;
   }
 }

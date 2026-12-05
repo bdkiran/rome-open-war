@@ -71,7 +71,7 @@ Every city can be reached from every other.
 The **key cities** are the six great capitals: Roma, Carthago, Pella,
 Corinthus, Antiochia and Alexandria, starred on the map. The Overview's Factions tab
 shows how many each faction holds. On the first turn a faction holds 4, everyone is
-told, and the status line counts down to its win; losing any one of them
+told, and a strip over the bottom bar counts down to its win; losing any one of them
 starts the count again. Any faction can win this way, AI or not.
 
 There's no time limit: a game goes on until someone wins.
@@ -119,10 +119,11 @@ to look at the map, but no more orders go through, or play again.
 - Right-click a distant tile to send the selected army marching there over
   several turns; Cancel march in the bottom bar stops it
 - Tab and Shift+Tab (or the ◀ Cities ▶ buttons) step through your cities
-- The top-right panel shows the year, your treasury and whose turn it is.
-  **Overview** (or O) opens a window with tabs: Factions lists every faction
+- The bottom bar's right end shows your gold and its change per turn, and End turn
+  with the year (or whose turn it is while the others play). **Overview** (or O),
+  next to Game, opens a window with tabs: Factions lists every faction
   in turn order with its key cities, cities, people, soldiers and gold;
-  Treasury (also opened by the income line under your treasury) breaks down where your
+  Treasury (also opened by clicking your gold) breaks down where your
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
   army's upkeep)

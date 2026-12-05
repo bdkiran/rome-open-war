@@ -116,10 +116,10 @@ const reportElements = {
   dismissAll: byId<HTMLButtonElement>("reports-dismiss"),
 };
 const turnElements = {
-  turnNumber: byId<HTMLElement>("turn-number"),
   turnStatus: byId<HTMLElement>("turn-status"),
   treasury: byId<HTMLElement>("treasury"),
   endTurnButton: byId<HTMLButtonElement>("end-turn"),
+  endTurnLabel: byId<HTMLElement>("end-turn-label"),
   endTurnNumber: byId<HTMLElement>("end-turn-number"),
   prevCityButton: byId<HTMLButtonElement>("prev-city"),
   nextCityButton: byId<HTMLButtonElement>("next-city"),
@@ -708,8 +708,8 @@ function setOverview(open: boolean, tab?: OverviewTab): void {
   drawOverview(controller.getState());
 }
 
-// The Overview button opens it on Factions (or closes it); the income line under the treasury opens it on Treasury.
-byId<HTMLElement>("turn-panel").addEventListener("click", (e) => {
+// The Overview button opens it on Factions (or closes it); the treasury in the bar opens it on Treasury.
+byId<HTMLElement>("dock-turn").addEventListener("click", (e) => {
   const opener = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-open-overview]") : null;
   if (!opener) return;
   const tab = opener.dataset.openOverview as OverviewTab;
@@ -717,9 +717,8 @@ byId<HTMLElement>("turn-panel").addEventListener("click", (e) => {
 });
 overview.addEventListener("click", (e) => {
   const target = e.target instanceof Element ? e.target : null;
-  // A click on the dimmed map around the card goes back to the map.
-  if (!target || target === overview || target.closest("[data-close-overview]")) return setOverview(false);
-  const tab = target.closest<HTMLElement>("[data-overview-tab]");
+  if (target?.closest("[data-close-overview]")) return setOverview(false);
+  const tab = target?.closest<HTMLElement>("[data-overview-tab]");
   if (tab) setOverview(true, tab.dataset.overviewTab as OverviewTab);
 });
 // O opens and closes the Overview window, unless a battle or other dialog is up.
