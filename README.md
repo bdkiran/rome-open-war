@@ -120,13 +120,13 @@ to look at the map, but no more orders go through, or play again.
   several turns; Cancel march in the bottom bar stops it
 - Tab and Shift+Tab (or the ◀ Cities ▶ buttons) step through your cities
 - The bottom bar's right end shows your gold and its change per turn, and End turn
-  with the year (or whose turn it is while the others play). **Overview** (or O),
-  next to Game, opens a window with tabs: Factions lists every faction
+  with the year (or whose turn it is while the others play). **Overview** (or O)
+  opens a window with tabs: Factions lists every faction
   in turn order with its key cities, cities, people, soldiers and gold;
   Treasury (also opened by clicking your gold) breaks down where your
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
-  army's upkeep)
+  army's upkeep); Game holds your saved games (see Saving)
 - **Reports** (top left, under the title): at the start of each turn, what happened since
   your last one arrives as notifications: battles, sieges and cities involving
   you, your finished buildings and recruits, and world news (cities changing
@@ -139,8 +139,8 @@ to look at the map, but no more orders go through, or play again.
   year, from 218 BC: the top-left panel, reports and battle results show the
   year (the turn number is in its tooltip)
 - **Saving.** The game saves itself at the start of each of your turns
-  (the autosave); **Continue** on the start screen picks it up. The **Game**
-  button above End turn saves to one of 3 slots (on your turn), loads the
+  (the autosave); **Continue** on the start screen picks it up. The Overview's
+  **Game** tab saves to one of 3 slots (on your turn), loads the
   autosave or a slot, and downloads or uploads the game as a `.json` file.
   Saves live in this browser; a download is your backup, or a way to move a
   game to another computer. A save from another version of the game can't be

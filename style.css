@@ -1321,8 +1321,7 @@ button.dock-order[aria-pressed="true"] .dock-order-sub { color: #3a3220; }
   flex-direction: column;
   gap: 7px;
 }
-.dock-turn-menus { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.dock-turn-menus button { padding: 4px 0; font-size: 13px; }
+button.overview-button { padding: 4px 0; font-size: 13px; }
 #overview-button[aria-pressed="true"] { color: #121c22; background: var(--brass); border-color: var(--brass); }
 .dock-turn .city-cycler { justify-content: space-between; }
 .dock-turn .city-cycler button { width: 34px; height: 30px; padding: 0; }
@@ -1353,18 +1352,11 @@ button.end-turn {
 button.dock-popup-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; font-size: 18px; color: var(--bone-dim); background: none; }
 button.dock-popup-close:hover:not(:disabled) { color: var(--bone); background: none; }
 
-/* Saved games: the Game button and its menu by End turn, and the start screen's Continue and Load. */
-button.game-button { padding: 4px 0; font-size: 13px; }
-.game-menu {
-  right: 8px;
-  bottom: calc(var(--dock-height) + 8px);
-  z-index: 3;
-  width: 360px;
-}
-.game-menu[hidden] { display: none; }
-.game-menu-title { margin: 0 28px 10px 0; font-size: 15px; font-weight: 600; }
-.save-slots { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.save-slot { display: grid; grid-template-columns: 74px 1fr auto auto; align-items: center; gap: 6px; font-size: 13px; }
+/* Saved games: the Overview's Game tab, and the start screen's Continue and Load. */
+.overview-section { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--brass); }
+.game-tab { max-width: 520px; }
+.save-slots { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.save-slot { display: grid; grid-template-columns: 90px 1fr auto auto; align-items: center; gap: 8px; font-size: 14px; }
 .save-slot-name { color: var(--bone-dim); }
 .save-slot-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .save-slot button, .game-menu-files button { padding: 4px 10px; font-size: 13px; }

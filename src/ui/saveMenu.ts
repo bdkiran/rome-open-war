@@ -2,7 +2,7 @@
  * Saved games in the browser: the autosave and three slots kept in
  * localStorage, saves downloaded and uploaded as files, and the two places
  * the player reaches them (the start screen's Continue and Load, and the
- * Game menu by End turn). What a save holds, and the checks on it, are in
+ * Overview window's Game tab). What a save holds, and the checks on it, are in
  * game/save.ts.
  */
 import type { GameState } from "@/core/state.js";
@@ -99,11 +99,11 @@ export function uploadSave(input: HTMLInputElement, scenario: string): Promise<{
   });
 }
 
-// ---- The Game menu, by End turn ------------------------------------------
+// ---- The Overview window's Game tab ----------------------------------------
 
 /**
- * The Game menu: each slot with Save (on the player's turn only) and Load,
- * and Download and Upload for files.
+ * The Game tab's saved games: each slot with Save (on the player's turn
+ * only) and Load, and Download and Upload for files.
  */
 export function renderGameMenu(scenario: string, canSave: boolean): string {
   const rows = slotViews(scenario)
@@ -121,8 +121,7 @@ export function renderGameMenu(scenario: string, canSave: boolean): string {
     })
     .join("");
   return `
-    <button type="button" class="dock-popup-close" data-close-game-menu aria-label="Close">×</button>
-    <h3 class="game-menu-title">Game</h3>
+    <h3 class="overview-section">Saved games</h3>
     <ul class="save-slots">${rows}</ul>
     <div class="game-menu-files">
       <button type="button" class="secondary" data-download-save title="Save this game as a file">Download</button>

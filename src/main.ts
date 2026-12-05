@@ -689,9 +689,25 @@ window.addEventListener("keydown", (e) => {
 
 // ---- Overview window ------------------------------------------------------
 
+/** The Game tab's saved games as last drawn, and whether they offered Save (on the player's turn, or once the game is over). */
+let gameTabHtml = "";
+let gameTabCanSave: boolean | null = null;
+
+/**
+ * Redraws the Game tab's saved games, if it's showing. On a state change only
+ * when Save comes or goes: reading the slots parses every save, too slow for each AI step.
+ */
+function refreshGameTab(force = false): void {
+  const canSave = isPlayerTurn() || isGameOver();
+  if (!overviewOpen || overviewTab !== "game" || (!force && canSave === gameTabCanSave)) return;
+  gameTabCanSave = canSave;
+  gameTabHtml = renderGameMenu(scenario.name, canSave);
+}
+
 /** Draws the Overview window if it's open (on the real state: the scoreboard is public), or hides it. */
 function drawOverview(state: GameState): void {
-  const html = overviewOpen ? renderOverview(ctx, state, humanId, overviewTab) : "";
+  refreshGameTab();
+  const html = overviewOpen ? renderOverview(ctx, state, humanId, overviewTab, gameTabHtml) : "";
   if (html !== overview.dataset.html) {
     patchHtml(overview, html);
     overview.dataset.html = html;
@@ -705,6 +721,7 @@ function drawOverview(state: GameState): void {
 function setOverview(open: boolean, tab?: OverviewTab): void {
   overviewOpen = open;
   if (tab) overviewTab = tab;
+  refreshGameTab(true);
   drawOverview(controller.getState());
 }
 
@@ -720,6 +737,7 @@ overview.addEventListener("click", (e) => {
   if (target?.closest("[data-close-overview]")) return setOverview(false);
   const tab = target?.closest<HTMLElement>("[data-overview-tab]");
   if (tab) setOverview(true, tab.dataset.overviewTab as OverviewTab);
+  else void handleGameTabClick(target?.closest<HTMLButtonElement>("button") ?? null);
 });
 // O opens and closes the Overview window, unless a battle or other dialog is up.
 window.addEventListener("keydown", (e) => {
@@ -810,7 +828,6 @@ window.addEventListener(
     else if (!siegePanel.root.hidden) closeSiegePanel();
     else if (!battleResult.root.hidden) closeBattleResult();
     else if (cityScreenOpen) closeCityScreen();
-    else if (!gameMenu.hidden) toggleGameMenu(false);
     else if (popup) {
       popup = null;
       renderInfo(controller.getState());
@@ -1379,40 +1396,15 @@ window.addEventListener("keydown", (e) => {
 
 // ---- Saved games ---------------------------------------------------------
 
-const gameButton = byId<HTMLButtonElement>("game-button");
-const gameMenu = byId<HTMLElement>("game-menu");
-
-/** Whether the open Game menu offers Save: on the player's turn, or once the game is over. */
-let menuCanSave: boolean | null = null;
-
-/**
- * Redraws the Game menu, if it's open. On a state change only when Save
- * comes or goes: reading the slots parses every save, too slow for each AI step.
- */
-function drawGameMenu(force = false): void {
-  const canSave = isPlayerTurn() || isGameOver();
-  if (gameMenu.hidden || (!force && canSave === menuCanSave)) return;
-  menuCanSave = canSave;
-  gameMenu.innerHTML = renderGameMenu(scenario.name, canSave);
-}
-
-function toggleGameMenu(open = gameMenu.hidden): void {
-  gameMenu.hidden = !open;
-  gameButton.setAttribute("aria-expanded", String(open));
-  drawGameMenu(true);
-}
-
-gameButton.addEventListener("click", () => toggleGameMenu());
-gameMenu.addEventListener("click", async (e) => {
-  const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("button") : null;
+/** The Overview's Game tab: Save to a slot, Load one, Download or Upload a file. */
+async function handleGameTabClick(button: HTMLButtonElement | null): Promise<void> {
   if (!button) return;
   const scenarioName = scenario.name;
-  if (button.dataset.closeGameMenu !== undefined) {
-    toggleGameMenu(false);
-  } else if (button.dataset.saveSlot) {
+  if (button.dataset.saveSlot) {
     const error = writeSlot(button.dataset.saveSlot as SaveSlot, controller.getState(), scenarioName);
     showNotice(error ?? "Game saved.");
-    drawGameMenu(true);
+    refreshGameTab(true);
+    drawOverview(controller.getState());
   } else if (button.dataset.downloadSave !== undefined) {
     downloadSave(controller.getState(), scenarioName);
   } else {
@@ -1424,7 +1416,7 @@ gameMenu.addEventListener("click", async (e) => {
     if (read?.ok) loadGame(read.save.state);
     else if (read) showNotice(read.reason);
   }
-});
+}
 
 /** The turn last autosaved, so each of the player's turns is saved once, as it begins. */
 let autosavedTurn: number | null = null;
@@ -1435,6 +1427,9 @@ function autosave(state: GameState): void {
   autosavedTurn = state.turn;
   const error = writeSlot("auto", state, scenario.name);
   if (error) showNotice(error);
+  // The Game tab, if it's showing, lists the new autosave.
+  refreshGameTab(true);
+  drawOverview(state);
 }
 
 /**
@@ -1445,7 +1440,7 @@ function autosave(state: GameState): void {
  * leaving behind any AI turn still playing in the old game.
  */
 function loadGame(state: GameState): void {
-  toggleGameMenu(false);
+  setOverview(false);
   closeBattlePanel();
   pendingStorm = null;
   hideSiegePanel(siegePanel);
@@ -1493,7 +1488,6 @@ controller.subscribe((state) => {
   showNextSettlement();
   checkGameOver(state);
   autosave(state);
-  drawGameMenu();
 });
 controller.start();
 

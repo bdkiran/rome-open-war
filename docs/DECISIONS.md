@@ -1327,9 +1327,10 @@ in detail, and `npm run levers` covers the economy.
 - **The scoreboard lives in an Overview window, not on the map.** The
   always-open faction list took a third of the screen's height, and the player
   then wanted nothing floating top right at all. The bar's right end holds the
-  gold, Overview and Game; End turn names whose turn it is while the others
+  gold and Overview; End turn names whose turn it is while the others
   play; a key-city countdown shows in a strip over the bar. Overview (or O)
-  opens a tabbed window, Factions and Treasury for now, with room for more.
+  opens a tabbed window: Factions, Treasury, and Game (saved games, the
+  home for settings as they come; the separate Game menu went into it).
   No dimmed backdrop (the player found it unnecessary): the map stays in view
   and clickable, End turn still works, and it updates live during AI turns.
 - **The bottom bar's ends stand taller than its middle**, and its slot cards

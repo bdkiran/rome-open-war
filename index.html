@@ -23,10 +23,7 @@
     <div id="dock-main" class="dock-main" aria-live="polite"></div>
     <div id="dock-turn" class="dock-turn">
       <p id="treasury" class="treasury"></p>
-      <div class="dock-turn-menus">
-        <button id="overview-button" type="button" class="secondary" data-open-overview="factions" aria-expanded="false" title="Every faction, your treasury (O)">Overview</button>
-        <button id="game-button" type="button" class="secondary game-button" aria-expanded="false" title="Save, load, download or upload a game">Game</button>
-      </div>
+      <button id="overview-button" type="button" class="secondary overview-button" data-open-overview="factions" aria-expanded="false" title="Every faction, your treasury, saved games (O)">Overview</button>
       <div class="city-cycler" role="group" aria-label="Your cities">
         <button id="prev-city" type="button" class="secondary" title="Previous city (Shift+Tab)" aria-label="Previous city">&#9664;</button>
         <span>Cities</span>
@@ -38,7 +35,6 @@
   <!-- Over the bar's middle, only when there's news for everyone: a key-city countdown, or how the game ended. -->
   <p id="turn-status" class="turn-status" aria-live="polite" hidden></p>
   <div id="dock-popup" class="panel dock-popup" hidden></div>
-  <div id="game-menu" class="panel game-menu" role="dialog" aria-label="Game" hidden></div>
   <input id="save-file" type="file" accept=".json,application/json" hidden>
 
   <div class="too-small" role="alert">Unlimited War needs a window at least 1280 × 720. Make the window bigger, or zoom the page out.</div>

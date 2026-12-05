@@ -89,10 +89,11 @@ src/
   ui/          panels as HTML strings: dock (the bottom bar: what's
                selected, Army / Town slots, order buttons, popups),
                infoPanel (the city screen and its tabs), turnPanel
-               (scoreboard, money breakdown), battlePanel, battleResult,
+               (gold and End turn in the bar), battlePanel, battleResult,
                siegePanel, settlementPanel, reports (notifications), gameOver,
                startScreen (how the game is won), saveMenu (the
-               autosave, slots and files: Continue, Load, the Game menu)
+               autosave, slots and files: Continue, Load, the Overview's Game tab),
+               overview (the Overview window: Factions, Treasury, Game tabs)
   main.ts      wires it all together; view state; player input
 tests/         simulation.test.ts (whole games: invalid orders, debt, state
                never mutated, JSON round trip, determinism), invariants.ts

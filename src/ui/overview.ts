@@ -21,26 +21,32 @@ import { scoutsOf } from "@/systems/scouts.js";
 import { keyCitiesCount, keyCitiesHeld } from "@/systems/victory.js";
 import { escapeHtml, signed } from "@/ui/html.js";
 
-/** The Overview window's tabs: every faction side by side, and the player's own money. */
-export type OverviewTab = "factions" | "treasury";
+/** The Overview window's tabs: every faction side by side, the player's own money, and the game itself (saves, settings). */
+export type OverviewTab = "factions" | "treasury" | "game";
 
 const TABS: { id: OverviewTab; label: string }[] = [
   { id: "factions", label: "Factions" },
   { id: "treasury", label: "Treasury" },
+  { id: "game", label: "Game" },
 ];
 
 /**
- * The Overview window, opened from the plate in the top right (or with O):
- * a header with its tabs and a close button, over the chosen tab. The
- * Treasury tab is offered only while the player has a faction to count.
+ * The Overview window, opened from the bottom bar (or with O): a header with
+ * its tabs and a close button, over the chosen tab. The Treasury tab is
+ * offered only while the player has a faction to count. The Game tab's body
+ * (`gameTab`, from `ui/saveMenu.ts`) is drawn by the caller, which keeps it
+ * from re-reading every save on each step of an AI turn.
  */
-export function renderOverview(ctx: GameContext, state: GameState, humanId: FactionId | null, tab: OverviewTab): string {
+export function renderOverview(ctx: GameContext, state: GameState, humanId: FactionId | null, tab: OverviewTab, gameTab: string): string {
   const tabs = TABS.filter((t) => t.id !== "treasury" || humanId !== null);
   const shown = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
   const tabButtons = tabs
     .map((t) => `<button type="button" role="tab" class="city-tab" data-overview-tab="${t.id}" aria-selected="${t.id === shown}">${t.label}</button>`)
     .join("");
-  const body = shown === "treasury" && humanId ? moneyBreakdown(ctx, state, humanId) : factionTable(state, humanId);
+  const body =
+    shown === "game" ? `<div class="game-tab">${gameTab}</div>`
+    : shown === "treasury" && humanId ? moneyBreakdown(ctx, state, humanId)
+    : factionTable(state, humanId);
   return `
     <div class="overview-card" role="dialog" aria-label="Overview">
       <header class="overview-header">
