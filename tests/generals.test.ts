@@ -134,7 +134,7 @@ describe("gaining and losing generals", () => {
     assert.equal(guard.soldiers, GENERALS.bodyguardSize);
     assert.equal(guard.general!.traits.length, 1);
     assert.equal(won.nextRegimentNumber, state.nextRegimentNumber + 1);
-    assert.ok(won.log.at(-1)!.major);
+    assert.equal(won.log.at(-1)!.major, false, "only his own side hears of a new general");
     assert.deepEqual(brokenRules(won), []);
     // Without the luck, no general.
     assert.equal(rewardVictors(state, dice(0.99), "a", state.armies.a.regiments, "", 1).armies.a.regiments.length, 3);
@@ -213,7 +213,7 @@ describe("gaining and losing generals", () => {
     assert.ok(result.ok);
     assert.equal(generalCount(result.state, "rome"), 0);
     const entry = result.state.log.find((e) => e.text.startsWith("Testus fell"))!;
-    assert.ok(entry.major);
+    assert.equal(entry.major, false, "only the two sides hear of it");
     assert.deepEqual(entry.factions, ["rome", "carthage"]);
   });
 

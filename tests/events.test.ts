@@ -236,7 +236,7 @@ describe("rebel armies", () => {
     assert.equal(army.regiments[0].unit, "militia");
     assert.ok(army.regiments.every((r) => r.tier === 1 && r.experience === 0 && !r.general && r.soldiers === regimentSize(r.unit)));
     assert.match(s.log[s.log.length - 1].text, /^Rebels have risen near /);
-    assert.equal(s.log[s.log.length - 1].major, true);
+    assert.equal(s.log[s.log.length - 1].major, false, "only the nearest city's owner hears of it");
   });
 
   it("rise on a legal tile, wait a round, then march on the nearest city", () => {

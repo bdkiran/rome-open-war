@@ -131,9 +131,11 @@ to look at the map, but no more orders go through, or play again.
   its trade times its market, all times its taxes and its order) and where it goes (each
   army's upkeep); Game holds your saved games (see Saving)
 - **Reports** (a stack of tokens at the bottom left): at the start of each turn, what
-  happened since your last one arrives as notifications: battles, sieges and
-  cities involving you, your finished buildings and recruits, and world news
-  (cities changing hands, factions falling). A dot marks the unread ones. Click
+  happened since your last one arrives as notifications: battles, sieges,
+  generals and cities involving you, your finished buildings and recruits,
+  and world news: key cities changing hands, factions falling, and the race
+  for the key cities. Other factions' battles, generals, revolts, capital
+  moves and ordinary cities changing hands aren't reported. A dot marks the unread ones. Click
   one to open it in the report screen, with the factions it concerns; the arrows
   step through the others, and the check mark (or Enter) dismisses it and opens
   the next. They last only that turn: ending your turn clears them
@@ -821,7 +823,8 @@ about it in the reports.
 
 **Rebel armies.** Each round there's a 3% chance that a **rebel army** rises
 on a free land tile 2–6 tiles from some city (never on a city, and never on or
-next to an army). Everyone hears of it ("Rebels have risen near Apulum"). It
+next to an army). The owner of the nearest city hears of it ("Rebels have
+risen near Apulum"). It
 has 1 regiment if it rises before turn 15 and one more every 10 turns, up to 6
 from turn 55: the first is militia, the others are basic militia, spearmen,
 archers or cavalry, all full and green, with no general.

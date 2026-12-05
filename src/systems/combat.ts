@@ -38,6 +38,7 @@ import {
   relocate,
 } from "@/systems/armies.js";
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
+import { isKeyCity } from "@/systems/victory.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
 import { isGeneral, leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/systems/generals.js";
 
@@ -921,7 +922,8 @@ function takeCity(state: GameState, from: Army, regiments: Regiment[], tile: Til
   next = addLog(next, `${name} captured ${city.name}.`, {
     kind: "city",
     factions: [from.owner, previousOwner],
-    major: true,
+    // Others' cities changing hands are world news only for the key cities.
+    major: isKeyCity(next, city.id),
     chronicle: cityChangeIsKeyMoment(next, city.id, [from.owner, previousOwner]),
   });
   return eliminateIfDefeated(next, previousOwner);

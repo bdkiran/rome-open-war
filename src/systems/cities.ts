@@ -676,7 +676,6 @@ export function setCapital(state: GameState, factionId: FactionId, cityId: CityI
   return addLog({ ...state, cities }, `${possessiveName(name)} capital moves to ${seat.name}.`, {
     kind: "city",
     factions: [factionId],
-    major: true,
   });
 }
 
