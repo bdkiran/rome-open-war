@@ -1337,7 +1337,8 @@ in detail, and `npm run levers` covers the economy.
   scoreboard went, nothing showed whose turn it was. Shields in turn order,
   the current one larger and named, three either side (dimmed once they've
   played); empty places keep the current shield centred. Event banners moved
-  down under it. Each faction's shield bears an emblem tied to it (Rome the
+  down under it. Each faction's shield (here and on the start screen's
+  faction picker) bears an emblem tied to it (Rome the
   eagle, Samnites the bull, Carthage Tanit, Macedon the Vergina sun, Greeks
   the owl, Seleucids the anchor, Egypt the ankh, Gauls the boar, Numidia the
   horse, Germani the Tiwaz rune, Scythians the bow, Thrace the pelta,

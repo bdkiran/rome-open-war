@@ -1,3 +1,5 @@
+import { contrastText } from "@/render/colors.js";
+
 /**
  * Each faction's emblem, as SVG drawn in a 24 × 24 box: one ink colour on
  * the faction's own colour (`bg` cuts eyes and holes out of a shape). Keyed
@@ -125,4 +127,15 @@ export function emblemOrInitial(factionId: string, initial: string, ink: string,
   const draw = EMBLEMS[factionId];
   if (draw) return draw(ink, bg);
   return `<text x="12" y="13" text-anchor="middle" dominant-baseline="middle" fill="${ink}" font-family="Georgia, serif" font-size="15" font-weight="700">${initial.replace(/[<&"]/g, "")}</text>`;
+}
+
+/** A heraldic shield in a faction's colour bearing its emblem (or its initial), for the turn bar and the faction picker. */
+export function factionShieldSvg(id: string, color: string, initial: string): string {
+  const safe = color.replace(/[^#0-9a-fA-F]/g, "");
+  return `
+    <svg viewBox="0 0 40 46" aria-hidden="true">
+      <path d="M3 3h34v17c0 12-8 19-17 23C11 39 3 32 3 20z" fill="${safe}" stroke="#1b252b" stroke-width="2.5"/>
+      <path d="M6.5 6.5h27v13.5c0 9.5-6.2 15.3-13.5 18.8C12.7 35.3 6.5 29.5 6.5 20z" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
+      <g transform="translate(8 8.4)">${emblemOrInitial(id, initial, contrastText(safe), safe)}</g>
+    </svg>`;
 }
