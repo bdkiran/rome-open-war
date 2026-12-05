@@ -1,5 +1,6 @@
 import { VICTORY, VICTORY_PRESETS, type VictoryPreset } from "@/data/gameSetup.js";
 import { CULTURE_NAMES, type Culture } from "@/data/cultures.js";
+import { factionShieldSvg } from "@/render/emblems.js";
 import { escapeHtml } from "@/ui/html.js";
 
 export interface StartScreenElements {
@@ -52,8 +53,8 @@ export interface FactionChoice {
 export const RANDOM_FACTION = "random";
 
 /**
- * Fills the start screen's faction list: one entry per faction, in its
- * colour with its city count and culture, then "Random". The first faction
+ * Fills the start screen's faction list: one entry per faction, its shield
+ * (colour and emblem) with its city count and culture, then "Random". The first faction
  * (the scenario's own player) is chosen until the player clicks another.
  * Returns the current choice: a faction id or RANDOM_FACTION.
  */
@@ -61,7 +62,7 @@ export function showFactionPicker(list: HTMLElement, factions: readonly FactionC
   let chosen = factions[0]?.id ?? RANDOM_FACTION;
   const entry = (id: string, color: string, name: string, detail: string) => `
     <button type="button" class="start-faction secondary" data-faction="${escapeHtml(id)}" aria-pressed="${id === chosen}" style="--faction: ${escapeHtml(color)}">
-      <span class="start-faction-swatch"></span>
+      <span class="start-faction-shield">${factionShieldSvg(id, color, id === RANDOM_FACTION ? "?" : name.charAt(0))}</span>
       <span class="start-faction-name">${escapeHtml(name)}</span>
       <span class="start-faction-detail">${escapeHtml(detail)}</span>
     </button>`;

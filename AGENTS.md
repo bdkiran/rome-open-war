@@ -85,14 +85,16 @@ src/
                models, town (cities and walls), camera3d), cityPlate.ts
                (city name plates),
                mapView.ts (ViewState, MapCamera), input.ts, figures.ts (SVG
-               unit art for panels), portraits.ts (generals' faces), colors.ts, format.ts
+               unit art for panels), portraits.ts (generals' faces), emblems.ts (each faction's emblem), colors.ts, format.ts
   ui/          panels as HTML strings: dock (the bottom bar: what's
                selected, Army / Town slots, order buttons, popups),
                infoPanel (the city screen and its tabs), turnPanel
-               (scoreboard, money breakdown), battlePanel, battleResult,
+               (gold and End turn in the bar), battlePanel, battleResult,
                siegePanel, settlementPanel, reports (notifications), gameOver,
                startScreen (how the game is won), saveMenu (the
-               autosave, slots and files: Continue, Load, the Game menu)
+               autosave, slots and files: Continue, Load, the Overview's Game tab),
+               overview (the Overview window: Factions, Treasury, Game tabs),
+               turnBar (whose turn it is, across the top during AI turns)
   main.ts      wires it all together; view state; player input
 tests/         simulation.test.ts (whole games: invalid orders, debt, state
                never mutated, JSON round trip, determinism), invariants.ts

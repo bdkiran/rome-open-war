@@ -43,6 +43,8 @@ import { showGameOver, showGameOverTab, type GameOverTab } from "@/ui/gameOver.j
 import { previewBattle, type BattlePreview } from "@/systems/combat.js";
 import { concerns, renderReports } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
+import { renderOverview, type OverviewTab } from "@/ui/overview.js";
+import { renderTurnBar } from "@/ui/turnBar.js";
 import { updateTurnPanel } from "@/ui/turnPanel.js";
 import { chooseVictoryPreset, RANDOM_FACTION, showFactionPicker } from "@/ui/startScreen.js";
 import { randomSeed } from "@/core/rng.js";
@@ -106,6 +108,9 @@ const canvas = byId<HTMLCanvasElement>("map");
 const dockMain = byId<HTMLElement>("dock-main");
 const dockPopup = byId<HTMLElement>("dock-popup");
 const cityScreen = byId<HTMLElement>("city-screen");
+const overview = byId<HTMLElement>("overview");
+const overviewButton = byId<HTMLButtonElement>("overview-button");
+const turnBar = byId<HTMLElement>("turn-bar");
 const reportElements = {
   root: byId<HTMLElement>("reports"),
   count: byId<HTMLElement>("reports-count"),
@@ -113,15 +118,13 @@ const reportElements = {
   dismissAll: byId<HTMLButtonElement>("reports-dismiss"),
 };
 const turnElements = {
-  turnNumber: byId<HTMLElement>("turn-number"),
   turnStatus: byId<HTMLElement>("turn-status"),
   treasury: byId<HTMLElement>("treasury"),
-  factionList: byId<HTMLOListElement>("faction-list"),
   endTurnButton: byId<HTMLButtonElement>("end-turn"),
+  endTurnLabel: byId<HTMLElement>("end-turn-label"),
   endTurnNumber: byId<HTMLElement>("end-turn-number"),
   prevCityButton: byId<HTMLButtonElement>("prev-city"),
   nextCityButton: byId<HTMLButtonElement>("next-city"),
-  breakdown: byId<HTMLElement>("money-breakdown"),
 };
 const notice = byId<HTMLElement>("notice");
 const gameOver = {
@@ -176,6 +179,9 @@ const view: ViewState = {
 let cityTab: CityTab = "construction";
 /** Whether the city screen is open over the map, for the selected city. */
 let cityScreenOpen = false;
+/** Whether the Overview window (every faction, the treasury) is open, and on which tab. */
+let overviewOpen = false;
+let overviewTab: OverviewTab = "factions";
 /** The bottom bar's tab, and the tile it was chosen for: a new selection starts on Army. */
 let barTab: DockTab = "army";
 /** The panel an order button opened over the bottom bar (mercenaries, or which city to besiege). */
@@ -683,11 +689,74 @@ window.addEventListener("keydown", (e) => {
   selectCity(e.shiftKey ? -1 : 1);
 });
 
-// The income line under the treasury opens the money breakdown.
-byId<HTMLElement>("treasury").addEventListener("click", (e) => {
-  if (!(e.target instanceof Element) || !e.target.closest("[data-toggle-breakdown]")) return;
-  turnElements.breakdown.hidden = !turnElements.breakdown.hidden;
-  updateTurnPanel(turnElements, ctx, controller.getState(), humanId);
+// ---- Turn bar ---------------------------------------------------------------
+
+/** Shows whose turn it is across the top while the others play (the real state: turn order is public); hidden on the player's turn or once the game is over. */
+function drawTurnBar(state: GameState): void {
+  const html = isGameOver() ? "" : renderTurnBar(state, humanId);
+  if (html !== turnBar.dataset.html) {
+    patchHtml(turnBar, html);
+    turnBar.dataset.html = html;
+  }
+  turnBar.hidden = html === "";
+}
+
+// ---- Overview window ------------------------------------------------------
+
+/** The Game tab's saved games as last drawn, and whether they offered Save (on the player's turn, or once the game is over). */
+let gameTabHtml = "";
+let gameTabCanSave: boolean | null = null;
+
+/**
+ * Redraws the Game tab's saved games, if it's showing. On a state change only
+ * when Save comes or goes: reading the slots parses every save, too slow for each AI step.
+ */
+function refreshGameTab(force = false): void {
+  const canSave = isPlayerTurn() || isGameOver();
+  if (!overviewOpen || overviewTab !== "game" || (!force && canSave === gameTabCanSave)) return;
+  gameTabCanSave = canSave;
+  gameTabHtml = renderGameMenu(scenario.name, canSave);
+}
+
+/** Draws the Overview window if it's open (on the real state: the scoreboard is public), or hides it. */
+function drawOverview(state: GameState): void {
+  refreshGameTab();
+  const html = overviewOpen ? renderOverview(ctx, state, humanId, overviewTab, gameTabHtml) : "";
+  if (html !== overview.dataset.html) {
+    patchHtml(overview, html);
+    overview.dataset.html = html;
+  }
+  overview.hidden = !overviewOpen;
+  overviewButton.setAttribute("aria-expanded", String(overviewOpen));
+  overviewButton.setAttribute("aria-pressed", String(overviewOpen));
+}
+
+/** Opens the Overview window on a tab, or closes it; the Overview button toggles it. */
+function setOverview(open: boolean, tab?: OverviewTab): void {
+  overviewOpen = open;
+  if (tab) overviewTab = tab;
+  refreshGameTab(true);
+  drawOverview(controller.getState());
+}
+
+// The Overview button opens it on Factions (or closes it); the treasury in the bar opens it on Treasury.
+byId<HTMLElement>("dock-turn").addEventListener("click", (e) => {
+  const opener = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-open-overview]") : null;
+  if (!opener) return;
+  const tab = opener.dataset.openOverview as OverviewTab;
+  setOverview(!(overviewOpen && (opener === overviewButton || overviewTab === tab)), tab);
+});
+overview.addEventListener("click", (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  if (target?.closest("[data-close-overview]")) return setOverview(false);
+  const tab = target?.closest<HTMLElement>("[data-overview-tab]");
+  if (tab) setOverview(true, tab.dataset.overviewTab as OverviewTab);
+  else void handleGameTabClick(target?.closest<HTMLButtonElement>("button") ?? null);
+});
+// O opens and closes the Overview window, unless a battle or other dialog is up.
+window.addEventListener("keydown", (e) => {
+  if (e.code !== "KeyO" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || modalOpen()) return;
+  setOverview(!overviewOpen);
 });
 
 // ---- Reports ------------------------------------------------------------
@@ -768,11 +837,11 @@ window.addEventListener(
   "keydown",
   (e) => {
     if (e.key !== "Escape") return;
-    if (!battlePanel.root.hidden) closeBattlePanel();
+    if (overviewOpen) setOverview(false);
+    else if (!battlePanel.root.hidden) closeBattlePanel();
     else if (!siegePanel.root.hidden) closeSiegePanel();
     else if (!battleResult.root.hidden) closeBattleResult();
     else if (cityScreenOpen) closeCityScreen();
-    else if (!gameMenu.hidden) toggleGameMenu(false);
     else if (popup) {
       popup = null;
       renderInfo(controller.getState());
@@ -932,11 +1001,8 @@ function handlePanelClick(e: MouseEvent): void {
 }
 dockMain.addEventListener("click", handlePanelClick);
 dockPopup.addEventListener("click", handlePanelClick);
-cityScreen.addEventListener("click", (e) => {
-  // A click on the dimmed map around the card goes back to the map.
-  if (e.target === cityScreen) closeCityScreen();
-  else handlePanelClick(e);
-});
+// No backdrop: a click on the map around it goes to the map (another of your cities switches the screen to it; anywhere else closes it).
+cityScreen.addEventListener("click", handlePanelClick);
 
 // ---- UI updates ---------------------------------------------------------
 
@@ -993,6 +1059,8 @@ function refreshAll(state: GameState): void {
   syncChosen(state);
   refreshHighlights(state);
   updateTurnPanel(turnElements, ctx, state, humanId);
+  drawTurnBar(state);
+  drawOverview(state);
   collectReports(state);
   drawReports();
   renderInfo(state);
@@ -1340,40 +1408,15 @@ window.addEventListener("keydown", (e) => {
 
 // ---- Saved games ---------------------------------------------------------
 
-const gameButton = byId<HTMLButtonElement>("game-button");
-const gameMenu = byId<HTMLElement>("game-menu");
-
-/** Whether the open Game menu offers Save: on the player's turn, or once the game is over. */
-let menuCanSave: boolean | null = null;
-
-/**
- * Redraws the Game menu, if it's open. On a state change only when Save
- * comes or goes: reading the slots parses every save, too slow for each AI step.
- */
-function drawGameMenu(force = false): void {
-  const canSave = isPlayerTurn() || isGameOver();
-  if (gameMenu.hidden || (!force && canSave === menuCanSave)) return;
-  menuCanSave = canSave;
-  gameMenu.innerHTML = renderGameMenu(scenario.name, canSave);
-}
-
-function toggleGameMenu(open = gameMenu.hidden): void {
-  gameMenu.hidden = !open;
-  gameButton.setAttribute("aria-expanded", String(open));
-  drawGameMenu(true);
-}
-
-gameButton.addEventListener("click", () => toggleGameMenu());
-gameMenu.addEventListener("click", async (e) => {
-  const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("button") : null;
+/** The Overview's Game tab: Save to a slot, Load one, Download or Upload a file. */
+async function handleGameTabClick(button: HTMLButtonElement | null): Promise<void> {
   if (!button) return;
   const scenarioName = scenario.name;
-  if (button.dataset.closeGameMenu !== undefined) {
-    toggleGameMenu(false);
-  } else if (button.dataset.saveSlot) {
+  if (button.dataset.saveSlot) {
     const error = writeSlot(button.dataset.saveSlot as SaveSlot, controller.getState(), scenarioName);
     showNotice(error ?? "Game saved.");
-    drawGameMenu(true);
+    refreshGameTab(true);
+    drawOverview(controller.getState());
   } else if (button.dataset.downloadSave !== undefined) {
     downloadSave(controller.getState(), scenarioName);
   } else {
@@ -1385,7 +1428,7 @@ gameMenu.addEventListener("click", async (e) => {
     if (read?.ok) loadGame(read.save.state);
     else if (read) showNotice(read.reason);
   }
-});
+}
 
 /** The turn last autosaved, so each of the player's turns is saved once, as it begins. */
 let autosavedTurn: number | null = null;
@@ -1396,6 +1439,9 @@ function autosave(state: GameState): void {
   autosavedTurn = state.turn;
   const error = writeSlot("auto", state, scenario.name);
   if (error) showNotice(error);
+  // The Game tab, if it's showing, lists the new autosave.
+  refreshGameTab(true);
+  drawOverview(state);
 }
 
 /**
@@ -1406,7 +1452,7 @@ function autosave(state: GameState): void {
  * leaving behind any AI turn still playing in the old game.
  */
 function loadGame(state: GameState): void {
-  toggleGameMenu(false);
+  setOverview(false);
   closeBattlePanel();
   pendingStorm = null;
   hideSiegePanel(siegePanel);
@@ -1454,7 +1500,6 @@ controller.subscribe((state) => {
   showNextSettlement();
   checkGameOver(state);
   autosave(state);
-  drawGameMenu();
 });
 controller.start();
 
