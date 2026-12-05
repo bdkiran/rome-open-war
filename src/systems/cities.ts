@@ -63,6 +63,7 @@ export function createCity(
       mine: 0,
       port: 0,
       roads: 0,
+      temple: 0,
     },
     constructionQueue: [],
     unsettled: false,

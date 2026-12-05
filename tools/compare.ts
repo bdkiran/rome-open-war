@@ -67,6 +67,7 @@ interface GameMetrics {
   surrenders: number;
   scouts: number;
   citiesWithRoads: number;
+  templeLevels: number;
   landRoutes: number;
   seaRoutes: number;
   routeTurnsCut: number;
@@ -143,6 +144,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "seasoned", label: "Regiments at experience 3-5" },
   { key: "topLevel", label: "Regiments at experience 6" },
   { key: "citiesWithRoads", label: "Cities with roads" },
+  { key: "templeLevels", label: "Temple levels built, at the end" },
   { key: "landRoutes", label: "Trade routes by land, at the end" },
   { key: "seaRoutes", label: "Trade routes by sea, at the end" },
   { key: "routeTurnsCut", label: "Land route-turns cut, %" },
@@ -440,6 +442,8 @@ async function runWorker(): Promise<void> {
     seasoned: levels.filter((l) => l >= 3 && l <= 5).length,
     topLevel: levels.filter((l) => l >= 6).length,
     citiesWithRoads: cities.filter((c) => c.buildings.roads > 0).length,
+    // A base ref from before temples has no such key.
+    templeLevels: cities.reduce((sum, c) => sum + ((c.buildings as Partial<typeof c.buildings>).temple ?? 0), 0),
     landRoutes: cities.reduce((n, c) => n + tradeRoutes(state, c).filter((r) => r.by === "land").length, 0) / 2,
     seaRoutes: cities.reduce((n, c) => n + tradeRoutes(state, c).filter((r) => r.by === "sea").length, 0) / 2,
     routeTurnsCut: percent(routeTurns.cut, routeTurns.all),
@@ -527,7 +531,7 @@ async function runComparison(): Promise<void> {
 
 /** Checks out a git ref in a temporary worktree and builds it. Returns its folder. */
 function prepareBase(current: string, ref: string): string {
-  const folder = mkdtempSync(join(tmpdir(), "unlimited-war-base-"));
+  const folder = mkdtempSync(join(tmpdir(), "open-war-rome-base-"));
   rmSync(folder, { recursive: true });
   run("git", ["worktree", "add", "--detach", folder, ref], current);
   try {

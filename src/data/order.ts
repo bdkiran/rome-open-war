@@ -6,6 +6,7 @@
  * Unrest line it costs much more gold and all growth and stops training, and
  * a city that stays there riots, then revolts.
  */
+import { LEVEL_POPULATION, LEVEL_POPULATION_LIMIT } from "@/data/buildings.js";
 import type { TaxRate } from "@/data/economy.js";
 
 export type OrderBand = "content" | "uneasy" | "unrest";
@@ -35,6 +36,18 @@ export const ORDER = {
    * the largest cities can't be held by soldiers alone.
    */
   garrisonPerPercent: 2,
+  /**
+   * Squalor: a city that has outgrown its level. Indexed by city level, it
+   * starts at `start` people (at levels 1 and 2, what the next level needs)
+   * and grows evenly to `worst` at `worstAt` (the level's limit), no further.
+   * Raising the government clears it until the city fills its new level.
+   * Level 3 has no limit, so its own numbers: −1 per 1,500 people past 30,000.
+   */
+  squalor: {
+    start: [0, LEVEL_POPULATION[2], LEVEL_POPULATION[3], 30000],
+    worstAt: [0, LEVEL_POPULATION_LIMIT[1], LEVEL_POPULATION_LIMIT[2], 60000],
+    worst: [0, -10, -15, -20],
+  },
   /** A revolt the garrison put down cows the city: so many points, fading evenly over so many turns. */
   cowed: { points: 20, fadeTurns: 10 },
 

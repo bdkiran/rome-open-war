@@ -80,7 +80,7 @@ export function runEconomy(ctx: GameContext, state: GameState, factionId: Factio
 
     for (const { id } of citiesOf(s, factionId)) {
       if (s.cities[id].constructionQueue.length > 0) continue;
-      for (const building of aiBuildOrder(s, id, false)) {
+      for (const building of aiBuildOrder(ctx, s, id, false)) {
         const next = nextLevel(s.cities[id], building);
         const gold = getFaction(s, factionId)?.gold ?? 0;
         if (!next || gold < next.def.cost + AI.buildReserve) continue;

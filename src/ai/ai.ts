@@ -48,6 +48,7 @@ import { battlefieldAt, battleSides, battleStrength } from "@/systems/combat.js"
 import { canBesiege } from "@/systems/siege.js";
 import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
+import { ORDER } from "@/data/order.js";
 import { capitalMoveEffect, cityOrder } from "@/systems/order.js";
 import { bestTier, canRetrain, canTrain, canTrainScout, trainableUnits, unitUnlocked } from "@/systems/recruitment.js";
 import { BUILDING_EFFECTS, type BuildingType } from "@/data/buildings.js";
@@ -602,7 +603,7 @@ function savingForBuilding(ctx: GameContext, state: GameState, factionId: Factio
   // Pretend the treasury is full, to ask "could it be built, gold aside?"
   const rich = updateFaction(state, factionId, (f) => ({ ...f, gold: Number.MAX_SAFE_INTEGER }));
   return cities.some((city) =>
-    aiBuildOrder(state, city.id, false).some((building) => {
+    aiBuildOrder(ctx, state, city.id, false).some((building) => {
       const next = nextLevel(city, building);
       if (!next || faction.gold >= next.def.cost + AI.buildReserve) return false;
       return next.def.cost - faction.gold <= income * AI.savingTurns && canBuild(rich, factionId, city.id, building).ok;
@@ -619,9 +620,11 @@ function savingForBuilding(ctx: GameContext, state: GameState, factionId: Factio
  * economy isn't starved early. Roads move up beside the port when the city
  * borders one of its owner's other cities, since then they carry trade. The
  * market multiplies only trade, so it comes after the trade buildings, and
- * only once the city has a trade route to multiply.
+ * only once the city has a trade route to multiply. A temple comes just
+ * before the market where the city's order without its garrison is under
+ * Content: paid once, it saves soldiers' upkeep every turn.
  */
-export function aiBuildOrder(state: GameState, cityId: CityId, threatened: boolean): BuildingType[] {
+export function aiBuildOrder(ctx: GameContext, state: GameState, cityId: CityId, threatened: boolean): BuildingType[] {
   const city = state.cities[cityId];
   const mine: BuildingType[] = mineableTiles(state, cityId) >= BUILDING_EFFECTS.mineMinTiles ? ["mine"] : [];
   const trades = city.landNeighbours.some((id) => state.cities[id]?.owner === city.owner);
@@ -630,9 +633,10 @@ export function aiBuildOrder(state: GameState, cityId: CityId, threatened: boole
   const late: BuildingType[] = trades ? [] : ["roads"];
   const military: BuildingType[] = ["barracks", "archeryRange", "stables"];
   const market: BuildingType[] = tradeRoutes(state, city).length > 0 ? ["market"] : [];
+  const temple: BuildingType[] = cityOrder(ctx, state, city, { soldiers: 0 }).total < ORDER.bands.content ? ["temple"] : [];
   return threatened
-    ? ["walls", "government", "farms", ...military, ...mine, ...trade, ...market, ...late]
-    : ["government", "farms", ...military, ...mine, ...trade, ...market, "walls", ...late];
+    ? ["walls", "government", "farms", ...military, ...mine, ...trade, ...temple, ...market, ...late]
+    : ["government", "farms", ...military, ...mine, ...trade, ...temple, ...market, "walls", ...late];
 }
 
 /**
@@ -668,7 +672,7 @@ function constructionAction(ctx: GameContext, state: GameState, factionId: Facti
   for (const city of citiesOf(state, factionId)) {
     if (city.constructionQueue.length > 0 || city.besiegedBy) continue;
     const threatened = enemyRegimentsNear(ctx, state, factionId, city.tile) > 0;
-    for (const building of aiBuildOrder(state, city.id, threatened)) {
+    for (const building of aiBuildOrder(ctx, state, city.id, threatened)) {
       const next = nextLevel(city, building);
       if (!next || gold < next.def.cost + AI.buildReserve) continue;
       if (canBuild(state, factionId, city.id, building).ok) return { type: "build", cityId: city.id, building };

@@ -12,7 +12,8 @@ export type BuildingType =
   | "market"
   | "mine"
   | "port"
-  | "roads";
+  | "roads"
+  | "temple";
 
 export interface BuildingLevel {
   name: string;
@@ -128,6 +129,15 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
       { name: "Paved roads", cost: 500, turns: 4 },
     ],
   },
+  temple: {
+    name: "Temple",
+    purpose: "Calms the city: +5 / +10 / +15 order. No upkeep.",
+    levels: [
+      { name: "Shrine", cost: 150, turns: 2 },
+      { name: "Temple", cost: 350, turns: 3 },
+      { name: "Great temple", cost: 600, turns: 4 },
+    ],
+  },
 };
 
 /** The order buildings are shown in. */
@@ -137,6 +147,7 @@ export const BUILDING_ORDER: readonly BuildingType[] = [
   "archeryRange",
   "stables",
   "walls",
+  "temple",
   "farms",
   "market",
   "mine",
@@ -176,4 +187,6 @@ export const BUILDING_EFFECTS = {
   portGoldPerFishingGround: [0, 0.2, 0.4, 0.6],
   /** Extra population growth from a port, scaled by the share of the city's reach that is sea. */
   portGrowth: [0, 0.3, 0.6, 0.9],
+  /** Public order from a temple. */
+  templeOrder: [0, 5, 10, 15],
 } as const;

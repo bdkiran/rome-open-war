@@ -1,4 +1,4 @@
-# Unlimited War
+# Open War: Rome
 
 A browser-based, turn-based grand strategy game, set in the Roman world of
 218 BC.
@@ -295,6 +295,7 @@ militia until it builds one.
 | Archery range | Trains basic / advanced / elite archers and skirmishers | 180 / 350 / 550 gold | 2 / 3 / 4 |
 | Stables       | Trains basic / advanced / elite cavalry  | 225 / 400 / 650 gold | 2 / 3 / 4 |
 | Walls    | +15% / +30% / +50% defense, on top of the city's 10%       | 180 / 400 / 700 gold | 2 / 3 / 4 |
+| Temple   | +5 / +10 / +15 order (Shrine / Temple / Great temple), no upkeep | 150 / 350 / 600 gold | 2 / 3 / 4 |
 | Farms    | +25% / +50% / +75% population growth, and +0.5 / +1 / +1.5 gold per plains tile in its land | 130 / 300 / 550 gold | 2 / 3 / 4 |
 | Market   | +100% / +200% / +300% trade gold (nothing else); lets the city train scouts | 130 / 300 / 500 gold | 2 / 3 / 4 |
 | Mine     | +1 / +2 / +3 gold per hills or mountain tile in its land   | 170 / 400 / 700 gold | 2 / 3 / 4 |
@@ -379,10 +380,20 @@ It starts at 60, and its situation moves it:
 | Under siege | −15 |
 | Distance from the capital | −1 per 2 tiles beyond 10, at most −20 |
 | Garrison | +2 for each 1% of its people who are soldiers in the army standing in it |
+| Squalor | Up to −10 / −15 / −20 at city level 1 / 2 / 3, as the city outgrows its level (below) |
+| Temple | +5 / +10 / +15 |
 
 The garrison counts against the city's size: 200 soldiers are worth +4 in a
 city of 10,000 but +2 in one of 20,000. A city just taken has its causes from
 that turn, the conquest's −30 among them.
+
+**Squalor** comes when a city outgrows its level. It starts once the city has
+the people for its next level and worsens evenly to its worst at the level's
+limit: from 6,000 to 8,000 people at level 1 (down to −10), from 15,000 to
+20,000 at level 2 (−15). Raising the government clears it until the city fills
+its new level. Level 3 has no limit: −1 per 1,500 people beyond 30,000, at
+most −20. A **temple** is the other answer: paid for once, where a garrison
+costs upkeep every turn.
 
 | Order | Band | Effect |
 |---|---|---|
@@ -419,7 +430,7 @@ the scoreboard, and a key city they hold counts for no one.
 Only the owner sees a city's order. The city panel shows it ("Order 52% ·
 Uneasy", with "Riot next turn." or "Rioting: revolt next turn." under it when
 one is coming), and its tooltip lists each cause with its points (a recent
-harvest among them), the garrison as
+harvest, squalor and a temple among them), the garrison as
 "580 soldiers, 5.8% of the people: +23". The tax arrows' tooltips show the
 order each rate would give. The money breakdown shows Unrest's effect on gold,
 and a raised fist on the name plate marks a city that's Uneasy (yellow) or in
@@ -837,7 +848,8 @@ to expect from them:
   that can't train hires mercenaries, and a damaged mercenary regiment is
   topped up where it stands), build walls near their
   borders, advance their cities, build farms, then a barracks, archery
-  range and stables, then mines and ports, then a market once a city has a
+  range and stables, then mines and ports, then a temple where a city would
+  be under Content without its garrison, then a market once a city has a
   trade route, then walls and roads (roads come with the port where a city
   borders one of their own, since they carry trade there). They train
   the best tier of a unit they can afford to keep, and militia only where
