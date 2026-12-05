@@ -135,7 +135,10 @@ to look at the map, but no more orders go through, or play again.
   generals and cities involving you, your finished buildings and recruits,
   and world news: key cities changing hands, factions falling, and the race
   for the key cities. Other factions' battles, generals, revolts, capital
-  moves and ordinary cities changing hands aren't reported. A dot marks the unread ones. Click
+  moves and ordinary cities changing hands aren't reported. What finished in
+  your cities comes as two summaries after the rest: Construction (buildings
+  completed) and Recruitment (regiments and scouts trained, regiments
+  retrained). A dot marks the unread ones. Click
   one to open it in the report screen, with the factions it concerns; the arrows
   step through the others, and the check mark (or Enter) dismisses it and opens
   the next. They last only that turn: ending your turn clears them

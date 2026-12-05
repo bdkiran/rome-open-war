@@ -230,6 +230,9 @@ button.report-more { --kind: var(--bone-dim); font-size: 14px; font-weight: 700;
 .report-picture { color: var(--kind); background: #0d161b; border: 1px solid rgba(224, 181, 79, 0.3); border-radius: 2px; overflow: hidden; }
 .report-picture svg { display: block; width: 100%; height: 132px; }
 .report-message { margin: 16px 2px 14px; font-family: var(--serif); font-size: 19px; line-height: 1.45; color: var(--bone); }
+.report-lines { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; max-height: 300px; overflow-y: auto; }
+.report-lines li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; font-size: 15px; color: var(--bone); background: rgba(0, 0, 0, 0.22); border-left: 3px solid var(--kind); border-radius: 2px; }
+.report-lines .report-icon { flex: none; width: 16px; height: 16px; color: var(--kind); }
 .report-factions { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .report-faction { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--bone); }
 .report-faction-shield svg { display: block; width: 24px; height: auto; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4)); }

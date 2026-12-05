@@ -12,7 +12,6 @@ import {
   type Army,
   type ArmyId,
   type GameState,
-  type LogEntry,
   type RegimentId,
 } from "@/core/state.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
@@ -41,7 +40,7 @@ import { unsettledCities } from "@/systems/conquest.js";
 import type { SettlementChoice } from "@/data/conquest.js";
 import { showGameOver, showGameOverTab, type GameOverTab } from "@/ui/gameOver.js";
 import { previewBattle, type BattlePreview } from "@/systems/combat.js";
-import { concerns, renderReportScreen, renderReportStack } from "@/ui/reports.js";
+import { concerns, groupReports, renderReportScreen, renderReportStack, type Report } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
 import { renderOverview, type OverviewTab } from "@/ui/overview.js";
 import { renderTurnBar } from "@/ui/turnBar.js";
@@ -759,7 +758,7 @@ window.addEventListener("keydown", (e) => {
 // ---- Reports ------------------------------------------------------------
 
 /** This turn's notifications not yet dismissed, oldest first; which have been opened; which is open in the report screen. */
-let unreadReports: LogEntry[] = [];
+let unreadReports: Report[] = [];
 const readReports = new Set<number>();
 let openReport: number | null = null;
 /** Log entries from this id on arrive as notifications at the start of the player's next turn. */
@@ -775,7 +774,7 @@ let wasPlayerTurn = isPlayerTurn();
 function collectReports(state: GameState): void {
   const playerTurn = isPlayerTurn();
   if (playerTurn && !wasPlayerTurn && humanId) {
-    unreadReports = state.log.filter((e) => e.id >= reportsFrom && concerns(e, humanId!));
+    unreadReports = groupReports(state.log.filter((e) => e.id >= reportsFrom && concerns(e, humanId!)));
     readReports.clear();
     openReport = null;
     reportsFrom = state.nextLogNumber;

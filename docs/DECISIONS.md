@@ -1337,6 +1337,11 @@ in detail, and `npm run levers` covers the economy.
   surrendered, its garrison fallen, or revolted). Rebels rising are heard by
   the nearest city's owner only. That's ~0.7 reports a turn. The chronicle
   is unchanged: it doesn't follow `major`.
+- **Construction and recruitment come as one summary each**, after the
+  other reports: one token per finished building or regiment crowded out
+  the reports that mattered, and they're what the player checks together
+  at the start of a turn. The log keeps one entry per item; the reports
+  group them (`groupReports`).
 - **Enemy turns play out on the map.** The player couldn't tell when or
   where they were attacked: the controller ran each AI turn in one go. Now
   it can hand each AI action to the browser (`showAiAction`), which plays

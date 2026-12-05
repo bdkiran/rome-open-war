@@ -9,7 +9,41 @@ import { escapeHtml } from "@/ui/html.js";
  * world news (cities changing hands, factions falling). Each is a token in a
  * stack at the bottom left; clicking one opens it in the report screen, which
  * steps through the rest and dismisses them. They last only that turn.
+ * What finished in the player's cities (buildings, regiments) comes as two
+ * summaries, Construction and Recruitment, after the rest.
  */
+
+/** One report: a single log entry, or a kind's summary (Construction, Recruitment) of several. */
+export interface Report {
+  /** Its first entry's id. */
+  id: number;
+  kind: LogKind;
+  entries: LogEntry[];
+}
+
+/** The kinds that come as one summary report each, in this order, after the rest. */
+const SUMMARIZED: readonly LogKind[] = ["construction", "recruitment"];
+
+/**
+ * Turns this turn's log entries into reports: each entry its own report,
+ * except construction and recruitment, which are gathered into one summary
+ * each at the end.
+ */
+export function groupReports(entries: readonly LogEntry[]): Report[] {
+  const single = entries.filter((e) => !SUMMARIZED.includes(e.kind)).map((e): Report => ({ id: e.id, kind: e.kind, entries: [e] }));
+  const summaries = SUMMARIZED.flatMap((kind): Report[] => {
+    const of = entries.filter((e) => e.kind === kind);
+    return of.length > 0 ? [{ id: of[0].id, kind, entries: of }] : [];
+  });
+  return [...single, ...summaries];
+}
+
+/** A report's one-line text: its entry's, or a summary's count. */
+function reportText(report: Report): string {
+  if (!SUMMARIZED.includes(report.kind)) return report.entries[0].text;
+  const n = report.entries.length;
+  return report.kind === "construction" ? `${n} ${n === 1 ? "work" : "works"} completed` : `${n} ${n === 1 ? "order" : "orders"} completed`;
+}
 
 /** How many tokens the stack shows; past that, one more token says how many are left. */
 export const STACK_SHOWN = 8;
@@ -24,7 +58,7 @@ export function concerns(entry: LogEntry, playerId: FactionId): boolean {
  * in its kind's colour, the ones not yet read marked. Past STACK_SHOWN, the
  * newest are folded into a "+N" token that opens the first of them.
  */
-export function renderReportStack(unread: readonly LogEntry[], read: ReadonlySet<number>, openId: number | null): string {
+export function renderReportStack(unread: readonly Report[], read: ReadonlySet<number>, openId: number | null): string {
   if (unread.length === 0) return "";
   const shown = unread.length > STACK_SHOWN ? unread.slice(0, STACK_SHOWN - 1) : unread;
   const tokens = shown.map((entry, i) => {
@@ -33,7 +67,7 @@ export function renderReportStack(unread: readonly LogEntry[], read: ReadonlySet
     if (entry.id === openId) classes.push("open");
     return `
       <li style="--i: ${i}">
-        <button type="button" class="${classes.join(" ")}" data-report="${entry.id}" title="${escapeHtml(entry.text)}" aria-label="${escapeHtml(`${TITLES[entry.kind]}: ${entry.text}`)}">
+        <button type="button" class="${classes.join(" ")}" data-report="${entry.id}" title="${escapeHtml(`${TITLES[entry.kind]}: ${reportText(entry)}`)}" aria-label="${escapeHtml(`${TITLES[entry.kind]}: ${reportText(entry)}`)}">
           ${ICONS[entry.kind]}
         </button>
       </li>`;
@@ -55,11 +89,17 @@ export function renderReportStack(unread: readonly LogEntry[], read: ReadonlySet
  * picture, with the factions it concerns and arrows to the others. Its
  * check mark dismisses it and opens the next.
  */
-export function renderReportScreen(state: GameState, unread: readonly LogEntry[], id: number): string {
+export function renderReportScreen(state: GameState, unread: readonly Report[], id: number): string {
   const at = unread.findIndex((e) => e.id === id);
-  const entry = unread[at];
-  if (!entry) return "";
-  const factions = entry.factions
+  const report = unread[at];
+  if (!report) return "";
+  const entry = report.entries[0];
+  const summary = SUMMARIZED.includes(report.kind);
+  // A summary lists what finished; the player's own cities, so no factions row.
+  const body = summary
+    ? `<ul class="report-lines">${report.entries.map((e) => `<li>${ICONS[e.kind]}<span>${escapeHtml(e.text)}</span></li>`).join("")}</ul>`
+    : `<p class="report-message">${escapeHtml(entry.text)}</p>`;
+  const factions = summary ? "" : entry.factions
     .map((fid) => state.factions.find((f) => f.id === fid))
     .filter((f) => f !== undefined)
     .map((f) => `
@@ -78,7 +118,7 @@ export function renderReportScreen(state: GameState, unread: readonly LogEntry[]
         <button type="button" class="city-screen-close" data-report-close aria-label="Close">&times;</button>
       </header>
       <div class="report-picture" aria-hidden="true">${PICTURES[entry.kind]}</div>
-      <p class="report-message">${escapeHtml(entry.text)}</p>
+      ${body}
       ${factions ? `<ul class="report-factions" aria-label="Factions concerned">${factions}</ul>` : ""}
       <footer class="report-footer">
         <div class="report-nav">
@@ -86,7 +126,7 @@ export function renderReportScreen(state: GameState, unread: readonly LogEntry[]
           <span class="report-count">${at + 1} of ${unread.length}</span>
           <button type="button" class="secondary" ${next ? `data-report="${next.id}"` : "disabled"} aria-label="Next report">&#9654;</button>
         </div>
-        <button type="button" class="report-done" data-report-dismiss="${entry.id}" title="Dismiss (Enter)" aria-label="Dismiss">${CHECK}</button>
+        <button type="button" class="report-done" data-report-dismiss="${report.id}" title="Dismiss (Enter)" aria-label="Dismiss">${CHECK}</button>
       </footer>
     </div>`;
 }
@@ -96,7 +136,7 @@ const TITLES: Record<LogKind, string> = {
   battle: "Battle",
   siege: "Siege",
   city: "Cities",
-  construction: "Building works",
+  construction: "Construction",
   recruitment: "Recruitment",
   war: "News of the world",
 };
