@@ -12,6 +12,7 @@ import {
   type CityId,
   type FactionId,
   type GameState,
+  type Regiment,
   type RegimentId,
 } from "@/core/state.js";
 import { AI } from "@/data/ai.js";
@@ -44,7 +45,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { reachableScoutTiles, scoutsOf } from "@/systems/scouts.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { canBuildWatchtower, towersOf } from "@/systems/watchtowers.js";
-import { battlefieldAt, battleSides, battleStrength, previewBattle } from "@/systems/combat.js";
+import { battlefieldAt, battleSides, battleStrength, holdsSiege, previewBattle } from "@/systems/combat.js";
 import { canBesiege } from "@/systems/siege.js";
 import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
@@ -69,7 +70,9 @@ import { costToTarget } from "@/systems/pathfinding.js";
  *   1. Attack wherever the odds are good, marching up to the target first if
  *      it's in reach this turn, and counting every army that would join in.
  *      That includes sieges it expects to win and sallies from besieged cities.
- *   2. Pull field armies back when an adjacent enemy outmatches them.
+ *   2. Gather field armies that can reach each other this turn into one.
+ *      Pull field armies back when an adjacent enemy outmatches them, and
+ *      send battered ones (under AI.regroupBelow of full strength) home to refill.
  *   3. Send surplus regiments from the muster city toward the target once
  *      they're big enough to survive a sally by its defenders.
  *   4. March field armies toward the target and besiege it when they arrive,
@@ -104,6 +107,7 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
     taxAction(ctx, seen, factionId, plan) ??
     mergeAction(seen, factionId) ??
     attackAction(ctx, real, seen, factionId, plan, visible) ??
+    gatherAction(ctx, real, seen, factionId) ??
     retreatAction(ctx, real, seen, factionId) ??
     launchAction(ctx, real, seen, factionId, plan) ??
     joinAction(ctx, real, seen, factionId, plan) ??
@@ -299,8 +303,37 @@ function usableRegiments(state: GameState, army: Army, factionId: FactionId, pla
   return ready.slice(0, Math.max(0, army.regiments.length - keep));
 }
 
+// ---- 2. Gather ----------------------------------------------------------
+
+/**
+ * Brings straggling field armies together: one that can reach another of its
+ * own this turn, with room for both, moves onto it and merges, the smaller
+ * onto the larger (so two never chase each other). Besiegers hold their lines;
+ * others come to them. Without it, stragglers left by a lost joint battle
+ * marched on one by one and were beaten one by one.
+ */
+function gatherAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId): Action | null {
+  const armies = fieldArmies(state, factionId);
+  const soldiers = (a: Army) => a.regiments.reduce((sum, r) => sum + r.soldiers, 0);
+  const bySize = (a: Army, b: Army) =>
+    a.regiments.length - b.regiments.length || soldiers(a) - soldiers(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  for (const army of [...armies].sort(bySize)) {
+    if (!stackCanMove(army) || holdsSiege(ctx, state, army)) continue;
+    const regimentIds = army.regiments.map((r) => r.id);
+    const reach = reachableTiles(ctx, real, army, regimentIds);
+    const host = armies.filter((b) => b !== army && bySize(b, army) > 0 && reach.has(b.tile)).sort(bySize).pop();
+    if (host) return { type: "moveArmy", armyId: army.id, regimentIds, to: host.tile };
+  }
+  return null;
+}
+
 // ---- 2. Retreat ---------------------------------------------------------
 
+/**
+ * A field army falls back to its nearest city with room when a stronger enemy
+ * stands next to it, or when it's battered (under AI.regroupBelow of full
+ * strength): it goes home to refill rather than linger in enemy land.
+ */
 function retreatAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId): Action | null {
   for (const army of fieldArmies(state, factionId)) {
     if (!stackCanMove(army)) continue;
@@ -310,7 +343,7 @@ function retreatAction(ctx: GameContext, real: GameState, state: GameState, fact
       const s = battleStrength(enemy.regiments, army.regiments, battlefieldAt(state, army.tile));
       return s.attacker > s.defender * AI.retreatMargin;
     });
-    if (!outmatched) continue;
+    if (!outmatched && !battered(army.regiments)) continue;
 
     const home = nearestCityWithRoom(ctx, state, factionId, army);
     if (!home) continue;
@@ -318,6 +351,13 @@ function retreatAction(ctx: GameContext, real: GameState, state: GameState, fact
     if (step) return { type: "moveArmy", armyId: army.id, regimentIds: army.regiments.map((r) => r.id), to: step };
   }
   return null;
+}
+
+/** Whether regiments are down to under AI.regroupBelow of their full strength, all together. */
+function battered(regiments: readonly Regiment[]): boolean {
+  const soldiers = regiments.reduce((sum, r) => sum + r.soldiers, 0);
+  const full = regiments.reduce((sum, r) => sum + regimentSize(r.unit), 0);
+  return soldiers < full * AI.regroupBelow;
 }
 
 function nearestCityWithRoom(ctx: GameContext, state: GameState, factionId: FactionId, army: Army): TileId | null {
@@ -356,8 +396,9 @@ function launchAction(ctx: GameContext, real: GameState, state: GameState, facti
     // Send the regiments best suited to the target's defenders, led by the
     // city's general if it has one (he's wasted sitting in a garrison); the rest stay home.
     const defenders = armyAt(state, target.tile);
+    // Battered regiments stay home until they're refilled: sent out, they'd only turn back.
     const ready = army.regiments
-      .filter((r) => r.movementLeft > 0)
+      .filter((r) => r.movementLeft > 0 && !battered([r]))
       .sort((a, b) => Number(Boolean(b.general)) - Number(Boolean(a.general)) ||
         (defenders ? regimentStrengthAgainst(b, defenders) - regimentStrengthAgainst(a, defenders) : 0));
     const group = ready.slice(0, surplus);

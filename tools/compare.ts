@@ -73,6 +73,11 @@ interface GameMetrics {
   caughtShare: number;
   fledCaught: number;
   destroyedOutright: number;
+  remnantBattles: number;
+  batteredTurns: number;
+  stragglerTurns: number;
+  flights: number;
+  fartherFromHome: number;
   prompts: number;
   landRoutes: number;
   seaRoutes: number;
@@ -156,6 +161,11 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "caughtShare", label: "...caught, % of withdrawals" },
   { key: "fledCaught", label: "Routed armies caught again the same round" },
   { key: "destroyedOutright", label: "Armies destroyed outright (beaten, nowhere to flee)" },
+  { key: "remnantBattles", label: "Battles against a remnant (under 1/4 of the attackers)" },
+  { key: "batteredTurns", label: "AI army-turns battered (<1/2) in another's land" },
+  { key: "stragglerTurns", label: "AI field-army-turns with another of theirs within 2" },
+  { key: "flights", label: "Flights and withdrawals" },
+  { key: "fartherFromHome", label: "...ending farther from home" },
   { key: "prompts", label: "Withdraw prompts the player would have seen" },
   { key: "landRoutes", label: "Trade routes by land, at the end" },
   { key: "seaRoutes", label: "Trade routes by sea, at the end" },
@@ -281,6 +291,13 @@ async function runWorker(): Promise<void> {
   const mercenaries = { hired: 0, toppedUp: 0 };
   // Versions before generals have none: every generals row shows 0.
   const withdraws = { done: 0, caught: 0, fledCaught: 0, destroyed: 0 };
+  // Chases: battles against remnants, battered armies lingering abroad, and where beaten armies run.
+  const regimentSizeOf: (unit: string) => number = await load("src/data/units.js").then((m) => m.regimentSize ?? (() => 100), () => () => 100);
+  const chase = { remnant: 0, battered: 0, stragglers: 0, flights: 0, farther: 0 };
+  const soldiersIn = (forces: object) => Object.values(forces as Record<string, number>).reduce((n, x) => n + x, 0);
+  const distance = (a: string, b: string): number => (ctx as { topology: { distance(a: string, b: string): number } }).topology.distance(a, b);
+  const homeDistance = (s: GameState, owner: string, tile: string) =>
+    Math.min(...Object.values(s.cities).filter((c) => c.owner === owner).map((c) => distance(tile, c.tile)));
   const generals = { granted: 0, fallen: 0, lifetimes: [] as number[], born: new Map<string, number>(), ledBattles: 0, ledWins: 0 };
   type Led = { id: string; soldiers: number; general?: { traits: string[] } };
   const generalsIn = (s: GameState) =>
@@ -300,6 +317,20 @@ async function runWorker(): Promise<void> {
       readLog(s);
       watchRebels(s);
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
+      const aiFactions = new Set(s.factions.filter((f) => f.controller === "ai" && f.id !== "rebels").map((f) => f.id));
+      for (const a of Object.values(s.armies)) {
+        if (!aiFactions.has(a.owner)) continue;
+        const land = s.territory[a.tile]?.owner;
+        if (!land || land === a.owner) continue;
+        const soldiers = a.regiments.reduce((n, r) => n + r.soldiers, 0);
+        const full = a.regiments.reduce((n, r) => n + regimentSizeOf(r.unit), 0);
+        if (soldiers < full / 2) chase.battered++;
+      }
+      // Field armies (outside their own cities) with another of their own field armies close by.
+      const field = Object.values(s.armies).filter((a) => aiFactions.has(a.owner) && !Object.values(s.cities).some((c) => c.tile === a.tile && c.owner === a.owner));
+      for (const a of field) {
+        if (field.some((b) => b !== a && b.owner === a.owner && distance(a.tile, b.tile) <= 2)) chase.stragglers++;
+      }
       for (const city of Object.values(s.cities)) {
         if (city.owner === "rome") continue;
         order.cityTurns++;
@@ -334,9 +365,20 @@ async function runWorker(): Promise<void> {
       for (const battle of after.battles) {
         if (battle.id < before.nextBattleNumber) continue;
         if (!battle.loserFled) withdraws.destroyed++;
+        if (soldiersIn(battle.defenderForces) < soldiersIn(battle.attackerForces) / 4) chase.remnant++;
         const held = Object.values(before.armies).find((a) => a.tile === battle.tile);
         if ((held as { withdrew?: true } | undefined)?.withdrew) withdraws.caught++;
         if ((held as { fled?: true } | undefined)?.fled) withdraws.fledCaught++;
+      }
+      // An army that fled or withdrew in this action: marked, and on a new tile.
+      const tileBefore = new Map(Object.values(before.armies).flatMap((a) => a.regiments.map((r) => [r.id, a.tile] as const)));
+      for (const a of Object.values(after.armies)) {
+        const marked = a as { fled?: true; withdrew?: true };
+        if (!marked.fled && !marked.withdrew) continue;
+        const was = a.regiments.map((r) => tileBefore.get(r.id)).find((t) => t !== undefined && t !== a.tile);
+        if (!was) continue;
+        chase.flights++;
+        if (homeDistance(before, a.owner, a.tile) > homeDistance(before, a.owner, was)) chase.farther++;
       }
       readLog(after);
       if (action.type === "settleCity") takenOn.set(action.cityId, after.turn);
@@ -475,6 +517,11 @@ async function runWorker(): Promise<void> {
     caughtShare: percent(withdraws.caught, withdraws.done),
     fledCaught: withdraws.fledCaught,
     destroyedOutright: withdraws.destroyed,
+    remnantBattles: chase.remnant,
+    batteredTurns: chase.battered,
+    stragglerTurns: chase.stragglers,
+    flights: chase.flights,
+    fartherFromHome: chase.farther,
     prompts: (result as { prompts?: number }).prompts ?? 0,
     templeLevels: cities.reduce((sum, c) => sum + ((c.buildings as Partial<typeof c.buildings>).temple ?? 0), 0),
     landRoutes: cities.reduce((n, c) => n + tradeRoutes(state, c).filter((r) => r.by === "land").length, 0) / 2,

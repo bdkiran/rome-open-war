@@ -1,6 +1,6 @@
 /**
- * A beaten side flees up to three tiles, losing more on the way, unless it
- * has nowhere to go: then it fights to the death.
+ * A beaten side flees up to three tiles toward home, losing more on the way,
+ * unless it has nowhere to go: then it fights to the death.
  */
 import { applyFighting } from "./fighting.js";
 import assert from "node:assert/strict";
@@ -59,6 +59,22 @@ function openGround(state: GameState, radius = 5): string {
   )!;
 }
 
+/** Steps as the crow flies from a tile to the nearest city of `owner`. */
+function homeDistance(state: GameState, owner: string, tile: string): number {
+  return Math.min(...Object.values(state.cities).filter((c) => c.owner === owner).map((c) => topo.distance(tile, c.tile)));
+}
+
+/** The game with every tile within 4 steps of `tile` claimed by `owner` (null: by no one). */
+function claimedBy(state: GameState, tile: string, owner: string | null): GameState {
+  const territory = { ...state.territory };
+  const cityId = Object.values(state.cities).find((c) => c.owner === owner)?.id ?? "";
+  for (const t of around(tile, COMBAT.fleeTiles + 1)) {
+    if (owner) territory[t] = { owner, cityId };
+    else delete territory[t];
+  }
+  return { ...state, territory };
+}
+
 function attack(state: GameState, armyId: string, target: string): GameState {
   const army = state.armies[armyId];
   const result = applyFighting(ctx, state, army.owner, { type: "attack", armyId, regimentIds: army.regiments.map((r) => r.id), target });
@@ -80,12 +96,43 @@ describe("rout losses", () => {
 });
 
 describe("fleeTile", () => {
-  it("flees up to three tiles, away from the enemy", () => {
+  it("flees up to three tiles, toward home", () => {
     const state = emptyGame();
     const here = openGround(state);
     const enemy = topo.neighbors(here)[0];
-    const tile = fleeTile(ctx, state, "carthage", here, 3, enemy)!;
-    assert.equal(topo.distance(here, tile), COMBAT.fleeTiles);
+    const tile = fleeTile(ctx, state, "carthage", here, 3, enemy, "rome")!;
+    assert.ok(topo.distance(here, tile) <= COMBAT.fleeTiles);
+    assert.ok(homeDistance(state, "carthage", tile) < homeDistance(state, "carthage", here));
+  });
+
+  it("runs home even when the enemy stands on the way home", () => {
+    const state = emptyGame();
+    const here = openGround(state);
+    const homeward = [...topo.neighbors(here)].sort((a, b) => homeDistance(state, "carthage", a) - homeDistance(state, "carthage", b))[0];
+    const tile = fleeTile(ctx, state, "carthage", here, 3, homeward, "rome")!;
+    assert.ok(homeDistance(state, "carthage", tile) < homeDistance(state, "carthage", here));
+  });
+
+  it("may cross the winner's land on its way home", () => {
+    const state = claimedBy(emptyGame(), openGround(emptyGame()), "rome");
+    const here = openGround(state);
+    const tile = fleeTile(ctx, state, "carthage", here, 3, topo.neighbors(here)[0], "rome")!;
+    assert.ok(tile);
+    assert.ok(homeDistance(state, "carthage", tile) < homeDistance(state, "carthage", here));
+  });
+
+  it("cut off from home, never stops in the winner's land", () => {
+    // Carthage has no cities left: there's no way home.
+    const homeless = (s: GameState): GameState => ({
+      ...s,
+      cities: Object.fromEntries(Object.entries(s.cities).map(([id, c]) => [id, c.owner === "carthage" ? { ...c, owner: "macedon" } : c])),
+    });
+    const here = openGround(emptyGame());
+    const enemy = topo.neighbors(here)[0];
+    const inRomanLand = homeless(claimedBy(emptyGame(), here, "rome"));
+    assert.equal(fleeTile(ctx, inRomanLand, "carthage", here, 1, enemy, "rome"), null);
+    const inNoMansLand = homeless(claimedBy(emptyGame(), here, null));
+    const tile = fleeTile(ctx, inNoMansLand, "carthage", here, 1, enemy, "rome")!;
     assert.equal(topo.distance(enemy, tile), COMBAT.fleeTiles + 1);
   });
 
@@ -93,14 +140,14 @@ describe("fleeTile", () => {
     const state = emptyGame();
     const carthago = Object.values(state.cities).find((c) => c.name === "Carthago")!;
     const here = around(carthago.tile, 2).find((t) => topo.distance(t, carthago.tile) === 2 && TERRAIN[state.tiles[t].terrain].passable && !cityAt(state, t))!;
-    assert.equal(fleeTile(ctx, state, "carthage", here, 2, topo.neighbors(here).find((t) => t !== carthago.tile)!), carthago.tile);
+    assert.equal(fleeTile(ctx, state, "carthage", here, 2, topo.neighbors(here).find((t) => t !== carthago.tile)!, "rome"), carthago.tile);
   });
 
   it("never passes an enemy army, and with enemies all round has nowhere to go", () => {
     let state = emptyGame();
     const here = openGround(state);
     topo.neighbors(here).forEach((t, i) => (state = withArmy(state, `ring${i}`, "rome", t, regiments("militia", 1))));
-    assert.equal(fleeTile(ctx, state, "carthage", here, 1, topo.neighbors(here)[0]), null);
+    assert.equal(fleeTile(ctx, state, "carthage", here, 1, topo.neighbors(here)[0], "rome"), null);
   });
 
   it("never takes a sea crossing", () => {
@@ -109,7 +156,7 @@ describe("fleeTile", () => {
     assert.ok(straits.length > 0, "the map has sea crossings");
     for (const here of straits) {
       const enemy = topo.neighbors(here).find((n) => topo.distance(here, n) === 1 && TERRAIN[state.tiles[n].terrain].passable) ?? here;
-      const tile = fleeTile(ctx, state, "carthage", here, 1, enemy);
+      const tile = fleeTile(ctx, state, "carthage", here, 1, enemy, "rome");
       if (tile) assert.ok(topo.distance(here, tile) <= COMBAT.fleeTiles, `from ${here} to ${tile}`);
     }
   });
@@ -118,11 +165,11 @@ describe("fleeTile", () => {
     let state = emptyGame();
     const here = openGround(state);
     const enemy = topo.neighbors(here)[0];
-    const best = fleeTile(ctx, state, "carthage", here, 2, enemy)!;
+    const best = fleeTile(ctx, state, "carthage", here, 2, enemy, "rome")!;
     state = withArmy(state, "full", "carthage", best, regiments("militia", 9));
-    const tile = fleeTile(ctx, state, "carthage", here, 2, enemy)!;
+    const tile = fleeTile(ctx, state, "carthage", here, 2, enemy, "rome")!;
     assert.notEqual(tile, best);
-    assert.equal(fleeTile(ctx, state, "carthage", here, 1, enemy), best);
+    assert.equal(fleeTile(ctx, state, "carthage", here, 1, enemy, "rome"), best);
   });
 });
 

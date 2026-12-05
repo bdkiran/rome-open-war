@@ -428,8 +428,12 @@ function horseman(t: Troops): number {
  * zones of control, but never past or onto another faction's army or city,
  * a besieged city, or `closed` (a city being stormed). It stops on an empty
  * tile or joins one of its own armies with room. It makes for its nearest
- * own city in reach; otherwise for the tile farthest from `enemy`, then the
- * one with the fewest enemy armies next to it. Null if there's nowhere to go.
+ * own city in reach; otherwise for a tile closer to its nearest own city
+ * than where it stands (the one farthest from `enemy`, then the closest to
+ * home, then the one with the fewest enemy armies next to it). Cut off from
+ * home, it goes as far from `enemy` as it can, but never stops in the land
+ * of `enemyFaction` (the side it ran from): an army caught deep in enemy
+ * land with no way home has nowhere to go. Null if there's nowhere to go.
  * `reach` is how far it may go: a rout's distance unless told otherwise.
  */
 export function fleeTile(
@@ -439,6 +443,7 @@ export function fleeTile(
   from: TileId,
   regiments: number,
   enemy: TileId,
+  enemyFaction: FactionId,
   closed: TileId | null = null,
   reach: number = COMBAT.fleeTiles,
 ): TileId | null {
@@ -473,11 +478,29 @@ export function fleeTile(
   if (homes.length > 0) return homes[0][0];
 
   const threats = (t: TileId) => ctx.topology.neighbors(t).filter((n) => blocked.has(n) && armyAt(state, n)).length;
-  candidates.sort(
-    ([a], [b]) =>
-      ctx.topology.distance(b, enemy) - ctx.topology.distance(a, enemy) || threats(a) - threats(b) || compareTiles(a, b),
-  );
-  return candidates[0][0];
+  const fromEnemy = (t: TileId) => ctx.topology.distance(t, enemy);
+
+  // Toward home: a beaten army runs back the way it came, not deeper into enemy land.
+  const cities = Object.values(state.cities).filter((c) => c.owner === owner).map((c) => c.tile);
+  const homeDistances = new Map<TileId, number>();
+  const homeDistance = (t: TileId) => {
+    if (!homeDistances.has(t)) homeDistances.set(t, Math.min(...cities.map((c) => ctx.topology.distance(t, c))));
+    return homeDistances.get(t)!;
+  };
+  const here = homeDistance(from);
+  const homeward = candidates.filter(([t]) => homeDistance(t) < here);
+  if (homeward.length > 0) {
+    homeward.sort(
+      ([a], [b]) => fromEnemy(b) - fromEnemy(a) || homeDistance(a) - homeDistance(b) || threats(a) - threats(b) || compareTiles(a, b),
+    );
+    return homeward[0][0];
+  }
+
+  // Cut off from home: away from the enemy, but not to hide in its land.
+  const outside = candidates.filter(([t]) => state.territory[t]?.owner !== enemyFaction);
+  if (outside.length === 0) return null;
+  outside.sort(([a], [b]) => fromEnemy(b) - fromEnemy(a) || threats(a) - threats(b) || compareTiles(a, b));
+  return outside[0][0];
 }
 
 const compareTiles = (a: TileId, b: TileId) => (a < b ? -1 : a > b ? 1 : 0);
@@ -497,7 +520,7 @@ interface Routed {
  * Routs a beaten side (see the top of this section). `left` holds each of
  * `regiments`' survivors at the end of the battle, `winners` the winning
  * side's survivors, `enemy` where the winners stand, and `stormed` the city
- * being stormed, if any. Regiments of its armies that didn't fight stay where
+ * being stormed, if any; `enemyFaction` is the winners' faction. Regiments of its armies that didn't fight stay where
  * they are.
  */
 function rout(
@@ -508,6 +531,7 @@ function rout(
   left: readonly number[],
   winners: readonly Troops[],
   enemy: TileId,
+  enemyFaction: FactionId,
   stormed: TileId | null,
 ): Routed {
   const survivors = new Map(regiments.map((r, i) => [r.id, { ...r, soldiers: left[i], movementLeft: 0 }]));
@@ -536,7 +560,7 @@ function rout(
       const there = armyAt(next, side.army.tile);
       if (tile && there && there.regiments.length + alive.length > ARMY_RULES.maxRegiments) tile = null;
     } else {
-      tile = fleeTile(ctx, next, side.army.owner, side.army.tile, alive.length, enemy, stormed);
+      tile = fleeTile(ctx, next, side.army.owner, side.army.tile, alive.length, enemy, enemyFaction, stormed);
     }
     if (!tile) continue;
     next = placeRegiments(next, side.army, tile, alive);
@@ -631,7 +655,7 @@ export function stageAttack(
 /**
  * The state after every army defending against a staged attack has
  * withdrawn instead of fighting: each falls back up to COMBAT.withdrawTiles
- * the way a routed army flees (fleeTile), away from the attacker, losing
+ * the way a routed army flees (fleeTile), toward home, losing
  * nothing, and can't withdraw again until its owner's next turn, which it
  * starts with only COMBAT.withdrawMovement of its movement. Null if the
  * defence can't withdraw: there's no army to attack, or any army on its side
@@ -653,7 +677,7 @@ export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | 
   for (const a of sides) delete armies[a.id];
   let next: GameState = { ...state, armies };
   for (const a of sides) {
-    const tile = fleeTile(ctx, next, a.owner, a.tile, a.regiments.length, army.tile, null, COMBAT.withdrawTiles);
+    const tile = fleeTile(ctx, next, a.owner, a.tile, a.regiments.length, army.tile, army.owner, null, COMBAT.withdrawTiles);
     if (tile === null) return null;
     next = placeRegiments(next, a, tile, a.regiments);
     // Into an army of its own there, or on its own: either way it has used its withdrawal.
@@ -850,8 +874,8 @@ export function attack(
   // The losers are routed: they flee, or fight to the death.
   const city = cityAt(state, target);
   const routed = won
-    ? rout(ctx, { ...state, armies }, defending, holding, result.defenderSoldiers, winners, army.tile, city ? target : null)
-    : rout(ctx, { ...state, armies }, sides, fighting, result.attackerSoldiers, winners, target, null);
+    ? rout(ctx, { ...state, armies }, defending, holding, result.defenderSoldiers, winners, army.tile, army.owner, city ? target : null)
+    : rout(ctx, { ...state, armies }, sides, fighting, result.attackerSoldiers, winners, target, defender.owner, null);
   const attackerLosses = won ? result.attackerLosses : routed.losses;
   const defenderLosses = won ? routed.losses : result.defenderLosses;
 
@@ -1114,10 +1138,11 @@ function escapes(
   state: GameState,
   group: readonly BattleSide[],
   enemy: TileId,
+  enemyFaction: FactionId,
   stormed: TileId | null,
 ): boolean[] {
   const regiments = group.flatMap((s) => s.regiments);
-  const routed = rout(ctx, state, group, regiments, regiments.map((r) => r.soldiers), [], enemy, stormed);
+  const routed = rout(ctx, state, group, regiments, regiments.map((r) => r.soldiers), [], enemy, enemyFaction, stormed);
   const alive = new Set(Object.values(routed.state.armies).flatMap((a) => a.regiments.map((r) => r.id)));
   return regiments.map((r) => alive.has(r.id));
 }
@@ -1199,8 +1224,8 @@ export function previewBattle(
   const cityBonus = city ? cityDefense(city) : 0;
   const field = battlefieldAt(staged, target);
   const away: Escapes = {
-    attackers: escapes(ctx, staged, sides.attackers, target, null),
-    defenders: escapes(ctx, staged, sides.defenders, lead.tile, city ? target : null),
+    attackers: escapes(ctx, staged, sides.attackers, target, sides.defenders[0]?.army.owner ?? lead.owner, null),
+    defenders: escapes(ctx, staged, sides.defenders, lead.tile, lead.owner, city ? target : null),
   };
   const odds = estimateBattle(attackers, defenders, field, staged.rngState, away);
   const withdrawn = withdrawal(ctx, { state: staged, armyId: lead.id, regimentIds: [...fighting], target });
