@@ -487,7 +487,7 @@ export function mercenarySection(input: InfoPanelInput, tile: TileId): string {
   const territory = territoryOf(state, tile);
   if (!territory) return "";
   const color = getFaction(state, humanId)?.color ?? "#888888";
-  const boxes = UNIT_TYPES.map((unit) => {
+  const boxes = LINE_UNITS.map((unit) => {
     const gold = mercenaryCost(unit);
     const upkeep = upkeepFor(unit, regimentSize(unit), 1, true);
     const check = canHire(state, humanId, tile, unit);

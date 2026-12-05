@@ -799,6 +799,34 @@ so.
     spread between seeds, no invalid orders, stuck turns or debt. Raising
     `killRate` to 0.075 didn't shorten battles and cut conquest a little, so it
     stays at 0.06. The player chose 40.
+  - **Melee blows land on the front; missiles fall on anyone.** The army report
+    (`npm run armies`) found militia back as a meat shield: blows were spread over a
+    side's kinds by soldiers, so a militia regiment's 220 bodies soaked 220 shares while
+    40 fought. Mixed with real troops at 1,500 gold they were worth as much per gold as
+    spearmen (1.06 / 1.06 log-odds per 100 gold), and the best elite army was 8 militia
+    + 2 elite spearmen. Now melee losses are spread by strikers, volleys by soldiers
+    (the player's call: arrows hit whoever). After: militia 0.82 against spearmen 0.94
+    at 1,500 gold; full stacks unchanged in order (spearmen still best). **Not fixed at
+    elite tier:** militia 1.37 against elite spearmen 1.24 per 100 gold, best armies
+    still 7 militia + 2 elites, because militia still count toward the side's break
+    point (half its soldiers): they add staying power without taking the blows. In whole
+    games (8 seeds, both modes) nothing moved beyond the spread between seeds; battles
+    at the round limit 1 → 2%; no invalid orders, stuck turns or debt.
+  - **Morale: each unit breaks at its own losses** (the player's call: militia break
+    easily, elites are hard to break). Replaces one break point of half the side's
+    soldiers: a side now breaks once its losses reach Σ morale × soldiers. Militia
+    0.25, line units 0.5, advanced +0.1, elite +0.2, bodyguard 0.7. Why: even with
+    melee blows on the front, militia's bodies still pushed the side's break point
+    back, so at 1,500 gold the best army with elites was 7 militia + 2 elites. Swept
+    militia 0.4 / 0.3 / 0.25 with elites at 0.6 / 0.6 / 0.7. Militia's worth per 100
+    gold next to elites fell from 1.37 to 0.79 (elite spearmen 1.14), and the best
+    army became 4 elite spearmen + 1 militia (the militia is just the gold left over).
+    Basic line units stay at 0.5, so their matchups don't move. Whole games (8 seeds,
+    both modes) stayed within the seed spread; battles are a round shorter (median
+    6 → 5), and none hit the round limit. The player chose the strongest set, C, for
+    a clear gap between tiers.
+  - **Militia aren't for hire** (the player's call). The AI's emergency hire falls back
+    to the cheapest unit for hire instead of militia.
   - **Spearmen are the next to look at (not fixed).** They kept their price from the
     first three-unit roster (1 / 2 / 3 gold a soldier for spearmen, archers,
     cavalry), two-thirds of every other line unit's, so at equal gold they beat

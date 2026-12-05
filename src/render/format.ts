@@ -1,6 +1,6 @@
 /** Formatting shared by the map and the UI. */
 import { COMBAT } from "@/data/combat.js";
-import { UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
+import { morale, UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
 import type { IncomeBreakdown } from "@/systems/cities.js";
 
 /** Turn 1 -> "218 BC". The arithmetic lives in core, so log text can use it too. */
@@ -47,10 +47,10 @@ function missiles(s: UnitStats, value: string, full: boolean): string {
   return full ? `Javelins ${value} (${s.volleys} volley${s.volleys === 1 ? "" : "s"})` : `Javelins ${value}`;
 }
 
-/** "Attack 30 · Armor 30" for a unit at a tier. */
+/** "Attack 30 · Armor 30 · Morale 50%" for a unit at a tier: morale is the share of its soldiers it loses before it runs. */
 export function describeAttackArmor(unit: UnitType, tier: Tier, level = 0): string {
   const s = unitStats(unit, tier, level);
-  return `Attack ${stat(s.attack)} · Armor ${stat(s.armor)}`;
+  return `Attack ${stat(s.attack)} · Armor ${stat(s.armor)} · Morale ${Math.round(morale(unit, tier) * 100)}%`;
 }
 
 /**
