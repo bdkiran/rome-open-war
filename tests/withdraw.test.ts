@@ -165,6 +165,22 @@ describe("an attack on an army that could withdraw", () => {
   });
 });
 
+describe("besiegers", () => {
+  it("can't withdraw from a sally: they fight", () => {
+    let state = emptyGame();
+    const carthago = Object.values(state.cities).find((c) => c.name === "Carthago")!;
+    const outside = topo.neighbors(carthago.tile).find((t) => TERRAIN[state.tiles[t].terrain].passable && !cityAt(state, t))!;
+    state = withArmy(state, "rome-a", "rome", outside, regiments("spearmen", 1));
+    state = withArmy(state, "carth-g", "carthage", carthago.tile, regiments("spearmen", 8));
+    state = apply(state, "rome", { type: "besiege", armyId: "rome-a", target: carthago.tile });
+    while (currentFaction(state).id !== "carthage") state = apply(state, currentFaction(state).id, { type: "endTurn" });
+    const battles = state.nextBattleNumber;
+    const sally = apply(state, "carthage", attackAction(state, "carth-g", outside));
+    assert.equal(sally.pendingAttack, null, "no question: the besiegers fight");
+    assert.equal(sally.nextBattleNumber, battles + 1);
+  });
+});
+
 describe("the AI as defender", () => {
   it("withdraws when it's badly outmatched, and fights when it isn't", () => {
     const weak = standoff(8, 1);

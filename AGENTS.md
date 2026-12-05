@@ -62,7 +62,7 @@ src/
                cultures (how each faction's soldiers look); scenarios/
                romanWorld.ts (factions, cities, colours, cultures)
   systems/     the rules, as pure functions of state: armies (movement,
-               marches, zone of control, merging), combat (battles, battleSides,
+               marches, zone of control, merging, disbanding), combat (battles, battleSides,
                previews), cities (growth, income, trade routes, capture), buildings
                (construction queue), recruitment (training/retraining queue),
                mercenaries (hiring and topping up from each territory's supply),
@@ -102,7 +102,7 @@ tests/         simulation.test.ts (whole games: invalid orders, debt, state
                map.test.ts (every starting city can reach level 3),
                siege.test.ts, buildings.test.ts, trade.test.ts, recruitment.test.ts,
                victory.test.ts, capital.test.ts, rebels.test.ts,
-               mercenaries.test.ts,
+               mercenaries.test.ts, disband.test.ts,
                watchtowers.test.ts, scouts.test.ts, experience.test.ts, combat.test.ts,
                flight.test.ts, crossings.test.ts, order.test.ts,
                controller.test.ts, playbackBanner.test.ts, aiGovernment.test.ts,

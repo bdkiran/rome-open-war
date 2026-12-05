@@ -1,5 +1,6 @@
 import type { GameContext } from "@/core/context.js";
 import { addLog, getFaction, type Check, type FactionId, type GameState, type Scout, type ScoutId } from "@/core/state.js";
+import { SCOUT } from "@/data/scouts.js";
 import { TERRAIN } from "@/data/terrain.js";
 import type { TileId } from "@/map/topology.js";
 import { enterCost } from "@/systems/pathfinding.js";
@@ -56,10 +57,17 @@ export function moveScout(ctx: GameContext, state: GameState, scoutId: ScoutId, 
   return { ...state, scouts: { ...state.scouts, [scoutId]: { ...scout, tile: to, movementLeft } } };
 }
 
-/** Sends a scout home for good, ending its upkeep. There's no refund. */
+/**
+ * Sends a scout home for good, ending its upkeep. There's no refund. In its
+ * own territory it joins the people of the city whose land it stands in
+ * (SCOUT.people); anywhere else it's simply gone.
+ */
 export function dismissScout(state: GameState, scoutId: ScoutId): GameState {
   const { [scoutId]: gone, ...scouts } = state.scouts;
-  return addLog({ ...state, scouts }, `${getFaction(state, gone.owner)?.shortName ?? "A faction"} dismissed a scout.`, {
+  const claim = state.territory[gone.tile];
+  const home = claim?.owner === gone.owner ? state.cities[claim.cityId] : undefined;
+  const cities = home ? { ...state.cities, [home.id]: { ...home, population: home.population + SCOUT.people } } : state.cities;
+  return addLog({ ...state, scouts, cities },`${getFaction(state, gone.owner)?.shortName ?? "A faction"} dismissed a scout.`, {
     kind: "recruitment",
     factions: [gone.owner],
   });
