@@ -243,11 +243,16 @@ export function reportFallen(after: GameState, before: readonly Regiment[], plac
   return next;
 }
 
-/** At the start of its owner's turn, every bodyguard gets GENERALS.bodyguardRefill riders back, free, up to full. */
+/**
+ * At the start of its owner's turn, every bodyguard standing in its own
+ * territory gets GENERALS.bodyguardRefill riders back, free, up to full. One
+ * abroad stays as it is, so a general hunted far from home stays worn down.
+ */
 export function replenishBodyguards(state: GameState, factionId: FactionId): GameState {
   const armies = { ...state.armies };
   let changed = false;
   for (const army of armiesOf(state, factionId)) {
+    if (state.territory[army.tile]?.owner !== factionId) continue;
     if (!army.regiments.some((r) => isGeneral(r) && r.soldiers < GENERALS.bodyguardSize)) continue;
     changed = true;
     armies[army.id] = {

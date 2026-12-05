@@ -71,6 +71,7 @@ interface GameMetrics {
   withdrawals: number;
   caught: number;
   caughtShare: number;
+  fledCaught: number;
   destroyedOutright: number;
   prompts: number;
   landRoutes: number;
@@ -153,6 +154,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "withdrawals", label: "Withdrawals from an attack" },
   { key: "caught", label: "...caught and fought the same round" },
   { key: "caughtShare", label: "...caught, % of withdrawals" },
+  { key: "fledCaught", label: "Routed armies caught again the same round" },
   { key: "destroyedOutright", label: "Armies destroyed outright (beaten, nowhere to flee)" },
   { key: "prompts", label: "Withdraw prompts the player would have seen" },
   { key: "landRoutes", label: "Trade routes by land, at the end" },
@@ -278,7 +280,7 @@ async function runWorker(): Promise<void> {
   const started = performance.now();
   const mercenaries = { hired: 0, toppedUp: 0 };
   // Versions before generals have none: every generals row shows 0.
-  const withdraws = { done: 0, caught: 0, destroyed: 0 };
+  const withdraws = { done: 0, caught: 0, fledCaught: 0, destroyed: 0 };
   const generals = { granted: 0, fallen: 0, lifetimes: [] as number[], born: new Map<string, number>(), ledBattles: 0, ledWins: 0 };
   type Led = { id: string; soldiers: number; general?: { traits: string[] } };
   const generalsIn = (s: GameState) =>
@@ -334,6 +336,7 @@ async function runWorker(): Promise<void> {
         if (!battle.loserFled) withdraws.destroyed++;
         const held = Object.values(before.armies).find((a) => a.tile === battle.tile);
         if ((held as { withdrew?: true } | undefined)?.withdrew) withdraws.caught++;
+        if ((held as { fled?: true } | undefined)?.fled) withdraws.fledCaught++;
       }
       readLog(after);
       if (action.type === "settleCity") takenOn.set(action.cityId, after.turn);
@@ -470,6 +473,7 @@ async function runWorker(): Promise<void> {
     withdrawals: withdraws.done,
     caught: withdraws.caught,
     caughtShare: percent(withdraws.caught, withdraws.done),
+    fledCaught: withdraws.fledCaught,
     destroyedOutright: withdraws.destroyed,
     prompts: (result as { prompts?: number }).prompts ?? 0,
     templeLevels: cities.reduce((sum, c) => sum + ((c.buildings as Partial<typeof c.buildings>).temple ?? 0), 0),

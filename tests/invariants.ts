@@ -150,7 +150,7 @@ export function brokenRules(state: GameState): string[] {
 
   // Withdrawing: the mark lasts only until the owner's own turn; a paused attack names live armies.
   const current = currentFaction(state).id;
-  for (const army of armiesOf(state, current)) if (army.withdrew) broken.push(`${at}: ${army.id} is still marked withdrawn on its own turn`);
+  for (const army of armiesOf(state, current)) if (army.withdrew || army.fled) broken.push(`${at}: ${army.id} is still marked withdrawn or fled on its own turn`);
   const pending = state.pendingAttack;
   if (pending) {
     const attacker = state.armies[pending.armyId];

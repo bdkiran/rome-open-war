@@ -19,7 +19,7 @@ export function traitEffects(general: General): string {
 export function generalTitle(r: Regiment & { general: General }, leads: boolean): string {
   return (
     `${r.general.name}, general${leads ? ", leads this army" : ", not leading: only the leader's traits count"}. Bodyguard of ${r.soldiers} of ${GENERALS.bodyguardSize} riders, ` +
-    `refilling ${GENERALS.bodyguardRefill} a turn; wages ${GENERALS.wages} gold a turn. He may fall in any battle, and dies if it's wiped out.\n` +
+    `refilling ${GENERALS.bodyguardRefill} a turn in your own territory; wages ${GENERALS.wages} gold a turn. He may fall in any battle, and dies if it's wiped out.\n` +
     traitEffects(r.general)
   );
 }

@@ -389,6 +389,29 @@ so.
     wars end sooner there. Sieges laid and cities besieged 10+ times by one faction
     went back to master's level. The garrisoned `npm test` game, where the Britons had
     stayed in debt from turn 61 besieging Eburacum, passes again.
+  - **An army that fled a lost battle can't withdraw either** until its owner's next
+    turn (the rout sets `Army.withdrew`). Besiegers beaten by a sally lost the siege,
+    so they could then withdraw from the winner's follow-up attack, and any beaten
+    army could slip a second pursuer the same way. Measured as above (open /
+    garrisoned): withdrawals 369 → 213 / 337 → 186 a game (many had been routed armies
+    slipping away), battles 677 / 696 (master 836 / 818), armies destroyed outright
+    −3 / −12% against master, factions fallen 7 / 6 (master 6 / 4, spread 3–7 / 2–5).
+    "Caught the same round" now also counts routed armies caught, so it reads 70 / 77%.
+    Later split into `Army.fled` (no withdrawal) and `Army.withdrew` (no withdrawal, and
+    the movement cost below), and the compare tool counts the two apart again.
+  - **Withdrawing costs movement on the army's next turn** (`COMBAT.withdrawMovement`, a
+    quarter, applied in `refreshMovement`). A withdrawn army was no less of a threat: it
+    fell back 3 tiles and on its own turn marched straight back and attacked (2 plains
+    steps cost 4 of an infantryman's 12). With a quarter (3 for infantry, 4 for cavalry)
+    it can't come back to attack across open ground, but it can still step away; on good
+    roads it still can. Swept at 0, 0.25 and 0.5 (8 seeds, 100 turns, open / garrisoned,
+    against no cost): the three barely differ, and all moved the totals within the spread
+    between seeds. At 0.25: withdrawals 213 → 266 / 186 → 292 (armies caught short come
+    under attack again and withdraw again), a quarter of withdrawals caught the same round,
+    battles 677 → 735 / 696 → 691, armies destroyed outright unchanged, factions fallen
+    7 → 5 / 6 → 5 (back inside master's spread), AI treasury +9 / +2%. Re-sieges stayed at
+    master's level. 0.5 doesn't stop the come-back on plains (6 movement: 4 to return, 2 to
+    attack); 0 freezes a chased army in place. `SAVE_VERSION` 4.
 - **Marching into your own army to attack keeps that army in the fight.** The
   march merged them, and only the chosen regiments fought, so a relief army
   routed through a besieged city left its garrison out. Attacks now avoid a
@@ -793,6 +816,18 @@ so.
       general lived a median of 8 / 8 turns (was 5 / 5), 19 / 19 alive at the end (18 /
       17), wages 13 / 13% of AI upkeep (12 / 12%), battles +14 / +12%. The median general
       still ends with 1 trait (range 1–2): the brackets didn't move it.
+  - **A bodyguard refills only in its own territory** (`replenishBodyguards`). The player
+    found generals hard to hunt down: a lone bodyguard was attacked about once for every
+    round it spent on the map and survived 9 times in 10 (withdrawing, outriding the
+    rout, and refilling 6 riders a turn wherever it was), so it was chased again and
+    again. Swept (8 seeds, 100 turns, open / garrisoned, against refilling anywhere):
+    - **Home refill:** a lone bodyguard attacked died 9 → 18% / 8 → 17% of the time,
+      rounds lone bodyguards spent on the map −35 / −54%, battles −12 / −19%, a fallen
+      general's lifetime 10 → 8 / 10 → 9 turns, generals alive at the end 19 → 19 /
+      21 → 19; factions fallen and conquest within the spread between seeds.
+    - **Rout losses** (`bodyguardRoutShare` 0.5 or 1, with or without home refill) took the
+      kill rate to 20–31%, but a fallen general's lifetime to 6–8 turns, below the 8 the
+      player had chosen. The player chose home refill alone.
 
 ## Cities and economy
 

@@ -49,7 +49,7 @@ export function showBattlePanel(
     : `If you lose, all ${formatNumber(regimentTotal(preview.attackers))} of your attacking soldiers are lost: nowhere to flee. They lose about ${formatNumber(preview.defenderLossesIfHold)}.`;
 
   const mayWithdraw = preview.defendersMayWithdraw
-    ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn. With movement left you can follow.">They may withdraw.</p>`
+    ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn, which it starts with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left you can follow.">They may withdraw.</p>`
     : "";
 
   el.body.innerHTML = `
@@ -91,7 +91,7 @@ export function showDefencePanel(el: BattlePanelElements, state: GameState, prev
   const lose = preview.defendersCanFlee
     ? `If you're beaten, your army flees, losing about ${formatNumber(preview.defenderLossesIfBeaten)} of ${formatNumber(yours)}.`
     : `If you're beaten, all ${formatNumber(yours)} are lost: nowhere to flee.`;
-  const withdraw = `Withdraw: fall back ${escapeHtml(fallBack)}, losing nothing. They may follow.`;
+  const withdraw = `Withdraw: fall back ${escapeHtml(fallBack)}, losing nothing. They may follow. Next turn: ${Math.round(COMBAT.withdrawMovement * 100)}% movement.`;
 
   el.body.innerHTML = `
     <div class="odds odds-${verdict}">

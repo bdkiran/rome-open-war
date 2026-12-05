@@ -601,7 +601,8 @@ from his name and culture) and a star on the army's banner.
 On the map his army's soldier wears a dark cloak and a white crest or a gold
 plume on his helmet, by culture (Hellenistic generals also a bronze cuirass).
 He's never trained, hired, retrained or merged. His bodyguard gets 6 riders
-back at the start of each of your turns, free, wherever it is. He's paid a
+back at the start of each of your turns, free, while it's in your own
+territory; abroad it stays as worn down as it is. He's paid a
 flat 6 gold a turn in wages. Every battle he fights in, won or lost, carries
 a 5% chance he's killed, and his bodyguard goes with him. He also dies if his
 bodyguard is wiped out, as when his whole army is destroyed. When his army is
@@ -730,8 +731,12 @@ in and captures it.
 **Withdrawing.** An army that's attacked may **withdraw** instead of
 fighting: it falls back 3 tiles, the way a beaten army flees, but loses
 nothing. The attacker keeps its movement, since no battle was fought, and may
-follow. An army can withdraw once until its owner's next turn: a second
-attack before then must be fought. It can't withdraw if it's a garrison in its
+follow. Withdrawing costs the army time: it starts its owner's next turn
+with only a quarter of its movement, so it can't march straight back and
+attack. An army can withdraw once until its owner's next turn: a second
+attack before then must be fought. The same goes for an army that fled a lost
+battle: if the winner, or anyone else, catches it before its owner's next
+turn, it must fight. It can't withdraw if it's a garrison in its
 own city (besieged or not), if it's besieging a city, or if it has nowhere to
 go: besiegers hold their lines and fight, or lift the siege first. In a joint
 battle the defending armies all fall back or all fight, so a garrison that
