@@ -28,8 +28,8 @@ const option = (name: string, fallback: number) => {
 };
 const BATTLES = option("battles", 2000);
 const TIER = option("tier", 1) as Tier;
-/** The budget each side spends in the equal-gold table. */
-const BUDGET = 1000;
+/** The budget each side spends in the equal-gold table (--gold; 2000 is about a full stack). */
+const BUDGET = option("gold", 1000);
 
 /** The trained units at the chosen tier; militia only come basic. */
 const tierOf = (unit: UnitType): Tier => (UNITS[unit].building === null ? 1 : TIER);
@@ -46,8 +46,17 @@ function army(spec: [UnitType, number][]): Troops[] {
   return spec.flatMap(([unit, n]) => Array.from({ length: n }, () => ({ unit, soldiers: UNITS[unit].regimentSize, tier: tierOf(unit) })));
 }
 
-/** As many soldiers of a unit as `gold` buys, in one body. */
-const bought = (unit: UnitType, gold: number): Troops => ({ unit, soldiers: Math.round(gold / goldPerSoldier(unit)), tier: tierOf(unit) });
+/**
+ * As many soldiers of a unit as `gold` buys, in full regiments and one
+ * smaller one for the rest: each regiment fights with its own front.
+ */
+function bought(unit: UnitType, gold: number): Troops[] {
+  let soldiers = Math.round(gold / goldPerSoldier(unit));
+  const size = UNITS[unit].regimentSize;
+  const out: Troops[] = [];
+  for (; soldiers > 0; soldiers -= size) out.push({ unit, soldiers: Math.min(size, soldiers), tier: tierOf(unit) });
+  return out;
+}
 
 /** The attacker's share of wins over BATTLES battles, with the same dice for every matchup. */
 function winChance(attackers: readonly Troops[], defenders: readonly Troops[], field: Battlefield): number {
@@ -72,7 +81,7 @@ for (const [name, field] of FIELDS) {
 console.log(`\n2) Equal gold (${BUDGET} gold a side): attacker's win chance`);
 for (const [name, field] of FIELDS) {
   header(name);
-  for (const a of UNIT_TYPES) row(UNITS[a].name, UNIT_TYPES.map((d) => pct(winChance([bought(a, BUDGET)], [bought(d, BUDGET)], field))));
+  for (const a of UNIT_TYPES) row(UNITS[a].name, UNIT_TYPES.map((d) => pct(winChance(bought(a, BUDGET), bought(d, BUDGET), field))));
 }
 
 const BASE = army([["spearmen", 2], ["militia", 2]]);
@@ -94,7 +103,7 @@ function goldToEven(unit: UnitType, enemy: readonly Troops[], field: Battlefield
   let hi = 20000;
   for (let step = 0; step < 20; step++) {
     const gold = (lo + hi) / 2;
-    const side = [...BASE, bought(unit, gold)];
+    const side = [...BASE, ...bought(unit, gold)];
     const chance = attacking ? winChance(side, enemy, field) : 1 - winChance(enemy, side, field);
     if (chance >= 0.5) hi = gold;
     else lo = gold;
@@ -122,5 +131,6 @@ header("", 34);
 row("Gold a regiment", UNIT_TYPES.map((u) => Math.ceil(goldPerSoldier(u) * UNITS[u].regimentSize)));
 row(`Upkeep a turn per ${BUDGET} gold`, UNIT_TYPES.map((u) => ((UNITS[u].upkeep * TIERS[tierOf(u)].cost * BUDGET) / goldPerSoldier(u)).toFixed(1)));
 row("Movement", UNIT_TYPES.map((u) => UNITS[u].movement));
+row("Front (soldiers striking a round)", UNIT_TYPES.map((u) => `${UNITS[u].front} of ${UNITS[u].regimentSize}`));
 const fleeing = 600;
-row(`Rout of ${fleeing}, ${BUDGET} gold chasing`, UNIT_TYPES.map((u) => routLosses(fleeing, [bought(u, BUDGET)])));
+row(`Rout of ${fleeing}, ${BUDGET} gold chasing`, UNIT_TYPES.map((u) => routLosses(fleeing, bought(u, BUDGET))));

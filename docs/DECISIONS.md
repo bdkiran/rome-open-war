@@ -772,10 +772,39 @@ so.
   `npm run compare` matched the old scale, ranges included. A flat bonus still
   favours the weak, as the ratio makes it: level 6 is ×2.5 for militia, ×2 for
   spearmen.
-- **Militia are too good for their gold (not fixed).** On equal gold they beat every
-  other unit 99–100% of the time, and 54–75% of AI regiments are militia. Doubling
-  their price (measured with +5 city gold) took them from 72% to 49% at turn 50, but
-  halved early conquest and makes the early game tighter.
+- **Formations: only a regiment's front strikes** (`UnitDef.front`). Militia were
+  too good for their gold: at equal gold they beat every other unit 99–100% of the
+  time, and the player's best plan was militia and high taxes. The cause was the
+  battle rule: every soldier struck every round, so twice the soldiers dealt twice
+  the blows *and* lasted twice as long, and strength grew with the square of
+  numbers. Doubling militia's price (measured earlier, with +5 city gold) halved
+  early conquest. The player chose to change the rule rather than the prices, and a
+  cap **per regiment, set per unit** over one cap per side, so each unit can be
+  tuned as a formation.
+  - **Why militia alone, for now:** a front caps how hard a big regiment hits, but
+    cheap units also bring more regiments, which still count squared. So fronts
+    work as a per-unit lever, not a cure: elites stay worse per gold, archers and
+    skirmishers never win on gold alone (support troops), and every unit but
+    militia keeps its whole regiment as its front.
+  - **Picking militia's front** (battles: `npm run units`; games: 8 seeds × 100
+    turns, without / with `--garrison`, against master). Equal gold, spearmen /
+    swordsmen beat militia: master 1% / 0%, front 60 99% / 12%, 50 100% / 38%,
+    40 100% / 86%. Elite spearmen beat militia: 0%, 25%, 69%, 97%. The
+    regiment-against-regiment triangle held at every front; militia now lose to a
+    regiment of any other unit. In whole games the AI barely moved, since it
+    already avoided militia once it had unit buildings: at front 40, militia
+    23% → 19% / 18% of AI regiments, cavalry 3 → 4%, median battle rounds 4 → 5 /
+    5.5 (1% reach the 30-round limit), AI merges −8% (merging can now cost
+    strikers), cities changing hands, factions fallen and AI income within the
+    spread between seeds, no invalid orders, stuck turns or debt. Raising
+    `killRate` to 0.075 didn't shorten battles and cut conquest a little, so it
+    stays at 0.06. The player chose 40.
+  - **Spearmen are the next to look at (not fixed).** They kept their price from the
+    first three-unit roster (1 / 2 / 3 gold a soldier for spearmen, archers,
+    cavalry), two-thirds of every other line unit's, so at equal gold they beat
+    swordsmen, their own counter (54%), skirmishers (99%) and cavalry (100%). A
+    deep phalanx front of 120 of 180 would make swordsmen beat them 68% on gold
+    with the triangle intact; left for a pass on the other units.
 - **One army per tile, up to 10 regiments**; stacks move at the pace of the
   slowest chosen regiment; moving part of a stack splits it.
 - **Recruitment queue** per city (6 orders), shared by training and

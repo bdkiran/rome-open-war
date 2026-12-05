@@ -53,7 +53,10 @@ export function describeAttackArmor(unit: UnitType, tier: Tier, level = 0): stri
   return `Attack ${stat(s.attack)} · Armor ${stat(s.armor)}`;
 }
 
-/** A unit's special abilities at a tier, e.g. "Anti-cavalry +60", or "" if it has none. */
+/**
+ * A unit's special abilities at a tier, e.g. "Anti-cavalry +60", or "" if it
+ * has none. A front narrower than the regiment (UnitDef.front) counts as one.
+ */
 export function describeSpecials(unit: UnitType, tier: Tier): string {
   const s = unitStats(unit, tier);
   return [
@@ -62,6 +65,7 @@ export function describeSpecials(unit: UnitType, tier: Tier): string {
     s.antiCavalry > 0 ? `Anti-cavalry +${stat(s.antiCavalry)}` : "",
     ...bonuses(s).map(([u, n]) => `+${stat(n)} against ${UNITS[u].name.toLowerCase()}`),
     s.arrowsTaken < 1 ? `Shields: missiles ×${stat(s.arrowsTaken)}` : "",
+    UNITS[unit].front < UNITS[unit].regimentSize ? `Front: ${UNITS[unit].front} of ${UNITS[unit].regimentSize} fight` : "",
   ].filter(Boolean).join(" · ");
 }
 

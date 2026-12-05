@@ -36,6 +36,10 @@ interface GameMetrics {
   factionsFallen: number;
   citiesChangedHands: number;
   battles: number;
+  battleRounds: number;
+  maxRoundsShare: number;
+  earlyConquests: number;
+  merges: number;
   level1: number;
   level2: number;
   level3: number;
@@ -127,6 +131,10 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "citiesChangedHands", label: "Cities not with first owner" },
   { key: "factionsFallen", label: "Factions fallen" },
   { key: "battles", label: "Battles" },
+  { key: "battleRounds", label: "...rounds each, median ×10" },
+  { key: "maxRoundsShare", label: "...fought to the round limit, %" },
+  { key: "earlyConquests", label: "Cities not with first owner, turn 30" },
+  { key: "merges", label: "AI merges" },
   { key: "level1", label: "Cities at level 1" },
   { key: "level2", label: "Cities at level 2" },
   { key: "level3", label: "Cities at level 3" },
@@ -291,6 +299,9 @@ async function runWorker(): Promise<void> {
   const mercenaries = { hired: 0, toppedUp: 0 };
   // Versions before generals have none: every generals row shows 0.
   const withdraws = { done: 0, caught: 0, fledCaught: 0, destroyed: 0 };
+  // Battle lengths, early conquest and merges: how fronts (formations) change the fighting.
+  const maxRounds: number = await load("src/data/combat.js").then((m) => m.COMBAT.maxRounds, () => 30);
+  const fighting = { rounds: [] as number[], atLimit: 0, early: 0, merges: 0 };
   // Chases: battles against remnants, battered armies lingering abroad, and where beaten armies run.
   const regimentSizeOf: (unit: string) => number = await load("src/data/units.js").then((m) => m.regimentSize ?? (() => 100), () => () => 100);
   const chase = { remnant: 0, battered: 0, stragglers: 0, flights: 0, farther: 0 };
@@ -317,6 +328,7 @@ async function runWorker(): Promise<void> {
       readLog(s);
       watchRebels(s);
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
+      if (s.turn === 30) fighting.early = Object.values(s.cities).filter((c) => firstOwners![c.id] !== c.owner).length;
       const aiFactions = new Set(s.factions.filter((f) => f.controller === "ai" && f.id !== "rebels").map((f) => f.id));
       for (const a of Object.values(s.armies)) {
         if (!aiFactions.has(a.owner)) continue;
@@ -364,6 +376,8 @@ async function runWorker(): Promise<void> {
         : given;
       for (const battle of after.battles) {
         if (battle.id < before.nextBattleNumber) continue;
+        fighting.rounds.push(battle.rounds);
+        if (battle.rounds >= maxRounds) fighting.atLimit++;
         if (!battle.loserFled) withdraws.destroyed++;
         if (soldiersIn(battle.defenderForces) < soldiersIn(battle.attackerForces) / 4) chase.remnant++;
         const held = Object.values(before.armies).find((a) => a.tile === battle.tile);
@@ -381,6 +395,7 @@ async function runWorker(): Promise<void> {
         if (homeDistance(before, a.owner, a.tile) > homeDistance(before, a.owner, was)) chase.farther++;
       }
       readLog(after);
+      if (action.type === "mergeRegiments") fighting.merges++;
       if (action.type === "settleCity") takenOn.set(action.cityId, after.turn);
       for (const entry of after.log) {
         if (entry.id < before.nextLogNumber) continue;
@@ -471,6 +486,10 @@ async function runWorker(): Promise<void> {
     factionsFallen: state.factions.filter((f) => !f.alive && f.id !== "rebels").length,
     citiesChangedHands: cities.filter((c) => firstOwners && firstOwners[c.id] !== c.owner).length,
     battles: state.nextBattleNumber - 1,
+    battleRounds: Math.round(median(fighting.rounds) * 10),
+    maxRoundsShare: percent(fighting.atLimit, fighting.rounds.length),
+    earlyConquests: fighting.early,
+    merges: fighting.merges,
     level1: level(1),
     level2: level(2),
     level3: level(3),
