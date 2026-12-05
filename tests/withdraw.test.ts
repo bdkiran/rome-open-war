@@ -179,6 +179,28 @@ describe("besiegers", () => {
     assert.equal(sally.pendingAttack, null, "no question: the besiegers fight");
     assert.equal(sally.nextBattleNumber, battles + 1);
   });
+
+  it("beaten by a sally, can't withdraw from the follow-up attack", () => {
+    let state = emptyGame();
+    const carthago = Object.values(state.cities).find((c) => c.name === "Carthago")!;
+    const outside = topo.neighbors(carthago.tile).find((t) => TERRAIN[state.tiles[t].terrain].passable && !cityAt(state, t))!;
+    state = withArmy(state, "rome-a", "rome", outside, regiments("spearmen", 3));
+    state = withArmy(state, "carth-g", "carthage", carthago.tile, regiments("spearmen", 10));
+    state = apply(state, "rome", { type: "besiege", armyId: "rome-a", target: carthago.tile });
+    while (currentFaction(state).id !== "carthage") state = apply(state, currentFaction(state).id, { type: "endTurn" });
+    let s = apply(state, "carthage", attackAction(state, "carth-g", outside));
+    const fled = Object.values(s.armies).find((a) => a.owner === "rome");
+    assert.ok(fled, "the besiegers got away");
+    assert.equal(fled.withdrew, true);
+
+    // Another Carthaginian army catches them: fought at once, no question.
+    const beside = topo.neighbors(fled.tile).find((t) => !armyAt(s, t) && TERRAIN[s.tiles[t].terrain].passable && !cityAt(s, t))!;
+    s = withArmy(s, "carth-b", "carthage", beside, regiments("spearmen", 4));
+    const battles = s.nextBattleNumber;
+    const caught = apply(s, "carthage", attackAction(s, "carth-b", fled.tile));
+    assert.equal(caught.pendingAttack, null);
+    assert.equal(caught.nextBattleNumber, battles + 1);
+  });
 });
 
 describe("the AI as defender", () => {

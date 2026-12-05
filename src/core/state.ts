@@ -176,8 +176,8 @@ export interface Army {
   /** Where the army is marching over several turns, if anywhere. */
   destination: TileId | null;
   /**
-   * Withdrew from an attack since its owner's last turn: it can't withdraw
-   * again until then (cleared at the start of the owner's turn). Absent otherwise.
+   * Withdrew from an attack, or fled a lost battle, since its owner's last
+   * turn: it can't withdraw again until then (cleared at the start of the owner's turn). Absent otherwise.
    */
   withdrew?: true;
 }
