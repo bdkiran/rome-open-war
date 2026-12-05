@@ -1,5 +1,6 @@
 import type { GameContext } from "@/core/context.js";
 import {
+  addLog,
   armiesOf,
   armyAt,
   armySoldiers,
@@ -714,3 +715,51 @@ export function describeRegiments(regiments: readonly Regiment[]): string {
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
+// ---- Disbanding ----------------------------------------------------------
+
+/**
+ * Whether these regiments can be disbanded: the faction's own, standing in
+ * its own territory, not shut up in a besieged city, and none of them a
+ * general's bodyguard.
+ */
+export function canDisband(state: GameState, factionId: FactionId, armyId: ArmyId, regimentIds: readonly RegimentId[]): Check {
+  const army = state.armies[armyId];
+  if (!army || army.owner !== factionId) return { ok: false, reason: "That army isn't yours." };
+  const chosen = pickRegiments(army, regimentIds);
+  if (!chosen || chosen.length === 0) return { ok: false, reason: "Choose which regiments to disband." };
+  if (chosen.some((r) => r.general)) return { ok: false, reason: "A general's bodyguard can't be disbanded." };
+  if (state.territory[army.tile]?.owner !== factionId) return { ok: false, reason: "Regiments can only be disbanded in your own territory." };
+  if (besiegedCity(state, army)) return { ok: false, reason: "A besieged garrison can't disband: its city is shut in." };
+  return { ok: true };
+}
+
+/** The city disbanded soldiers on a tile go home to: the one whose land it is. */
+export function disbandCity(state: GameState, tile: TileId): City | undefined {
+  const claim = state.territory[tile];
+  return claim ? state.cities[claim.cityId] : undefined;
+}
+
+/**
+ * Disbands regiments: they leave the army (an army left empty is gone), their
+ * upkeep stops, and their soldiers, hired or trained, join the people of the
+ * city whose land they stood in, ARMY_RULES.populationPerSoldier each. Call
+ * canDisband first.
+ */
+export function disband(state: GameState, armyId: ArmyId, regimentIds: readonly RegimentId[]): GameState {
+  const army = state.armies[armyId];
+  const gone = new Set(regimentIds);
+  const leaving = army.regiments.filter((r) => gone.has(r.id));
+  const kept = army.regiments.filter((r) => !gone.has(r.id));
+  const armies = { ...state.armies };
+  if (kept.length > 0) armies[armyId] = { ...army, regiments: kept };
+  else delete armies[armyId];
+  const city = disbandCity(state, army.tile)!;
+  const people = leaving.reduce((sum, r) => sum + r.soldiers, 0) * ARMY_RULES.populationPerSoldier;
+  const next: GameState = { ...state, armies, cities: { ...state.cities, [city.id]: { ...city, population: city.population + people } } };
+  const name = getFaction(state, army.owner)?.shortName ?? "A faction";
+  const what = leaving.length === 1 ? "a regiment" : `${leaving.length} regiments`;
+  return addLog(next, `${name} disbanded ${what}: ${people.toLocaleString("en-US")} people went home to ${city.name}.`, {
+    kind: "recruitment",
+    factions: [army.owner],
+  });
+}

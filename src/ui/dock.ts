@@ -12,7 +12,7 @@ import type { TileId } from "@/map/topology.js";
 import { describeAttackArmor, describeSpecials, formatNumber } from "@/render/format.js";
 import { portraitSvg } from "@/render/portraits.js";
 import { scoutSvg } from "@/render/figures.js";
-import { besiegedCity, canMerge, regimentUpkeep } from "@/systems/armies.js";
+import { besiegedCity, canDisband, canMerge, disbandCity, regimentUpkeep } from "@/systems/armies.js";
 import { cityLevel } from "@/systems/buildings.js";
 import { cityStats } from "@/systems/cities.js";
 import { cityDefense, defenseBonusAt } from "@/systems/combat.js";
@@ -255,7 +255,7 @@ function tileFacts(input: InfoPanelInput, tile: TileId): string {
 
 /**
  * The tabs over the middle's slots (ten for an army's regiments, one per
- * building line in Town), with the army's own orders (Merge, Cancel march)
+ * building line in Town), with the army's own orders (Merge, Disband, Cancel march)
  * on the right of the tab row.
  */
 function tabbed(input: InfoPanelInput, tabs: DockTab[], shown: DockTab, slots: string): string {
@@ -278,7 +278,28 @@ function tabActions(input: InfoPanelInput, shown: DockTab): string {
   // A field army's march is cancelled from its order slots; a garrison's, here.
   if (city && army.destination) parts.push(`<button type="button" class="bar-action" data-cancel-march="${army.id}">Cancel march</button>`);
   if (canMerge(army)) parts.push(`<button type="button" class="bar-action" data-merge="${army.id}" title="Merge damaged regiments of the same type into fuller ones. Free, and takes no movement.">Merge</button>`);
+  parts.push(disbandAction(input, army));
   return parts.join("");
+}
+
+/**
+ * Disband for the ticked regiments, which asks first: "Disband 2 regiments?
+ * 440 go home to Capua." Greyed out, with the reason, where it isn't allowed.
+ */
+function disbandAction(input: InfoPanelInput, army: Army): string {
+  const ids = army.regiments.filter((r) => input.chosenRegiments.has(r.id)).map((r) => r.id);
+  if (ids.length === 0) return "";
+  const check = canDisband(input.state, input.humanId!, army.id, ids);
+  if (!check.ok) return `<button type="button" class="bar-action" disabled title="${escapeHtml(check.reason)}">Disband</button>`;
+  const soldiers = army.regiments.filter((r) => input.chosenRegiments.has(r.id)).reduce((sum, r) => sum + r.soldiers, 0);
+  const home = disbandCity(input.state, army.tile)?.name ?? "";
+  const what = ids.length === 1 ? "1 regiment" : `${ids.length} regiments`;
+  if (!input.confirmDisband) {
+    return `<button type="button" class="bar-action" data-ask-disband title="Disband the ticked regiments: their upkeep stops and the soldiers go home to ${escapeHtml(home)}. No refund.">Disband</button>`;
+  }
+  return `<span class="dock-tab-note">Disband ${what}? ${formatNumber(soldiers)} go home to ${escapeHtml(home)}.</span>` +
+    `<button type="button" class="bar-action" data-disband="${army.id}">Disband</button>` +
+    `<button type="button" class="bar-action" data-keep-army>Keep</button>`;
 }
 
 /** "Building Farms: 2 turns" for the first thing in the city's construction queue. */
