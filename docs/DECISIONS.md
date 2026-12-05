@@ -1337,7 +1337,13 @@ in detail, and `npm run levers` covers the economy.
   scoreboard went, nothing showed whose turn it was. Shields in turn order,
   the current one larger and named, three either side (dimmed once they've
   played); empty places keep the current shield centred. Event banners moved
-  down under it.
+  down under it. Each faction's shield bears an emblem tied to it (Rome the
+  eagle, Samnites the bull, Carthage Tanit, Macedon the Vergina sun, Greeks
+  the owl, Seleucids the anchor, Egypt the ankh, Gauls the boar, Numidia the
+  horse, Germani the Tiwaz rune, Scythians the bow, Thrace the pelta,
+  Celtiberians the falcata, Britons the triskele, Dacians the draco, Pontus
+  the star and crescent), drawn as SVG in `render/emblems.ts` and keyed by
+  faction id, so a faction without one shows its initial and saves are untouched.
 - **The bottom bar's ends stand taller than its middle**, and its slot cards
   keep a fixed size, centred, instead of stretching across wide screens.
 

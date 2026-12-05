@@ -1,18 +1,19 @@
 import { type FactionId, type GameState } from "@/core/state.js";
 import { isRebels } from "@/data/rebels.js";
 import { contrastText } from "@/render/colors.js";
+import { emblemOrInitial } from "@/render/emblems.js";
 import { escapeHtml } from "@/ui/html.js";
 
 /** How many factions the turn bar shows on each side of the one taking its turn. */
 const SIDE = 3;
 
-/** A shield in a faction's colour with its initial, for the turn bar. */
-function shield(color: string, initial: string): string {
+/** A shield in a faction's colour bearing its emblem (or its initial), for the turn bar. */
+function shield(id: string, color: string, initial: string): string {
   return `
     <svg viewBox="0 0 40 46" aria-hidden="true">
       <path d="M3 3h34v17c0 12-8 19-17 23C11 39 3 32 3 20z" fill="${escapeHtml(color)}" stroke="#1b252b" stroke-width="2.5"/>
       <path d="M6.5 6.5h27v13.5c0 9.5-6.2 15.3-13.5 18.8C12.7 35.3 6.5 29.5 6.5 20z" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
-      <text x="20" y="25" text-anchor="middle" dominant-baseline="middle" fill="${contrastText(color)}">${escapeHtml(initial)}</text>
+      <g transform="translate(8 8.4)">${emblemOrInitial(id, initial, contrastText(color), escapeHtml(color))}</g>
     </svg>`;
 }
 
@@ -38,7 +39,7 @@ export function renderTurnBar(state: GameState, humanId: FactionId | null): stri
     const you = faction.id === humanId ? " (you)" : "";
     return `
       <li class="turn-shield ${phase}" title="${escapeHtml(faction.name + you)}">
-        ${shield(faction.color, faction.shortName.charAt(0))}
+        ${shield(faction.id, faction.color, faction.shortName.charAt(0))}
         ${phase === "now" ? `<span class="turn-shield-name">${escapeHtml(faction.name)}</span>` : ""}
       </li>`;
   }).join("");

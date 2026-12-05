@@ -201,7 +201,8 @@ goes as far as it can and halts where that army blocks it (in its zone of
 control, or just short of it), which brings it into sight.
 
 **Watching enemy turns.** A bar across the top shows whose turn it is: their
-shield, larger and named, between the factions that have already played this
+shield (each faction has its emblem: Rome's eagle, Carthage's sign of Tanit,
+Macedon's sun…), larger and named, between the factions that have already played this
 round (dimmed) and those still to come. Whatever the other factions do within your
 sight plays out on the map, one move at a time: the camera glides to it,
 their armies march (faster than yours), and battles flash on the

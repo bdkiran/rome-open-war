@@ -1116,7 +1116,6 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
   transition: opacity 200ms ease-out;
 }
 .turn-shield svg { display: block; width: 32px; height: auto; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4)); }
-.turn-shield text { font-family: var(--serif); font-size: 19px; font-weight: 700; }
 .turn-shield.done { opacity: 0.38; }
 .turn-shield.empty { visibility: hidden; }
 .turn-shield.next { opacity: 0.85; }
