@@ -662,6 +662,9 @@ button.queue-cancel:hover { color: #fff; background: #b8432f; }
 .overview-body { min-height: 0; overflow-y: auto; padding-top: 16px; }
 @media (prefers-reduced-motion: reduce) { .overview-card { animation: none; } }
 .modal.city-screen { bottom: var(--dock-height); grid-template-rows: minmax(0, 1fr); }
+/* No dimmed backdrop: the map stays in view and takes clicks around the card. */
+.modal.city-screen { background: none; pointer-events: none; }
+.city-screen-card { pointer-events: auto; }
 .city-screen-card {
   display: flex;
   flex-direction: column;

@@ -1001,11 +1001,8 @@ function handlePanelClick(e: MouseEvent): void {
 }
 dockMain.addEventListener("click", handlePanelClick);
 dockPopup.addEventListener("click", handlePanelClick);
-cityScreen.addEventListener("click", (e) => {
-  // A click on the dimmed map around the card goes back to the map.
-  if (e.target === cityScreen) closeCityScreen();
-  else handlePanelClick(e);
-});
+// No backdrop: a click on the map around it goes to the map (another of your cities switches the screen to it; anywhere else closes it).
+cityScreen.addEventListener("click", handlePanelClick);
 
 // ---- UI updates ---------------------------------------------------------
 

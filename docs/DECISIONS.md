@@ -1374,7 +1374,9 @@ in detail, and `npm run levers` covers the economy.
   beside it), then the tabs as small tiles (art, name, pips, price) with
   everything else in tooltips (income's make-up, land gold, unit stats, why
   something's blocked). The owner and Taxes rows went: it's always the
-  player's city, and the selector shows the rate. No governor yet.
+  player's city, and the selector shows the rate. No governor yet. No
+  dimmed backdrop either: the map stays in view, and clicking it closes the
+  screen.
 - **The bottom bar's ends stand taller than its middle**, and its slot cards
   keep a fixed size, centred, instead of stretching across wide screens.
 

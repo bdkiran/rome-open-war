@@ -101,8 +101,9 @@ to look at the map, but no more orders go through, or play again.
   needs, the tax rate (the arrows lower or raise it) and the Construction
   (what it can build next), Recruitment and Retraining tabs as small tiles
   (hover one for what it does, costs and needs). Tab, Shift+Tab
-  or its ◀ ▶ buttons step through your cities without closing it; Escape, ×
-  or a click outside it goes back to the map. **Hire** opens the
+  or its ◀ ▶ buttons step through your cities without closing it (so does
+  clicking another of your cities on the map); Escape, × or a click elsewhere
+  on the map goes back to the map. **Hire** opens the
   mercenaries for hire around the city
 - With one of your armies outside a city selected, the order buttons are
   **Hire** (mercenaries), **Watchtower** (built on the tile it stands on),
