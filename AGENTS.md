@@ -26,6 +26,11 @@ npm run compare -- [--base REF] [--seeds 4] [--turns 100] [--garrison]
 npm run units -- [--tier 1|2|3] [--battles N]
                          # units report: matchups, equal-gold odds, each
                          # unit's worth in an army (gold, people, stack room)
+npm run armies -- [--gold N] [--tier 1|2|3] [--terrain plains|forest|city] [--seed N]
+                         # army balance report: random mixed armies of up to
+                         # 10 regiments fought against each other (full stacks,
+                         # or equal gold with --gold): each unit's fitted worth,
+                         # pure armies, and the best armies a search finds
 npm run army-model       # rebuilds models/knight.glb (the army figure and
                          # its culture kits) from models/source/
 ```
@@ -113,6 +118,7 @@ tools/         build_europe_map.py (map generator), simulation.ts (plays a
                game in Node), simulate.ts (the balance report), compare.ts
                (several seeds, two versions side by side), economy.ts
                (peacetime economy model), levers.ts (the levers report), units.ts (the units report),
+               armies.ts (the army balance report),
                buildArmyModel.ts (builds models/knight.glb)
 models/        .glb models listed in models/models.json (models/README.md);
                source/ holds the files they're built from
@@ -176,7 +182,8 @@ be swapped in through a scenario.
    spread across 1–3, treasuries not piling up, and factions still
    conquering each other.
    For taxes, conquest or the AI's economic choices, also `npm run levers`.
-   For unit stats or prices, also `npm run units`.
+   For unit stats or prices, also `npm run units` and `npm run armies`
+   (full stacks, and `-- --gold 800` / `-- --gold 1500`).
 4. For UI or map changes: check in a browser. Headless Chromium can run the
    3D map with `--use-gl=angle --use-angle=swiftshader
    --enable-unsafe-swiftshader`. The debug hook at the end of `src/main.ts`
