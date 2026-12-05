@@ -17,8 +17,10 @@ import {
   canMarch,
   canMove,
   armyHolding,
+  canDisband,
   canMerge,
   cancelMarch,
+  disband,
   mergeRegiments,
   march,
   moveRegiments,
@@ -70,6 +72,8 @@ export type Action =
   | { type: "cancelMarch"; armyId: ArmyId }
   /** Combines an army's damaged regiments of the same type into as few as possible. */
   | { type: "mergeRegiments"; armyId: ArmyId }
+  /** Disbands regiments standing in the faction's own territory: their soldiers go home to that city's people. */
+  | { type: "disbandRegiments"; armyId: ArmyId; regimentIds: RegimentId[] }
   /** Queues regiments in the army standing in one of your cities for retraining back to full strength. */
   | { type: "replenish"; cityId: CityId; regimentIds: RegimentId[] }
   /** Calls off your siege of a city. */
@@ -251,6 +255,12 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
       if (!army || army.owner !== factionId) return { ok: false, reason: "That army isn't yours." };
       if (!canMerge(army)) return { ok: false, reason: "There are no regiments of the same type to merge." };
       return { ok: true, state: mergeRegiments(state, action.armyId) };
+    }
+
+    case "disbandRegiments": {
+      const check = canDisband(state, factionId, action.armyId, action.regimentIds);
+      if (!check.ok) return check;
+      return { ok: true, state: disband(state, action.armyId, action.regimentIds) };
     }
 
     case "replenish": {

@@ -186,6 +186,11 @@ let popup: DockPopup = null;
 let scoutPicked = true;
 /** Dismiss was clicked once for the selected scout: the bar asks to confirm it. */
 let confirmDismiss = false;
+/**
+ * Disband was clicked once: the army and ticked regiments it was clicked for.
+ * The bar asks to confirm only while the selection and ticks still match.
+ */
+let confirmDisband: string | null = null;
 let barTabFor: TileId | null = null;
 /** Regiments queued for retraining, and the city they're queued in. */
 let retrainQueue = new Set<RegimentId>();
@@ -1020,11 +1025,23 @@ function handlePanelClick(e: MouseEvent): void {
     dispatch({ type: "setTaxRate", cityId: city.id, rate: target.dataset.tax as TaxRate });
   } else if (target.dataset.merge) {
     dispatch({ type: "mergeRegiments", armyId: target.dataset.merge });
+  } else if (target.dataset.askDisband !== undefined) {
+    confirmDisband = disbandKey(state);
+    renderInfo(state);
+  } else if (target.dataset.keepArmy !== undefined) {
+    confirmDisband = null;
+    renderInfo(state);
+  } else if (target.dataset.disband) {
+    confirmDisband = null;
+    const army = state.armies[target.dataset.disband];
+    const ids = army ? army.regiments.filter((r) => chosen.has(r.id)).map((r) => r.id) : [];
+    dispatch({ type: "disbandRegiments", armyId: target.dataset.disband, regimentIds: ids });
   } else if (target.dataset.regiment) {
     // A regiment box in the army panel: tick or untick it.
     const id = target.dataset.regiment;
     if (chosen.has(id)) chosen.delete(id);
     else chosen.add(id);
+    confirmDisband = null;
     refreshHighlights(state);
     renderInfo(state);
     requestRedraw();
@@ -1083,7 +1100,15 @@ function infoInput(state: GameState) {
     scoutPicked,
     orderedScout: selectedScout(state)?.id ?? null,
     confirmDismiss,
+    confirmDisband: confirmDisband !== null && confirmDisband === disbandKey(state),
   };
+}
+
+/** The selected army and its ticked regiments, as one string: what a Disband click was for. */
+function disbandKey(state: GameState): string | null {
+  const army = selectedArmy(state);
+  if (!army) return null;
+  return `${army.id}:${army.regiments.filter((r) => chosen.has(r.id)).map((r) => r.id).join(",")}`;
 }
 
 /** A newly selected tile opens the bar on its first tab. */
@@ -1093,6 +1118,7 @@ function syncBarTab(): void {
     barTabFor = view.selected;
     scoutPicked = true;
     confirmDismiss = false;
+    confirmDisband = null;
     popup = null;
   }
 }

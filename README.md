@@ -143,8 +143,9 @@ to look at the map, but no more orders go through, or play again.
   step through the others, and the check mark (or Enter) dismisses it and opens
   the next. They last only that turn: ending your turn clears them
 - In the bottom bar's Army tab: Merge combines damaged regiments of the same
-  type. Leave some regiments unticked to split the army; move onto a
-  friendly army to merge
+  type, and Disband sends the ticked regiments home (it asks first). Leave
+  some regiments unticked to split the army; move onto a friendly army to
+  merge
 - End turn with the button in the bar's corner or Enter. Each turn is a
   year, from 218 BC: the top-left panel, the report screen and battle results show the
   year (the turn number is in its tooltip)
@@ -226,7 +227,8 @@ gold and 4 gold a turn: a lone spy, not a regiment, shown in a dark hooded
 cloak with no weapons. It moves 20 points a turn
 (cavalry move 16), sees 5 tiles, ignores zones of control, and rides through
 armies and cities, enemy ones too. It never fights, blocks nothing, and can't be
-killed; it only goes if its faction falls, or if you dismiss it (no refund).
+killed; it only goes if its faction falls, or if you dismiss it (no refund;
+dismissed in your own territory, it joins the people of the city whose land it's in).
 It stands in the middle of its tile; on a tile with an army or a city it's inside
 it and isn't drawn. It can't share a tile with another of your scouts. Select its
 tile (with an army or city there, open the bottom bar's **Agents** tab) and its
@@ -551,6 +553,13 @@ and are always basic. A besieged city can't hire.
 **Upkeep** is paid at the end of each of your turns, after income. If the
 treasury can't cover it, gold goes below zero: while in debt you can't train
 or hire new regiments, but your armies (mercenaries too) stay intact.
+
+**Disbanding.** Regiments standing in your own territory can be disbanded: tick
+them and click **Disband** in the bar's Army tab, then confirm. Their upkeep stops at
+once and their soldiers go home, one person each, to the city whose land they stand
+in, hired mercenaries as much as trained ones. There's no refund, and their experience
+is lost. Not outside your own territory, not in a besieged city (its garrison is shut
+in), and never a general's bodyguard. The AI doesn't disband.
 
 **Stacks.** An **army** is a stack of up to 10 regiments on one tile, and
 only one army can stand on a tile. Selecting an army chooses every regiment
