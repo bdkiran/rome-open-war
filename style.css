@@ -1,8 +1,13 @@
 :root {
   --sea: #2b5063;
   --slate: rgba(25, 38, 46, 0.9);
-  /* The bottom bar's height, and the room it keeps clear at the bottom of the screen. */
+  /* The bottom bar's height at its raised ends, its lower middle, and the room it keeps clear at the bottom of the screen. */
   --dock-height: 176px;
+  --dock-low: 140px;
+  /* How far the bar's raised ends are cut back at their inner top corner. */
+  --dock-bevel: 18px;
+  /* The widest a regiment or building slot gets; narrow windows shrink them. */
+  --dock-slot: 72px;
   --bar-space: calc(var(--dock-height) + 12px);
   --bone: #ece4d0;
   --bone-dim: #b9b19e;
@@ -1192,9 +1197,11 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 .box-grid.units.mercs + .action { margin-top: 6px; }
 
 /* ---- The bottom bar ----------------------------------------------------------
-   One solid band across the bottom: what's selected, its regiments or buildings
-   (Army / Town tabs over ten slots), four order slots, then the city selector and
-   End turn. The map stops above it. */
+   A band across the bottom whose two ends stand taller than its middle: on the
+   left what's selected, on the right the city selector and End turn; between
+   them, lower, its regiments or buildings (Army / Town tabs over ten slots) and
+   four order slots. The bar itself is see-through, so the map shows (and takes
+   clicks) above the lower middle; each part paints its own background. */
 .dock {
   position: fixed;
   left: 0;
@@ -1203,21 +1210,53 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
   z-index: 2;
   height: var(--dock-height);
   display: flex;
+  align-items: flex-end;
   box-sizing: border-box;
-  background: #121c22;
-  border-top: 2px solid #8a7337;
   overflow-x: auto;
+  pointer-events: none;
 }
 .dock-main { display: contents; }
 .dock-selection,
 .dock-middle,
 .dock-orders,
-.dock-turn { box-sizing: border-box; height: 100%; }
+.dock-turn { box-sizing: border-box; pointer-events: auto; }
+.dock-middle,
+.dock-orders { height: var(--dock-low); background: #121c22; border-top: 2px solid #8a7337; }
+/* The raised ends: a brass edge along the top that turns down the inner side to
+   meet the middle's top edge, cut back at the inner corner. Drawn as two clipped
+   layers behind the content (brass, then the dark face inset by the edge). */
+.dock-selection,
+.dock-turn { position: relative; isolation: isolate; height: 100%; }
+.dock-selection::before,
+.dock-turn::before,
+.dock-selection::after,
+.dock-turn::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.dock-selection::before,
+.dock-turn::before { inset: 0; background: #8a7337; }
+.dock-selection::after,
+.dock-turn::after { inset: 2px 0 0; background: #121c22; }
+.dock-selection::before {
+  clip-path: polygon(0 0, calc(100% - var(--dock-bevel)) 0, 100% var(--dock-bevel), 100% 100%, 0 100%);
+}
+.dock-selection::after {
+  clip-path: polygon(
+    0 0, calc(100% - 2px - var(--dock-bevel)) 0, calc(100% - 2px) var(--dock-bevel),
+    calc(100% - 2px) calc(var(--dock-height) - var(--dock-low)), 100% calc(var(--dock-height) - var(--dock-low)),
+    100% 100%, 0 100%);
+}
+.dock-turn::before {
+  clip-path: polygon(var(--dock-bevel) 0, 100% 0, 100% 100%, 0 100%, 0 var(--dock-bevel));
+}
+.dock-turn::after {
+  clip-path: polygon(
+    calc(2px + var(--dock-bevel)) 0, 100% 0, 100% 100%, 0 100%,
+    0 calc(var(--dock-height) - var(--dock-low)), 2px calc(var(--dock-height) - var(--dock-low)),
+    2px var(--dock-bevel));
+}
 .dock-selection {
   flex: none;
   width: 280px;
-  padding: 14px 20px;
-  border-right: 1px solid rgba(236, 228, 208, 0.14);
+  padding: 18px 24px 14px 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1256,7 +1295,7 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 .dock-general-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 
 .dock-middle { flex: 1 1 auto; min-width: 360px; padding: 0 16px 12px; display: flex; flex-direction: column; }
-.dock-tabs { flex: none; display: flex; align-items: stretch; gap: 2px; height: 32px; border-bottom: 1px solid rgba(236, 228, 208, 0.14); }
+.dock-tabs { flex: none; width: 100%; max-width: calc(10 * var(--dock-slot) + 54px); margin: 0 auto; display: flex; align-items: stretch; gap: 2px; height: 32px; border-bottom: 1px solid rgba(236, 228, 208, 0.14); }
 button.dock-tab {
   padding: 0 16px;
   font-size: 13px;
@@ -1276,7 +1315,8 @@ button.dock-tab[aria-selected="true"] { color: var(--bone); background: rgba(224
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, var(--dock-slot)));
+  justify-content: center;
   gap: 6px;
   padding-top: 10px;
 }
@@ -1335,9 +1375,8 @@ button.dock-order[aria-pressed="true"] .dock-order-sub { color: #3a3220; }
 
 .dock-turn {
   flex: none;
-  width: 156px;
-  padding: 12px 14px;
-  border-left: 1px solid rgba(236, 228, 208, 0.14);
+  width: 164px;
+  padding: 18px 14px 12px 22px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1359,8 +1398,8 @@ button.end-turn {
 
 /* What an order button opened (mercenaries, or which city to besiege), just above the bar's orders. */
 .dock-popup {
-  right: 164px;
-  bottom: calc(var(--dock-height) + 8px);
+  right: 172px;
+  bottom: calc(var(--dock-low) + 8px);
   z-index: 3;
   width: min(440px, calc(100vw - 32px));
 }
@@ -1395,7 +1434,7 @@ button.save-choice { display: flex; justify-content: space-between; gap: 12px; f
 .start-save-message { margin: 10px 0 0; color: #f0806f; font-size: 14px; }
 
 @media (max-width: 1360px) {
-  .dock-selection { width: 240px; padding: 12px 16px; }
+  .dock-selection { width: 248px; padding: 16px 22px 12px 16px; }
   .dock-orders { width: 272px; }
 }
 
