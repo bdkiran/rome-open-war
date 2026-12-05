@@ -27,6 +27,12 @@ export const COMBAT = {
    * Once until its owner's next turn.
    */
   withdrawTiles: 3,
+  /**
+   * Share of its movement an army that withdrew starts its owner's next turn
+   * with (rounded down to half points), so it can't march straight back and
+   * attack.
+   */
+  withdrawMovement: 0.25,
   /** Share of a routed army's survivors lost as it flees, whoever chases it. */
   routLoss: 0.1,
   /** Fleeing soldiers cut down by each of the winner's surviving horsemen (counted at their tier's stats). */

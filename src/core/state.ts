@@ -177,9 +177,15 @@ export interface Army {
   destination: TileId | null;
   /**
    * Withdrew from an attack since its owner's last turn: it can't withdraw
-   * again until then (cleared at the start of the owner's turn). Absent otherwise.
+   * again until then, and starts that turn with only COMBAT.withdrawMovement
+   * of its movement (cleared at the start of the owner's turn). Absent otherwise.
    */
   withdrew?: true;
+  /**
+   * Fled a lost battle since its owner's last turn: it can't withdraw until
+   * then (cleared at the start of the owner's turn). Absent otherwise.
+   */
+  fled?: true;
 }
 
 /**

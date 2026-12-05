@@ -400,7 +400,8 @@ export function cityDefense(city: { buildings: { walls: number }; siegeWorks?: n
 // survivors, up to COMBAT.fleeTiles tiles, losing more on the way. An army
 // that can't flee fights to the death and is destroyed: a garrison defending
 // its city, a besieged garrison, or one with nowhere to go. An army that
-// fought from its own city falls back inside its walls.
+// fought from its own city falls back inside its walls. An army that fled
+// can't withdraw from another attack until its owner's next turn.
 
 /**
  * Soldiers a routed side loses as it flees: a share of its survivors, plus
@@ -557,7 +558,8 @@ function rout(
       const n = after.get(r.id);
       return n === undefined ? [r] : n > 0 ? [{ ...r, soldiers: n }] : [];
     });
-    if (kept.length > 0) armiesAfter[army.id] = { ...army, regiments: kept };
+    // Having fled, it can't also withdraw from a pursuer before its owner's next turn.
+    if (kept.length > 0) armiesAfter[army.id] = { ...army, regiments: kept, fled: true };
     else delete armiesAfter[army.id];
   }
 
@@ -630,10 +632,11 @@ export function stageAttack(
  * The state after every army defending against a staged attack has
  * withdrawn instead of fighting: each falls back up to COMBAT.withdrawTiles
  * the way a routed army flees (fleeTile), away from the attacker, losing
- * nothing, and can't withdraw again until its owner's next turn. Null if the
+ * nothing, and can't withdraw again until its owner's next turn, which it
+ * starts with only COMBAT.withdrawMovement of its movement. Null if the
  * defence can't withdraw: there's no army to attack, or any army on its side
  * is a garrison in its own city (besieged or not), is holding a siege, has
- * already withdrawn, belongs to the Rebels, or has nowhere to go. A joint defence all falls back
+ * already withdrawn or fled a battle, belongs to the Rebels, or has nowhere to go. A joint defence all falls back
  * or all fights.
  */
 export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | null {
@@ -643,7 +646,7 @@ export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | 
   if (!army || !defender || defender.owner === army.owner || isRebels(defender.owner)) return null;
   const { defenders } = battleSides(ctx, state, army, attack.regimentIds, target);
   const sides = defenders.map((s) => s.army);
-  if (sides.some((a) => a.withdrew || cityAt(state, a.tile)?.owner === a.owner || holdsSiege(ctx, state, a))) return null;
+  if (sides.some((a) => a.withdrew || a.fled || cityAt(state, a.tile)?.owner === a.owner || holdsSiege(ctx, state, a))) return null;
 
   // Off the map first, as a rout does, then each finds its tile in turn.
   const armies = { ...state.armies };
