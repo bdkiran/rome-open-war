@@ -44,7 +44,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { reachableScoutTiles, scoutsOf } from "@/systems/scouts.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { canBuildWatchtower, towersOf } from "@/systems/watchtowers.js";
-import { battlefieldAt, battleSides, battleStrength } from "@/systems/combat.js";
+import { battlefieldAt, battleSides, battleStrength, previewBattle } from "@/systems/combat.js";
 import { canBesiege } from "@/systems/siege.js";
 import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
@@ -95,6 +95,8 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
   // so they're always legal.
   const visible = visibleTiles(ctx, real, factionId);
   const seen = fogged(real, factionId, visible);
+  // One of its armies is attacked: the answer comes before anything else.
+  if (real.pendingAttack?.defender === factionId) return answerAction(ctx, seen);
   const plan = assess(ctx, seen, factionId);
   return (
     settleAction(ctx, seen, factionId) ??
@@ -194,6 +196,18 @@ function taxAction(ctx: GameContext, state: GameState, factionId: FactionId, pla
 function mergeAction(state: GameState, factionId: FactionId): Action | null {
   const army = armiesOf(state, factionId).find(canMerge);
   return army ? { type: "mergeRegiments", armyId: army.id } : null;
+}
+
+/**
+ * The answer to an attack on one of its armies: withdraw when its chance of
+ * holding, by the battle panel's odds from its side and what it can see, is
+ * under AI.withdrawBelow. It fights if it can't judge the odds.
+ */
+function answerAction(ctx: GameContext, seen: GameState): Action {
+  const pending = seen.pendingAttack!;
+  const odds = previewBattle(ctx, seen, pending.armyId, pending.regimentIds, pending.target);
+  const holds = odds ? 1 - odds.winChance : 1;
+  return { type: "answerAttack", choice: holds < AI.withdrawBelow ? "withdraw" : "fight" };
 }
 
 // ---- 1. Attack ----------------------------------------------------------

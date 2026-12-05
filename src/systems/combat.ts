@@ -20,6 +20,7 @@ import { BUILDING_EFFECTS } from "@/data/buildings.js";
 import { COMBAT } from "@/data/combat.js";
 import { EXPERIENCE, experienceLevel, MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
+import { isRebels } from "@/data/rebels.js";
 import { SIEGE } from "@/data/siege.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, regimentSize, TIERS, UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
@@ -427,6 +428,7 @@ function horseman(t: Troops): number {
  * tile or joins one of its own armies with room. It makes for its nearest
  * own city in reach; otherwise for the tile farthest from `enemy`, then the
  * one with the fewest enemy armies next to it. Null if there's nowhere to go.
+ * `reach` is how far it may go: a rout's distance unless told otherwise.
  */
 export function fleeTile(
   ctx: GameContext,
@@ -436,6 +438,7 @@ export function fleeTile(
   regiments: number,
   enemy: TileId,
   closed: TileId | null = null,
+  reach: number = COMBAT.fleeTiles,
 ): TileId | null {
   const blocked = new Set<TileId>(closed ? [closed] : []);
   const room = new Map<TileId, number>();
@@ -452,7 +455,7 @@ export function fleeTile(
   while (queue.length > 0) {
     const tile = queue.shift()!;
     const d = steps.get(tile)!;
-    if (d >= COMBAT.fleeTiles) continue;
+    if (d >= reach) continue;
     for (const n of ctx.topology.neighbors(tile)) {
       // Next door only: a routed army doesn't take a sea crossing.
       if (steps.has(n) || blocked.has(n) || !TERRAIN[state.tiles[n].terrain].passable) continue;
@@ -590,6 +593,75 @@ function placeRegiments(state: GameState, army: Army, tile: TileId, regiments: R
     return { ...state, armies: { ...state.armies, [army.id]: { ...army, tile, destination: null, regiments } } };
   }
   return placeNewArmy(state, army.owner, tile, regiments);
+}
+
+// ---- Withdrawing ---------------------------------------------------------
+
+/** An attack as it will be fought: who attacks, with which regiments, at which tile, after any march. */
+export interface StagedAttack {
+  state: GameState;
+  armyId: ArmyId;
+  regimentIds: RegimentId[];
+  target: TileId;
+}
+
+/**
+ * An attack with any march up to the target done (`via`), as attack() does
+ * before fighting. Call canAttack first.
+ */
+export function stageAttack(
+  ctx: GameContext,
+  state: GameState,
+  armyId: ArmyId,
+  regimentIds: readonly RegimentId[],
+  target: TileId,
+  via?: TileId,
+): StagedAttack {
+  if (via && via !== state.armies[armyId].tile) {
+    const moved = moveRegiments(ctx, state, armyId, regimentIds, via);
+    const holder = armyHolding(moved, regimentIds[0])!;
+    return { state: moved, armyId: holder.id, regimentIds: withArmyMarchedInto(holder, regimentIds), target };
+  }
+  return { state, armyId, regimentIds: [...regimentIds], target };
+}
+
+/**
+ * The state after every army defending against a staged attack has
+ * withdrawn instead of fighting: each falls back up to COMBAT.withdrawTiles
+ * the way a routed army flees (fleeTile), away from the attacker, losing
+ * nothing, and can't withdraw again until its owner's next turn. Null if the
+ * defence can't withdraw: there's no army to attack, or any army on its side
+ * is a garrison in its own city (besieged or not), has already withdrawn,
+ * belongs to the Rebels, or has nowhere to go. A joint defence all falls back
+ * or all fights.
+ */
+export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | null {
+  const { state, target } = attack;
+  const army = state.armies[attack.armyId];
+  const defender = armyAt(state, target);
+  if (!army || !defender || defender.owner === army.owner || isRebels(defender.owner)) return null;
+  const { defenders } = battleSides(ctx, state, army, attack.regimentIds, target);
+  const sides = defenders.map((s) => s.army);
+  if (sides.some((a) => a.withdrew || cityAt(state, a.tile)?.owner === a.owner)) return null;
+
+  // Off the map first, as a rout does, then each finds its tile in turn.
+  const armies = { ...state.armies };
+  for (const a of sides) delete armies[a.id];
+  let next: GameState = { ...state, armies };
+  for (const a of sides) {
+    const tile = fleeTile(ctx, next, a.owner, a.tile, a.regiments.length, army.tile, null, COMBAT.withdrawTiles);
+    if (tile === null) return null;
+    next = placeRegiments(next, a, tile, a.regiments);
+    // Into an army of its own there, or on its own: either way it has used its withdrawal.
+    const placed = armyAt(next, tile)!;
+    next = { ...next, armies: { ...next.armies, [placed.id]: { ...placed, withdrew: true } } };
+  }
+  return next;
+}
+
+/** Whether the defence against an attack could withdraw instead of fighting (see withdrawal). */
+export function canWithdraw(ctx: GameContext, attack: StagedAttack): boolean {
+  return withdrawal(ctx, attack) !== null;
 }
 
 // ---- Attacking ----------------------------------------------------------
@@ -1063,6 +1135,10 @@ export interface BattlePreview {
   attackersCanFlee: boolean;
   /** Whether any of the defenders could flee if beaten. */
   defendersCanFlee: boolean;
+  /** Whether the defence could withdraw instead of fighting (see withdrawal). */
+  defendersMayWithdraw: boolean;
+  /** Where the defenders' first army would fall back to if it withdrew, if it could. */
+  withdrawTo: TileId | null;
   /** Where the battle would be fought, e.g. "near Vostgrad". */
   place: string;
   /** Whether winning would take a city. */
@@ -1112,6 +1188,7 @@ export function previewBattle(
     defenders: escapes(ctx, staged, sides.defenders, lead.tile, city ? target : null),
   };
   const odds = estimateBattle(attackers, defenders, field, staged.rngState, away);
+  const withdrawn = withdrawal(ctx, { state: staged, armyId: lead.id, regimentIds: [...fighting], target });
 
   return {
     attackers,
@@ -1125,6 +1202,8 @@ export function previewBattle(
     ...odds,
     attackersCanFlee: away.attackers.some(Boolean),
     defendersCanFlee: away.defenders.some(Boolean),
+    defendersMayWithdraw: withdrawn !== null,
+    withdrawTo: withdrawn ? Object.values(withdrawn.armies).find((a) => a.withdrew && a.regiments.some((r) => r.id === defenders[0].id))?.tile ?? null : null,
     place: placeName(staged, target),
     cityAtStake: city && city.owner !== army.owner ? city.name : null,
   };

@@ -15,7 +15,7 @@ import { formatYear } from "@/core/calendar.js";
  * is then refused rather than loaded half-broken. Migrating old saves is work
  * for later.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** What a save says about itself: enough to check it and to label its slot. */
 export interface SaveHeader {

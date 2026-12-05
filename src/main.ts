@@ -15,6 +15,7 @@ import {
   type LogEntry,
   type RegimentId,
 } from "@/core/state.js";
+import { COMBAT } from "@/data/combat.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import type { Scenario } from "@/data/scenarios/types.js";
 import type { TaxRate } from "@/data/economy.js";
@@ -32,7 +33,7 @@ import { fogged, visibleTiles } from "@/systems/vision.js";
 import { renderCityScreen, type CityTab } from "@/ui/infoPanel.js";
 import { renderDock, renderDockPopup, type DockPopup, type DockTab } from "@/ui/dock.js";
 import { patchHtml } from "@/ui/patchHtml.js";
-import { hideBattlePanel, showBattlePanel } from "@/ui/battlePanel.js";
+import { hideBattlePanel, showBattlePanel, showDefencePanel } from "@/ui/battlePanel.js";
 import { hideSiegePanel, showSiegePanel } from "@/ui/siegePanel.js";
 import { hideBattleResult, showBattleResult } from "@/ui/battleResult.js";
 import { describeStep } from "@/ui/playbackBanner.js";
@@ -744,11 +745,45 @@ reportElements.dismissAll.addEventListener("click", () => {
 
 /** The attack waiting on the player's choice in the battle panel. */
 let pendingAttack: { action: Action; from: TileId; regimentIds: RegimentId[] } | null = null;
+/** The battle panel is asking the player to answer an enemy's attack (Fight or Withdraw), not proposing one of theirs. */
+let defending = false;
 
 function closeBattlePanel(): void {
   pendingAttack = null;
+  defending = false;
   hideBattlePanel(battlePanel);
   releaseFocus();
+}
+
+/** Whether the game is waiting for the player to answer an enemy's attack. */
+function attackAwaitsPlayer(): boolean {
+  return humanId !== null && controller.getState().pendingAttack?.defender === humanId;
+}
+
+/**
+ * Asks the player to answer an enemy's attack on one of their armies, once
+ * the enemy's march has played and no other dialog is open. It can't be
+ * dismissed: the enemy's turn waits for the answer.
+ */
+function showDefencePrompt(): void {
+  if (!attackAwaitsPlayer() || stepPlaying || defending) return;
+  if (resultQueue.length > 0 || !battleResult.root.hidden || !battlePanel.root.hidden || !siegePanel.root.hidden) return;
+  const state = controller.getState();
+  const pending = state.pendingAttack!;
+  const preview = previewBattle(ctx, state, pending.armyId, pending.regimentIds, pending.target);
+  if (!preview) return;
+  const home = preview.withdrawTo ? cityAt(state, preview.withdrawTo) : undefined;
+  const fallBack = home ? `to ${home.name}` : `${COMBAT.withdrawTiles} tiles`;
+  pendingAttack = null;
+  defending = true;
+  camera.glideTo(topology.tileCenter(pending.target));
+  showDefencePanel(battlePanel, state, preview, fallBack);
+}
+
+/** The player's answer to an enemy's attack: the enemy's turn carries on from it. */
+function answerAttack(choice: "fight" | "withdraw"): void {
+  closeBattlePanel();
+  if (humanId) controller.dispatch(humanId, { type: "answerAttack", choice });
 }
 
 /** Takes keyboard focus off a dialog button that's just been hidden, so shortcuts like Enter work again. */
@@ -757,18 +792,21 @@ function releaseFocus(): void {
 }
 
 battlePanel.fight.addEventListener("click", () => {
+  if (defending) return answerAttack("fight");
   const attack = pendingAttack;
   closeBattlePanel();
   if (attack) order(attack.action, attack.from, attack.regimentIds);
 });
-withdrawButton.addEventListener("click", closeBattlePanel);
+withdrawButton.addEventListener("click", () => (defending ? answerAttack("withdraw") : closeBattlePanel()));
 
 // Escape withdraws from whichever panel is open, before it reaches the map's own Escape (deselect).
 window.addEventListener(
   "keydown",
   (e) => {
     if (e.key !== "Escape") return;
-    if (!battlePanel.root.hidden) closeBattlePanel();
+    // Answering an attack can't be put off: Escape does nothing there.
+    if (defending) e.stopImmediatePropagation();
+    else if (!battlePanel.root.hidden) closeBattlePanel();
     else if (!siegePanel.root.hidden) closeSiegePanel();
     else if (!battleResult.root.hidden) closeBattleResult();
     else if (cityScreenOpen) closeCityScreen();
@@ -1075,6 +1113,7 @@ function closeBattleResult(): void {
   if (resultQueue.length > 0) showNextResult();
   else {
     showNextSettlement();
+    showDefencePrompt();
     checkGameOver(controller.getState());
   }
 }
@@ -1179,6 +1218,8 @@ function stepFocus(step: AiStep): StepFocus | null {
     }
   }
   for (const battle of after.battles) if (battle.id >= before.nextBattleNumber) look(battle.tile, true);
+  // An attack paused for an answer: the army it falls on.
+  if (after.pendingAttack && !before.pendingAttack) look(after.pendingAttack.target, true);
   for (const city of Object.values(after.cities)) {
     const old = before.cities[city.id];
     if (old && (old.owner !== city.owner || (!old.besiegedBy && city.besiegedBy))) look(city.tile, true);
@@ -1227,6 +1268,7 @@ const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
  * battle the player fought open its result, and the AI waits until it's closed.
  */
 async function showAiStep(step: AiStep): Promise<void> {
+  stepPlaying = true;
   try {
     // Set up before the step's state is first drawn, so the attackers stop beside the battlefield.
     if (!skipPlayback) queueClashes(step);
@@ -1234,6 +1276,7 @@ async function showAiStep(step: AiStep): Promise<void> {
   } finally {
     mapView.releaseBattles();
     resultsHeld = false;
+    stepPlaying = false;
   }
   showNextResult();
   const resultsDone = () => resultQueue.length === 0 && Boolean(battleResult.root.hidden);
@@ -1245,6 +1288,8 @@ async function showAiStep(step: AiStep): Promise<void> {
 }
 
 /** The camera, the walks, the clash and the banner of one AI step. */
+let stepPlaying = false;
+
 async function playAiStep(step: AiStep): Promise<void> {
   if (skipPlayback) return;
   const focus = stepFocus(step);
@@ -1351,7 +1396,7 @@ let menuCanSave: boolean | null = null;
  * comes or goes: reading the slots parses every save, too slow for each AI step.
  */
 function drawGameMenu(force = false): void {
-  const canSave = isPlayerTurn() || isGameOver();
+  const canSave = isPlayerTurn() || isGameOver() || attackAwaitsPlayer();
   if (gameMenu.hidden || (!force && canSave === menuCanSave)) return;
   menuCanSave = canSave;
   gameMenu.innerHTML = renderGameMenu(scenario.name, canSave);
@@ -1392,6 +1437,12 @@ let autosavedTurn: number | null = null;
 
 /** At the start of each of the player's turns, once the AI turns are done, the game goes in the autosave. */
 function autosave(state: GameState): void {
+  if (attackAwaitsPlayer()) {
+    // The enemy's turn waits on the player's answer: a save made now reopens on the question.
+    const error = writeSlot("auto", state, scenario.name);
+    if (error) showNotice(error);
+    return;
+  }
   if (!isPlayerTurn() || state.turn === autosavedTurn) return;
   autosavedTurn = state.turn;
   const error = writeSlot("auto", state, scenario.name);
@@ -1452,6 +1503,7 @@ controller.subscribe((state) => {
   queueNewBattles(state);
   showNextResult();
   showNextSettlement();
+  showDefencePrompt();
   checkGameOver(state);
   autosave(state);
   drawGameMenu();

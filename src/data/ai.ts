@@ -64,6 +64,8 @@ export const AI = {
    * this, it lowers the taxes instead of parking an army there.
    */
   orderGarrisonMax: 4,
+  /** An AI army that's attacked withdraws, if it can, when its chance of holding (the battle panel's odds, from its side) is under this. */
+  withdrawBelow: 0.4,
   /** Gold kept back for emergencies before anything is built. */
   buildReserve: 100,
   /**

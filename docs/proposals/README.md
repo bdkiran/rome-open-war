@@ -29,4 +29,4 @@ and its doc is deleted. This folder only holds open proposals.
 | [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden and strike first at an enemy who walks into them |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |
-| [Withdrawing](withdraw.md) | Proposed | An army that's attacked can fall back 3 tiles with no losses, once a round; a close enemy can still catch it |
+| [Disbanding](disbanding.md) | Proposed | Disband regiments (or dismiss scouts) in your own territory: upkeep stops, and they go home to that city's people |

@@ -1,4 +1,5 @@
 /** Roads are faster to march on, for every army; and marching up to attack keeps your armies together. */
+import { applyFighting } from "./fighting.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { GameContext } from "@/core/context.js";
@@ -153,7 +154,7 @@ describe("marching up to attack", () => {
     const preview = previewBattle(ctx, state, "relief", ["r1", "r2"], besiegerTile, city.tile);
     assert.equal(preview?.attackers.length, all, "the panel counts the garrison");
 
-    const fought = applyAction(ctx, state, "rome", { type: "attack", armyId: "relief", regimentIds: ["r1", "r2"], target: besiegerTile, via: city.tile });
+    const fought = applyFighting(ctx, state, "rome", { type: "attack", armyId: "relief", regimentIds: ["r1", "r2"], target: besiegerTile, via: city.tile });
     assert.ok(fought.ok);
     const battle = fought.state.battles[fought.state.battles.length - 1];
     const soldiers = Object.values(battle.attackerForces).reduce((sum, n) => sum + (n ?? 0), 0);
@@ -186,21 +187,21 @@ describe("attacking", () => {
   it("costs some movement, and the winner can then attack again until it's spent", () => {
     const { state, first, second } = skirmish(strong());
     const ids = ["m1", "m2", "m3"];
-    const one = applyAction(ctx, state, "rome", { type: "attack", armyId: "mine", regimentIds: ids, target: first });
+    const one = applyFighting(ctx, state, "rome", { type: "attack", armyId: "mine", regimentIds: ids, target: first });
     assert.ok(one.ok, "the first attack is allowed");
     const left = one.state.armies.mine.regiments.map((r) => r.movementLeft);
     assert.deepEqual(left, ids.map(() => 12 - COMBAT.attackMovementCost));
 
     // A new enemy comes within reach: any already next to the army would have joined the first battle.
     const newcomer = { id: "second", owner: "carthage", tile: second, destination: null, regiments: [reg("s1", "militia", 10)] };
-    const two = applyAction(ctx, { ...one.state, armies: { ...one.state.armies, second: newcomer } }, "rome", { type: "attack", armyId: "mine", regimentIds: ids, target: second });
+    const two = applyFighting(ctx, { ...one.state, armies: { ...one.state.armies, second: newcomer } }, "rome", { type: "attack", armyId: "mine", regimentIds: ids, target: second });
     assert.ok(two.ok, "so is the second");
     assert.deepEqual(two.state.armies.mine.regiments.map((r) => r.movementLeft), ids.map(() => 0));
   });
 
   it("leaves the winner free to walk away", () => {
     const { state, from, first } = skirmish(strong());
-    const won = applyAction(ctx, state, "rome", { type: "attack", armyId: "mine", regimentIds: ["m1", "m2", "m3"], target: first });
+    const won = applyFighting(ctx, state, "rome", { type: "attack", armyId: "mine", regimentIds: ["m1", "m2", "m3"], target: first });
     assert.ok(won.ok);
     const away = [...reachableTiles(ctx, won.state, won.state.armies.mine, ["m1", "m2", "m3"]).keys()].filter((t) => t !== from);
     assert.ok(away.length > 0);
@@ -208,7 +209,7 @@ describe("attacking", () => {
 
   it("spends what's left when there's less than the cost", () => {
     const { state, first } = skirmish([reg("m1", "spearmen", 180, 3, 2), reg("m2", "spearmen", 180, 3, 2)]);
-    const won = applyAction(ctx, state, "rome", { type: "attack", armyId: "mine", regimentIds: ["m1", "m2"], target: first });
+    const won = applyFighting(ctx, state, "rome", { type: "attack", armyId: "mine", regimentIds: ["m1", "m2"], target: first });
     assert.ok(won.ok);
     assert.deepEqual(won.state.armies.mine.regiments.map((r) => r.movementLeft), [0, 0]);
   });
@@ -217,7 +218,7 @@ describe("attacking", () => {
     const { state, from, first } = skirmish(strong());
     const beside = ctx.topology.neighbors(first).find((t) => t !== from && ctx.topology.neighbors(t).includes(from) && state.tiles[t].terrain !== "water" && !armyAt(state, t) && !Object.values(state.cities).some((c) => c.tile === t))!;
     const withFriend: GameState = { ...state, armies: { ...state.armies, friend: { id: "friend", owner: "rome", tile: beside, destination: null, regiments: [reg("j1", "cavalry", 80, 1, 16)] } } };
-    const won = applyAction(ctx, withFriend, "rome", { type: "attack", armyId: "mine", regimentIds: ["m1", "m2", "m3"], target: first });
+    const won = applyFighting(ctx, withFriend, "rome", { type: "attack", armyId: "mine", regimentIds: ["m1", "m2", "m3"], target: first });
     assert.ok(won.ok);
     assert.equal(won.state.armies.friend.regiments[0].movementLeft, 16 - COMBAT.attackMovementCost);
   });
@@ -228,7 +229,7 @@ describe("attacking", () => {
     const from = ctx.topology.neighbors(city.tile).find((t) => start.tiles[t].terrain !== "water" && !armyAt(start, t))!;
     const state: GameState = { ...start, armies: { ...start.armies, mine: { id: "mine", owner: "rome", tile: from, destination: null, regiments: Array.from({ length: 10 }, (_, i) => reg(`m${i}`, "spearmen", 180, 3)) } } };
     const ids = state.armies.mine.regiments.map((r) => r.id);
-    const stormed = applyAction(ctx, state, "rome", { type: "attack", armyId: "mine", regimentIds: ids, target: city.tile });
+    const stormed = applyFighting(ctx, state, "rome", { type: "attack", armyId: "mine", regimentIds: ids, target: city.tile });
     assert.ok(stormed.ok);
     assert.equal(stormed.state.cities[city.id].owner, "rome");
     assert.ok(armyAt(stormed.state, city.tile)!.regiments.every((r) => r.movementLeft === 0));
@@ -237,7 +238,7 @@ describe("attacking", () => {
   it("ends the move of an army that loses and flees", () => {
     const { state, first } = skirmish([reg("m1", "militia", 100)]);
     const armies = { ...state.armies, first: { ...state.armies.first, regiments: [reg("f1", "spearmen", 180, 3), reg("f2", "spearmen", 180, 3), reg("f3", "spearmen", 180, 3)] } };
-    const lost = applyAction(ctx, { ...state, armies }, "rome", { type: "attack", armyId: "mine", regimentIds: ["m1"], target: first });
+    const lost = applyFighting(ctx, { ...state, armies }, "rome", { type: "attack", armyId: "mine", regimentIds: ["m1"], target: first });
     assert.ok(lost.ok);
     for (const r of lost.state.armies.mine?.regiments ?? []) assert.equal(r.movementLeft, 0);
   });

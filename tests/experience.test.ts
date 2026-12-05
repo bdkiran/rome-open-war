@@ -1,4 +1,5 @@
 /** Regiment experience: levels, what they're worth, and how they're earned and diluted. */
+import { applyFighting } from "./fighting.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applyAction } from "@/core/actions.js";
@@ -35,7 +36,7 @@ function standoff(mine: Regiment[], theirs: Regiment[]): { state: GameState; att
 
 function fight(mine: Regiment[], theirs: Regiment[]): GameState {
   const { state, attacker, target } = standoff(mine, theirs);
-  const result = applyAction(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: mine.map((r) => r.id), target });
+  const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: mine.map((r) => r.id), target });
   assert.ok(result.ok, result.ok ? "" : result.reason);
   return result.state;
 }

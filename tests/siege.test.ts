@@ -1,4 +1,5 @@
 /** Sieges: a garrison is shut in, a beaten siege ends at once, a city restocks fully when one ends, and a dead garrison gives up the city. */
+import { applyFighting } from "./fighting.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applyAction } from "@/core/actions.js";
@@ -161,7 +162,7 @@ describe("the end of a siege", () => {
   it("is broken by a failed storm, so the city doesn't surrender that turn", () => {
     const { ctx, state, roma, carthage } = lastTurn();
     let next: GameState = { ...state, currentFactionIndex: carthage };
-    const storm = applyAction(ctx, next, "carthage", { type: "attack", armyId: "besiegers", regimentIds: ["besieger"], target: roma.tile });
+    const storm = applyFighting(ctx, next, "carthage", { type: "attack", armyId: "besiegers", regimentIds: ["besieger"], target: roma.tile });
     assert.ok(storm.ok);
     next = storm.state;
     assert.equal(next.battles[next.battles.length - 1].attackerWon, false);
@@ -176,7 +177,7 @@ describe("the end of a siege", () => {
   it("is broken when the garrison sallies and beats the besiegers", () => {
     const { ctx, state, roma, garrison, besiegerTile } = lastTurn();
     const ids = state.armies[garrison.id].regiments.map((r) => r.id);
-    const sally = applyAction(ctx, state, "rome", { type: "attack", armyId: garrison.id, regimentIds: ids, target: besiegerTile });
+    const sally = applyFighting(ctx, state, "rome", { type: "attack", armyId: garrison.id, regimentIds: ids, target: besiegerTile });
     assert.ok(sally.ok);
     const report = sally.state.battles[sally.state.battles.length - 1];
     assert.equal(report.attackerWon, true);
@@ -221,7 +222,7 @@ describe("a garrison dying under siege", () => {
 
   it("hands the city to the besieger at once, on the garrison's own turn", () => {
     const { ctx, state, roma, garrison, besiegerTile } = doomedSally();
-    const sally = applyAction(ctx, state, "rome", { type: "attack", armyId: garrison.id, regimentIds: ["g1"], target: besiegerTile });
+    const sally = applyFighting(ctx, state, "rome", { type: "attack", armyId: garrison.id, regimentIds: ["g1"], target: besiegerTile });
     assert.ok(sally.ok);
     const city = sally.state.cities[roma.id];
     assert.equal(city.owner, "carthage");
@@ -248,7 +249,7 @@ describe("a garrison dying under siege", () => {
     delete armies[garrison.id];
     const relief = ctx.topology.neighbors(besiegerTile).find((t) => t !== roma.tile && state.tiles[t].terrain !== "water" && !armyAt(state, t))!;
     armies.relief = { id: "relief", owner: "rome", tile: relief, destination: null, regiments: [{ id: "r1", unit: "militia", tier: 1, soldiers: regimentSize("militia"), experience: 0, movementLeft: 12, pinned: false }] };
-    const fought = applyAction(ctx, { ...state, armies }, "rome", { type: "attack", armyId: "relief", regimentIds: ["r1"], target: besiegerTile });
+    const fought = applyFighting(ctx, { ...state, armies }, "rome", { type: "attack", armyId: "relief", regimentIds: ["r1"], target: besiegerTile });
     assert.ok(fought.ok);
     assert.equal(fought.state.cities[roma.id].owner, "rome");
   });
@@ -259,7 +260,7 @@ describe("a garrison dying under siege", () => {
     const cities = Object.fromEntries(Object.entries(state.cities).map(([id, c]) => [id, c.owner === "rome" && c.id !== roma.id ? { ...c, owner: "carthage" } : c]));
     const factions = state.factions.map((f) => (f.id === "rome" ? { ...f, controller: "ai" as const } : f));
     const armies = Object.fromEntries(Object.entries(state.armies).filter(([id, a]) => a.owner !== "rome" || id === garrison.id));
-    const sally = applyAction(ctx, { ...state, cities, factions, armies }, "rome", { type: "attack", armyId: garrison.id, regimentIds: ["g1"], target: besiegerTile });
+    const sally = applyFighting(ctx, { ...state, cities, factions, armies }, "rome", { type: "attack", armyId: garrison.id, regimentIds: ["g1"], target: besiegerTile });
     assert.ok(sally.ok);
     assert.equal(sally.state.factions.find((f) => f.id === "rome")?.alive, false, "Rome has fallen");
 
@@ -321,7 +322,7 @@ describe("siege works", () => {
   it("are needed to storm: the walls' level in whole points", () => {
     const { ctx, state, cityId, tile } = walledRoma(2);
     const attack = (s: GameState) =>
-      applyAction(ctx, s, "carthage", { type: "attack", armyId: "besiegers", regimentIds: ["besieger"], target: tile });
+      applyFighting(ctx, s, "carthage", { type: "attack", armyId: "besiegers", regimentIds: ["besieger"], target: tile });
     const carthageTurn = { ...state, currentFactionIndex: state.factions.findIndex((f) => f.id === "carthage") };
     const refused = attack(withWorks(carthageTurn, cityId, 1.9));
     assert.equal(refused.ok, false);
