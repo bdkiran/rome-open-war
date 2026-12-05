@@ -26,7 +26,7 @@ and its doc is deleted. This folder only holds open proposals.
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |
 | [Generals and politics](general-politics.md) | Proposed | Triumphs in the capital raise order; great generals left far away too long may rebel |
-| [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden and strike first at an enemy who walks into them |
+| [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden; the owner chooses whether to spring on an enemy who walks into them, who then fights unprepared. The AI moves only on what it sees |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |
 | [Disbanding](disbanding.md) | Proposed | Disband regiments (or dismiss scouts) in your own territory: upkeep stops, and they go home to that city's people |
