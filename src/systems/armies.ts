@@ -17,6 +17,7 @@ import {
   type Regiment,
   type RegimentId,
 } from "@/core/state.js";
+import { COMBAT } from "@/data/combat.js";
 import { GENERALS } from "@/data/generals.js";
 import { SCOUT } from "@/data/scouts.js";
 import { SIEGE } from "@/data/siege.js";
@@ -381,17 +382,19 @@ export function zoneOfControl(ctx: GameContext, state: GameState, owner: Faction
 /**
  * Refills movement for every regiment a faction owns, including last turn's
  * recruits, with a Swift general's extra for his army, and clears any army's
- * withdrawal. Runs at the start of its turn.
+ * withdrawal or flight. An army that withdrew gets only COMBAT.withdrawMovement
+ * of its movement, rounded down to half points. Runs at the start of its turn.
  */
 export function refreshMovement(state: GameState, factionId: FactionId): GameState {
   const armies = { ...state.armies };
   for (const army of armiesOf(state, factionId)) {
     const swift = hasTrait(army.regiments, "swift");
-    // Its turn has come: an army that withdrew may withdraw again.
-    const { withdrew: _withdrew, ...rest } = army;
+    // Its turn has come: an army that withdrew or fled may withdraw again.
+    const { withdrew, fled: _fled, ...rest } = army;
+    const share = withdrew ? COMBAT.withdrawMovement : 1;
     armies[army.id] = {
       ...rest,
-      regiments: army.regiments.map((r) => ({ ...r, movementLeft: freshMovement(r, swift), pinned: false })),
+      regiments: army.regiments.map((r) => ({ ...r, movementLeft: Math.floor(freshMovement(r, swift) * share * 2) / 2, pinned: false })),
     };
   }
   const scouts = { ...state.scouts };
