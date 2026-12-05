@@ -66,6 +66,11 @@ function attackAction(state: GameState, armyId: string, target: string): Action 
   return { type: "attack", armyId, regimentIds: state.armies[armyId].regiments.map((r) => r.id), target };
 }
 
+/** Steps as the crow flies from a tile to the nearest city of `owner`. */
+function homeDistance(state: GameState, owner: string, tile: string): number {
+  return Math.min(...Object.values(state.cities).filter((c) => c.owner === owner).map((c) => topo.distance(tile, c.tile)));
+}
+
 const soldiersOf = (army: Army | undefined) => army?.regiments.reduce((sum, r) => sum + r.soldiers, 0) ?? 0;
 
 /** Rome's army next to a lone Carthaginian army on open ground, Rome to move. */
@@ -102,7 +107,7 @@ describe("an attack on an army that could withdraw", () => {
   });
 
   it("withdrawn, falls back up to the withdrawal distance, losing nothing", () => {
-    const { state, here, there } = standoff();
+    const { state, there } = standoff();
     const paused = apply(state, "rome", attackAction(state, "rome-a", there));
     const after = apply(paused, "carthage", { type: "answerAttack", choice: "withdraw" });
     const moved = after.armies["carth-a"];
@@ -110,7 +115,7 @@ describe("an attack on an army that could withdraw", () => {
     assert.equal(after.nextBattleNumber, state.nextBattleNumber, "no battle");
     assert.ok(moved.withdrew);
     assert.ok(topo.distance(there, moved.tile) <= COMBAT.withdrawTiles && moved.tile !== there);
-    assert.ok(topo.distance(here, moved.tile) > topo.distance(here, there), "away from the attacker");
+    assert.ok(homeDistance(state, "carthage", moved.tile) < homeDistance(state, "carthage", there), "toward home");
     assert.equal(soldiersOf(moved), soldiersOf(state.armies["carth-a"]));
     assert.ok(after.log.some((e) => e.text.includes("withdrew before")));
     assert.equal(currentFaction(after).id, "rome", "still Rome's turn");
@@ -162,6 +167,19 @@ describe("an attack on an army that could withdraw", () => {
     const held = toCarthage(apply(pausedStrong, "carthage", { type: "answerAttack", choice: "fight" }));
     // Full movement (a general who rose in the battle rides faster).
     assert.ok(held.armies["carth-a"].regiments.every((r) => r.movementLeft >= 12));
+  });
+
+  it("isn't offered to an army cut off from home in the attacker's land", () => {
+    const { state, there } = standoff();
+    // Carthage has lost its cities, and everything around is Roman land.
+    const cities = Object.fromEntries(Object.entries(state.cities).map(([id, c]) => [id, c.owner === "carthage" ? { ...c, owner: "macedon" } : c]));
+    const territory = { ...state.territory };
+    const romanCity = Object.values(state.cities).find((c) => c.owner === "rome")!.id;
+    for (const t of around(there, COMBAT.withdrawTiles + 1)) territory[t] = { owner: "rome", cityId: romanCity };
+    const cutOff = { ...state, cities, territory };
+    const after = apply(cutOff, "rome", attackAction(cutOff, "rome-a", there));
+    assert.equal(after.pendingAttack, null, "no question: it must fight");
+    assert.equal(after.nextBattleNumber, state.nextBattleNumber + 1);
   });
 
   it("isn't offered to a garrison, or to a defence that a garrison joins", () => {

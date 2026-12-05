@@ -412,6 +412,57 @@ so.
     7 → 5 / 6 → 5 (back inside master's spread), AI treasury +9 / +2%. Re-sieges stayed at
     master's level. 0.5 doesn't stop the come-back on plains (6 movement: 4 to return, 2 to
     attack); 0 freezes a chased army in place. `SAVE_VERSION` 4.
+- **Beaten and withdrawing armies head home; cut off, they can't hide in the winner's land**
+  (`fleeTile`). Play felt like chasing remnants: a rout or withdrawal ran to the tile
+  farthest from the attacker, often deeper into the winner's land, where it lingered. Now
+  it makes for its own city in reach, else the tile nearer its nearest own city (straight
+  hex distance) that's farthest from the enemy; with no tile nearer home, it goes as far
+  from the enemy as it can but never stops in the winner's territory, and with nowhere
+  left it fights to the death (or can't withdraw). No new numbers.
+- **Battered AI field armies go home to refill** (`AI.regroupBelow` 0.5, in `retreatAction`):
+  under half their regiments' full strength, wherever they stand, they march to the nearest
+  city with room, where retraining refills them; launches leave such regiments at home.
+  Applied only outside the AI's own land at first, armies bounced at the border.
+  Swept with A + B in place (8 seeds, 100 turns, open / garrisoned, against the code
+  before this change):
+
+  | | before | off | 0.4 | 0.5 | 0.6 |
+  |---|---|---|---|---|---|
+  | Battles against a remnant (< 1/4 of attackers) | 259 / 219 | 224 / 219 | 202 / 202 | 203 / 201 | 201 / 202 |
+  | AI army-turns battered (< 1/2) in another's land | 124 / 182 | 100 / 123 | 58 / 105 | 50 / 79 | 39 / 76 |
+  | Flights and withdrawals ending farther from home | 158 / 181 | 23 / 25 | 21 / 20 | 19 / 20 | 23 / 22 |
+  | Battles | 645 / 558 | 576 / 573 | 581 / 537 | 557 / 525 | 561 / 547 |
+  | Withdrawals | 192 / 211 | 151 / 154 | 118 / 113 | 112 / 105 | 94 / 99 |
+  | Armies destroyed outright | 194 / 180 | 176 / 181 | 172 / 177 | 171 / 165 | 176 / 163 |
+  | Fallen general's lifetime | 8 / 9 | 8 / 9 | 7 / 7 | 7 / 8 | 8 / 8 |
+  | Factions fallen | 5 / 6 | 6 / 4 | 5 / 6 | 6 / 7 | 6 / 5 |
+  | AI net income | 308 / 519 | 409 / 392 | 321 / 549 | 417 / 621 | 367 / 559 |
+
+  0.5 was chosen: it ties 0.4 on remnant battles with fewer battered armies abroad; 0.6 left
+  an AI faction in debt in one game. Fewer armies were destroyed outright (fewer chases), wars
+  didn't stall, and AI turns got faster (44 s a game, was 79). The simulation's player is
+  passive, so the player's own chases aren't measured.
+- **The AI gathers straggling field armies** (`gatherAction`, after attacking, before
+  retreating). It had no rule for it: field armies combined only by chance, and a lost joint
+  battle left 2–3 stragglers side by side (each beaten army flees on its own) that marched
+  on and were beaten one by one. Now a field army that can reach another of its own this
+  turn, with room for both, moves onto it, the smaller onto the larger; besiegers stay put.
+  No new numbers. 8 seeds, 100 turns, open / garrisoned:
+
+  | | before both | regroup only | regroup + gather |
+  |---|---|---|---|
+  | AI field-army-turns with another of theirs within 2 | 81 / 121 | 28 / 73 | 21 / 42 |
+  | AI field armies at the end | 19 / 22 | 18 / 15 | 11 / 12 |
+  | Battles against a remnant | 259 / 219 | 203 / 201 | 194 / 205 |
+  | AI army-turns battered in another's land | 124 / 182 | 50 / 79 | 33 / 77 |
+  | Battles | 645 / 558 | 557 / 525 | 516 / 530 |
+  | Withdrawals | 192 / 211 | 112 / 105 | 82 / 93 |
+  | Factions fallen | 5 (3–6) / 6 (4–7) | 6 / 7 | 6 (3–7) / 6 (3–9) |
+  | Cities not with first owner | 36 / 36 | 37 / 37 | 36 / 35 |
+  | AI net income | 308 / 519 | 417 / 621 | 459 / 516 |
+  | Fallen general's lifetime | 8 / 9 | 7 / 8 | 8 / 7 |
+
+  No AI debt, invalid orders or stuck turns.
 - **Marching into your own army to attack keeps that army in the fight.** The
   march merged them, and only the chosen regiments fought, so a relief army
   routed through a besieged city left its garrison out. Attacks now avoid a
@@ -479,7 +530,7 @@ so.
 - **AI priorities**, one action at a time from a fresh look at the game:
   merge damaged regiments; attack at good odds (10% stronger, counting joined
   armies; garrisons only with regiments they can spare unless besieged);
-  retreat field armies from stronger enemies; launch surplus regiments from
+  gather field armies that can reach each other; retreat field armies from stronger enemies (and battered ones home to refill); launch surplus regiments from
   the muster city (nearest the target) once they'd survive a sally; advance
   on the target and besiege it; defend (replenish and size garrisons to
   nearby enemy field armies); build; train field regiments that counter the

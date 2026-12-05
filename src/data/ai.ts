@@ -28,6 +28,12 @@ export const AI = {
 
   /** A field army falls back when an adjacent enemy is this much stronger than it. */
   retreatMargin: 1.1,
+  /**
+   * A field army outside its own land with fewer soldiers than this share of
+   * its regiments' full size marches home to refill (0: never). Without it,
+   * beaten remnants lingered in enemy land to be chased down one by one.
+   */
+  regroupBelow: 0.5,
 
   /** Attack an army besieging one of our cities when our strength at least matches theirs by this factor. */
   reliefMargin: 1.0,

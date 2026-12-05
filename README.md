@@ -701,9 +701,12 @@ A battle is fought in **rounds**:
 4. A side **breaks** once it has lost half its soldiers. The winner keeps the
    losses it took, so a one-sided win is cheap and a close one costly.
 
-**Routs.** A beaten army **flees** up to 3 tiles, to its nearest own city in
-reach or else as far from the enemy as it can get. It can't pass enemy
-armies or cities, or cross the sea, and arrives with no movement left. On
+**Routs.** A beaten army **flees** up to 3 tiles **toward home**: to its
+nearest own city in reach, or else to a tile nearer to one, as far from the
+enemy as it can get. Cut off from home, it flees wherever it can, but never
+stops in the winner's land: an army caught deep in enemy land with no way
+home has nowhere to flee. It can't pass enemy armies or cities, or cross the
+sea, and arrives with no movement left. On
 the way it loses another 10% of its survivors, plus half a soldier for each
 of the winner's surviving horsemen (an elite one counts 1.6). A regiment cut
 down below a tenth of its strength scatters. An army with **nowhere to
@@ -729,8 +732,8 @@ yours if there's no other way. If the attackers win a battle for a city, the lea
 in and captures it.
 
 **Withdrawing.** An army that's attacked may **withdraw** instead of
-fighting: it falls back 3 tiles, the way a beaten army flees, but loses
-nothing. The attacker keeps its movement, since no battle was fought, and may
+fighting: it falls back 3 tiles toward home, the way a beaten army flees,
+but loses nothing. The attacker keeps its movement, since no battle was fought, and may
 follow. Withdrawing costs the army time: it starts its owner's next turn
 with only a quarter of its movement, so it can't march straight back and
 attack. An army can withdraw once until its owner's next turn: a second
@@ -881,7 +884,9 @@ to expect from them:
 
 - They attack when the odds are good (about 10% stronger, counting every army
   that would join in), march up to a city they can't see into before
-  storming it, retreat from stronger armies, and march on the enemy
+  storming it, retreat from stronger armies, gather armies that can reach
+  each other into one, bring battered armies (under half strength) home to
+  refill, and march on the enemy
   city that's cheapest to take, whoever owns it. They besiege it and wait for
   it to surrender or for good odds to storm it once their siege works allow,
   and once they're camped outside a city they stick with it.
