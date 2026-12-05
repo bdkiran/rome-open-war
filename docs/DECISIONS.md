@@ -397,6 +397,21 @@ so.
     slipping away), battles 677 / 696 (master 836 / 818), armies destroyed outright
     −3 / −12% against master, factions fallen 7 / 6 (master 6 / 4, spread 3–7 / 2–5).
     "Caught the same round" now also counts routed armies caught, so it reads 70 / 77%.
+    Later split into `Army.fled` (no withdrawal) and `Army.withdrew` (no withdrawal, and
+    the movement cost below), and the compare tool counts the two apart again.
+  - **Withdrawing costs movement on the army's next turn** (`COMBAT.withdrawMovement`, a
+    quarter, applied in `refreshMovement`). A withdrawn army was no less of a threat: it
+    fell back 3 tiles and on its own turn marched straight back and attacked (2 plains
+    steps cost 4 of an infantryman's 12). With a quarter (3 for infantry, 4 for cavalry)
+    it can't come back to attack across open ground, but it can still step away; on good
+    roads it still can. Swept at 0, 0.25 and 0.5 (8 seeds, 100 turns, open / garrisoned,
+    against no cost): the three barely differ, and all moved the totals within the spread
+    between seeds. At 0.25: withdrawals 213 → 266 / 186 → 292 (armies caught short come
+    under attack again and withdraw again), a quarter of withdrawals caught the same round,
+    battles 677 → 735 / 696 → 691, armies destroyed outright unchanged, factions fallen
+    7 → 5 / 6 → 5 (back inside master's spread), AI treasury +9 / +2%. Re-sieges stayed at
+    master's level. 0.5 doesn't stop the come-back on plains (6 movement: 4 to return, 2 to
+    attack); 0 freezes a chased army in place. `SAVE_VERSION` 4.
 - **Marching into your own army to attack keeps that army in the fight.** The
   march merged them, and only the chosen regiments fought, so a relief army
   routed through a besieged city left its garrison out. Attacks now avoid a

@@ -146,6 +146,24 @@ describe("an attack on an army that could withdraw", () => {
     assert.equal(t.armies["carth-a"].withdrew, undefined);
   });
 
+  it("starts its owner's next turn with only part of its movement; one that fought keeps it all", () => {
+    const toCarthage = (s: GameState) => {
+      while (currentFaction(s).id !== "carthage") s = apply(s, currentFaction(s).id, { type: "endTurn" });
+      return s;
+    };
+    const { state, there } = standoff();
+    const paused = apply(state, "rome", attackAction(state, "rome-a", there));
+    const withdrawn = toCarthage(apply(paused, "carthage", { type: "answerAttack", choice: "withdraw" }));
+    const reduced = Math.floor(12 * COMBAT.withdrawMovement * 2) / 2;
+    assert.ok(withdrawn.armies["carth-a"].regiments.every((r) => r.movementLeft === reduced));
+
+    const strong = standoff(1, 8);
+    const pausedStrong = apply(strong.state, "rome", attackAction(strong.state, "rome-a", strong.there));
+    const held = toCarthage(apply(pausedStrong, "carthage", { type: "answerAttack", choice: "fight" }));
+    // Full movement (a general who rose in the battle rides faster).
+    assert.ok(held.armies["carth-a"].regiments.every((r) => r.movementLeft >= 12));
+  });
+
   it("isn't offered to a garrison, or to a defence that a garrison joins", () => {
     let state = emptyGame();
     const carthago = Object.values(state.cities).find((c) => c.name === "Carthago")!;
@@ -191,7 +209,8 @@ describe("besiegers", () => {
     let s = apply(state, "carthage", attackAction(state, "carth-g", outside));
     const fled = Object.values(s.armies).find((a) => a.owner === "rome");
     assert.ok(fled, "the besiegers got away");
-    assert.equal(fled.withdrew, true);
+    assert.equal(fled.fled, true);
+    assert.equal(fled.withdrew, undefined);
 
     // Another Carthaginian army catches them: fought at once, no question.
     const beside = topo.neighbors(fled.tile).find((t) => !armyAt(s, t) && TERRAIN[s.tiles[t].terrain].passable && !cityAt(s, t))!;

@@ -730,7 +730,9 @@ in and captures it.
 **Withdrawing.** An army that's attacked may **withdraw** instead of
 fighting: it falls back 3 tiles, the way a beaten army flees, but loses
 nothing. The attacker keeps its movement, since no battle was fought, and may
-follow. An army can withdraw once until its owner's next turn: a second
+follow. Withdrawing costs the army time: it starts its owner's next turn
+with only a quarter of its movement, so it can't march straight back and
+attack. An army can withdraw once until its owner's next turn: a second
 attack before then must be fought. The same goes for an army that fled a lost
 battle: if the winner, or anyone else, catches it before its owner's next
 turn, it must fight. It can't withdraw if it's a garrison in its
