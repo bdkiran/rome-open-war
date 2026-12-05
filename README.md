@@ -718,10 +718,26 @@ to attack fights alongside it, and it only goes through a besieged city of
 yours if there's no other way. If the attackers win a battle for a city, the leading army marches
 in and captures it.
 
+**Withdrawing.** An army that's attacked may **withdraw** instead of
+fighting: it falls back 3 tiles, the way a beaten army flees, but loses
+nothing. The attacker keeps its movement, since no battle was fought, and may
+follow. An army can withdraw once until its owner's next turn: a second
+attack before then must be fought. It can't withdraw if it's a garrison in its
+own city (besieged or not), or if it has nowhere to go. In a joint battle the
+defending armies all fall back or all fight, so a garrison that joins in means
+no one withdraws. Besiegers who withdraw give up their siege. Whether the
+attacker can catch up depends on the movement it has left: fresh infantry on
+open ground just can, fresh cavalry easily, and an army that marched in from
+afar can't. When an enemy attacks one of your armies that could withdraw, its
+turn pauses and the battle panel asks you, from your side: Fight or Withdraw.
+The AI withdraws when its chance of holding is under 40%. Rebels never
+withdraw, and their attacks are always fought.
+
 Before any attack on an army, the **battle panel** shows who would fight,
 each side's strength, the defender's bonuses, your chance of victory
 (estimated by fighting the battle out 200 times), the likely losses either
-way, and whether the loser could flee. Choose Fight or Withdraw. After any battle you take
+way, whether the loser could flee, and "They may withdraw" when they could.
+Choose Fight or Withdraw. After any battle you take
 part in, including an AI's attack on you, a **result screen** shows who won
 and what each side lost.
 

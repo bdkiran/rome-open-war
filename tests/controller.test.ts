@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
-import { currentFaction, type GameState } from "@/core/state.js";
+import { applyAction } from "@/core/actions.js";
+import { cityAt, currentFaction, type Army, type GameState } from "@/core/state.js";
+import { TERRAIN } from "@/data/terrain.js";
+import { regimentSize } from "@/data/units.js";
+import { deserialize, serialize } from "@/game/save.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { GameController, type AiStep, type ControllerOptions } from "@/game/controller.js";
 
@@ -71,4 +75,54 @@ it("loading a game while AI turns run drops the old game's turns and plays on fr
   );
   assert.ok(controller.dispatch(player, { type: "endTurn" }).ok);
   assert.deepEqual(await round, await playRound({ aiTurnDelayMs: 0 }));
+});
+
+/**
+ * A game paused on an AI's turn: Carthage has just attacked a lone Roman army
+ * that could withdraw, and waits for the player's answer.
+ */
+function attackOnPlayer(): GameState {
+  const fresh = createGame(ctx, map, ROMAN_WORLD);
+  const topo = ctx.topology;
+  const open = (t: string) => TERRAIN[fresh.tiles[t].terrain].passable && !cityAt(fresh, t);
+  const here = topo.allTiles().find((t) => open(t) && topo.neighbors(t).every(open) && topo.neighbors(t).every((n) => topo.neighbors(n).every(open)))!;
+  const there = topo.neighbors(here)[0];
+  const regiment = (id: string) => ({ id, unit: "spearmen" as const, tier: 1 as const, soldiers: regimentSize("spearmen"), experience: 0, movementLeft: 12, pinned: false });
+  const romans: Army = { id: "t-rome", owner: "rome", tile: here, destination: null, regiments: [regiment("t-r1")] };
+  const carthaginians: Army = { id: "t-carth", owner: "carthage", tile: there, destination: null, regiments: [regiment("t-c1"), regiment("t-c2")] };
+  let state: GameState = { ...fresh, armies: { [romans.id]: romans, [carthaginians.id]: carthaginians } };
+  state = { ...state, currentFactionIndex: state.factions.findIndex((f) => f.id === "carthage") };
+  const attacked = applyAction(ctx, state, "carthage", { type: "attack", armyId: "t-carth", regimentIds: ["t-c1", "t-c2"], target: here });
+  assert.ok(attacked.ok && attacked.state.pendingAttack?.defender === "rome");
+  return attacked.state;
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+it("waits during an AI's turn for the player to answer an attack, then carries on", async () => {
+  const paused = attackOnPlayer();
+  const controller = new GameController(ctx, paused, { aiTurnDelayMs: 0 });
+  controller.start();
+  await tick();
+  assert.equal(controller.getState(), paused, "nothing moves while the player is asked");
+
+  const back = new Promise<GameState>((done) =>
+    controller.subscribe((state) => {
+      if (currentFaction(state).id === "rome") done(state);
+    }),
+  );
+  assert.ok(controller.dispatch("rome", { type: "answerAttack", choice: "withdraw" }).ok);
+  const state = await back;
+  assert.equal(state.pendingAttack, null);
+  assert.ok(state.log.some((e) => e.text === "Rome withdrew before Carthage's attack."));
+});
+
+it("reopens on the question when a game saved while it was asked is loaded", async () => {
+  const loaded = deserialize(serialize(attackOnPlayer(), ROMAN_WORLD.name), ROMAN_WORLD.name);
+  assert.ok(loaded.ok);
+  const controller = new GameController(ctx, createGame(ctx, map, ROMAN_WORLD), { aiTurnDelayMs: 0 });
+  controller.load(loaded.save.state);
+  await tick();
+  assert.deepEqual(controller.getState().pendingAttack, attackOnPlayer().pendingAttack);
+  assert.ok(controller.dispatch("rome", { type: "answerAttack", choice: "fight" }).ok);
 });

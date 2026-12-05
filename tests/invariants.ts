@@ -1,4 +1,4 @@
-import { armiesOf, citiesOf, type GameState } from "@/core/state.js";
+import { armiesOf, armyAt, citiesOf, currentFaction, type GameState } from "@/core/state.js";
 import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
 import { EVENTS } from "@/data/events.js";
 import { MAX_EXPERIENCE } from "@/data/experience.js";
@@ -146,6 +146,18 @@ export function brokenRules(state: GameState): string[] {
   }
   if (victory.winner && !state.factions.find((f) => f.id === victory.winner!.factionId)?.alive) {
     broken.push(`${at}: ${victory.winner.factionId} won but has fallen`);
+  }
+
+  // Withdrawing: the mark lasts only until the owner's own turn; a paused attack names live armies.
+  const current = currentFaction(state).id;
+  for (const army of armiesOf(state, current)) if (army.withdrew) broken.push(`${at}: ${army.id} is still marked withdrawn on its own turn`);
+  const pending = state.pendingAttack;
+  if (pending) {
+    const attacker = state.armies[pending.armyId];
+    const defender = armyAt(state, pending.target);
+    if (pending.attacker !== current) broken.push(`${at}: an attack by ${pending.attacker} waits during ${current}'s turn`);
+    if (!attacker || attacker.owner !== pending.attacker) broken.push(`${at}: the waiting attack's army ${pending.armyId} isn't ${pending.attacker}'s`);
+    if (!defender || defender.owner !== pending.defender) broken.push(`${at}: the waiting attack has no ${pending.defender} army at ${pending.target}`);
   }
   return broken;
 }

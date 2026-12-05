@@ -47,6 +47,8 @@ export interface SimulationResult {
   actions: number;
   actionsByType: Record<string, number>;
   mostActionsInOneTurn: number;
+  /** Attacks on the passive player's armies that it could have withdrawn from: the prompts a player would have seen. It always fights. */
+  prompts: number;
   /** Who won, how and on which turn, if the game ended before the turn limit. */
   winner: { factionId: string; reason: string; turn: number } | null;
   ms: number;
@@ -74,6 +76,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
     actions: 0,
     actionsByType: {},
     mostActionsInOneTurn: 0,
+    prompts: 0,
   };
   const started = performance.now();
 
@@ -107,6 +110,22 @@ export function simulate(options: SimulationOptions): SimulationResult {
       options.onAction?.(state, action, faction.id, applied.state);
       state = keep(applied.state);
       result.actions++;
+      // An attack waiting on its defender: the AI answers for itself, the passive player always fights.
+      while (state.pendingAttack) {
+        const defender = state.pendingAttack.defender;
+        const human = defender === player;
+        if (human) result.prompts++;
+        const answer: Action = human ? { type: "answerAttack", choice: "fight" } : nextAction(ctx, state, defender);
+        result.actionsByType[answer.type] = (result.actionsByType[answer.type] ?? 0) + 1;
+        const answered = applyAction(ctx, state, defender, answer);
+        if (!answered.ok) {
+          result.invalid.push(`${defender} on turn ${state.turn}: ${JSON.stringify(answer)}: ${answered.reason}`);
+          state = keep(mustApply(ctx, state, defender, { type: "answerAttack", choice: "fight" }));
+          continue;
+        }
+        options.onAction?.(state, answer, defender, answered.state);
+        state = keep(answered.state);
+      }
     }
     result.mostActionsInOneTurn = Math.max(result.mostActionsInOneTurn, taken);
   }

@@ -2,6 +2,7 @@
  * A beaten side flees up to three tiles, losing more on the way, unless it
  * has nowhere to go: then it fights to the death.
  */
+import { applyFighting } from "./fighting.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applyAction } from "@/core/actions.js";
@@ -60,7 +61,7 @@ function openGround(state: GameState, radius = 5): string {
 
 function attack(state: GameState, armyId: string, target: string): GameState {
   const army = state.armies[armyId];
-  const result = applyAction(ctx, state, army.owner, { type: "attack", armyId, regimentIds: army.regiments.map((r) => r.id), target });
+  const result = applyFighting(ctx, state, army.owner, { type: "attack", armyId, regimentIds: army.regiments.map((r) => r.id), target });
   assert.ok(result.ok, result.ok ? "" : result.reason);
   return result.state;
 }

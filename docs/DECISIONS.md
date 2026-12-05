@@ -355,6 +355,32 @@ so.
   attack twice a turn and cavalry three times if they don't move: the player was
   happy for winners to chase down survivors, so nothing else limits it. Taking a
   city or fleeing still ends a move.
+- **An army that's attacked may withdraw** (`COMBAT.withdrawTiles`, `withdrawal` in
+  `systems/combat.ts`; the withdrawing proposal, #95/#96). Only the attacker chose whether
+  a battle happened, and generals died young, mostly with their armies (a fallen
+  general's median lifetime 8 turns). It falls back 3 tiles the way a rout flees, losing
+  nothing, once until its owner's next turn (`Army.withdrew`, cleared with its movement).
+  Not a garrison in its own city, nor a defence a garrison joins; besiegers who withdraw
+  give up the siege. The attacker keeps its movement and may follow. When the AI attacks
+  the player, its turn pauses on a Fight / Withdraw prompt (`GameState.pendingAttack`,
+  the `answerAttack` action, the one action from a faction whose turn it isn't); the
+  AI withdraws when its chance of holding is under 40% (`AI.withdrawBelow`). Rebels attack
+  outside `applyAction`, so their attacks are always fought.
+  - **Distance measured** (8 seeds, 100 turns, open / garrisoned, against master; the AI
+    at 40%): withdrawals caught and fought the same round 41 / 45% at 2 tiles, 24 / 23%
+    at 3, 21 / 20% at 4, 18 / 21% at 5. 3 was kept: 2 let most attackers catch up, and
+    3–5 barely differ. At 3: battles 836 → 382 / 818 → 351 (most withdrawals replace a
+    battle), armies destroyed outright 190 → 171 / 204 → 159, a fallen general's lifetime
+    8 → 11 / 8 → 12 turns, generals risen −36% (they're earned in battle), regiments alive
+    219 → 270 / 226 → 274; cities not with their first owner 35 → 36 / 33 → 37 and
+    factions fallen 6 → 6 / 4 → 5, within the spread between seeds, so wars don't stall:
+    garrisons can't withdraw. AI income moved within its seed ranges. No invalid orders
+    or stuck turns. The simulation's passive player keeps only garrisons, so how often a
+    player sees the prompt isn't measured. The AI's 40% wasn't swept.
+  - **Known knock-on:** armies that used to die now come home, and the AI can't disband.
+    In the garrisoned `npm test` game the Britons kept 10 regiments on one city and stayed
+    in debt from turn 61, which fails the test. Disbanding is proposed
+    (`docs/proposals/disbanding.md`).
 - **Marching into your own army to attack keeps that army in the fight.** The
   march merged them, and only the chosen regiments fought, so a relief army
   routed through a besieged city left its garrison out. Attacks now avoid a
@@ -887,7 +913,7 @@ so.
         not with their first owner 34 / 34 (36 / 34). Levers: no tax policy dominates (all
         normal overtakes all high at turn 96); the conquest balance test passes.
     - **Squalor and temples** (`ORDER.squalor`, the `temple` building line;
-      `docs/proposals/order-pressure.md`). Nothing in order grew with a city, so a few
+      the order-pressure proposal, #94). Nothing in order grew with a city, so a few
       regiments held any city for ever. **Squalor** is set by the city's level, the
       player's call over the proposal's flat size: it starts once a city has the people
       for its next level (6,000 at level 1, 15,000 at level 2) and worsens evenly to −10 /

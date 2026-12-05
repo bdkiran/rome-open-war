@@ -1,6 +1,8 @@
 import type { GameContext } from "@/core/context.js";
 import {
+  addLog,
   currentFaction,
+  getFaction,
   type ArmyId,
   type CityId,
   type FactionId,
@@ -21,7 +23,7 @@ import {
   march,
   moveRegiments,
 } from "@/systems/armies.js";
-import { attack, canAttack } from "@/systems/combat.js";
+import { attack, canAttack, stageAttack, withdrawal } from "@/systems/combat.js";
 import { besiege, breakSieges, takeCitiesWithFallenGarrisons, canBesiege, canLiftSiege, liftSiege } from "@/systems/siege.js";
 import { canBuild, cancelConstruction, queueConstruction } from "@/systems/buildings.js";
 import {
@@ -94,7 +96,58 @@ export type Action =
    * An army puts an enemy city under siege. With `via`, the chosen regiments
    * (or the whole army) first march to that tile, which must be next to the city.
    */
-  | { type: "besiege"; armyId: ArmyId; target: TileId; regimentIds?: RegimentId[]; via?: TileId };
+  | { type: "besiege"; armyId: ArmyId; target: TileId; regimentIds?: RegimentId[]; via?: TileId }
+  /**
+   * The defender's answer to an attack waiting on it (GameState.pendingAttack):
+   * fight it out, or withdraw. The one action taken by a faction whose turn it isn't.
+   */
+  | { type: "answerAttack"; choice: "fight" | "withdraw" };
+
+/** The id of the army on a tile (there must be one). */
+function armyIdAt(state: GameState, tile: TileId): ArmyId {
+  return Object.values(state.armies).find((a) => a.tile === tile)!.id;
+}
+
+/**
+ * An attack fought out, and what follows: a beaten besieger's siege there is
+ * broken at once, and a garrison that died leaves its city to the besieger.
+ */
+function fight(
+  ctx: GameContext,
+  state: GameState,
+  armyId: ArmyId,
+  regimentIds: readonly RegimentId[],
+  target: TileId,
+  via?: TileId,
+): GameState {
+  const after = attack(ctx, state, armyId, regimentIds, target, via);
+  if (after.nextBattleNumber === state.nextBattleNumber) return after;
+  const battle = after.battles[after.battles.length - 1];
+  const loser = battle.attackerWon ? battle.defender : battle.attacker;
+  return takeCitiesWithFallenGarrisons(ctx, state, breakSieges(ctx, after, loser, battle.tile));
+}
+
+/**
+ * The defender answers the attack waiting on it. Fight: the battle is fought
+ * as if it had never paused. Withdraw: its armies fall back (see withdrawal
+ * in systems/combat.ts), losing nothing, the attacker keeps its movement, and
+ * any siege they held next to the attacker is given up.
+ */
+function answerAttack(ctx: GameContext, state: GameState, choice: "fight" | "withdraw"): ActionResult {
+  const pending = state.pendingAttack!;
+  const cleared: GameState = { ...state, pendingAttack: null };
+  if (choice === "fight") {
+    return { ok: true, state: fight(ctx, cleared, pending.armyId, pending.regimentIds, pending.target) };
+  }
+  const withdrawn = withdrawal(ctx, { state: cleared, armyId: pending.armyId, regimentIds: pending.regimentIds, target: pending.target });
+  if (!withdrawn) return { ok: false, reason: "That army can't withdraw." };
+  const name = (id: FactionId) => getFaction(state, id)?.shortName ?? "Unknown";
+  const logged = addLog(withdrawn, `${name(pending.defender)} withdrew before ${name(pending.attacker)}'s attack.`, {
+    kind: "battle",
+    factions: [pending.attacker, pending.defender],
+  });
+  return { ok: true, state: breakSieges(ctx, logged, pending.defender, pending.target) };
+}
 
 export type ActionResult =
   | { ok: true; state: GameState }
@@ -115,6 +168,14 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
   // Once the game is won, the map can still be looked at, but nothing more happens.
   const won = winner(state);
   if (won) return { ok: false, reason: `The game is over: ${won.faction.name} has won.` };
+  // An attack waiting on its defender: nothing else happens until it answers.
+  const pending = state.pendingAttack;
+  if (pending) {
+    const name = getFaction(state, pending.defender)?.name ?? "the defender";
+    if (action.type !== "answerAttack" || factionId !== pending.defender) return { ok: false, reason: `Waiting for ${name} to answer the attack.` };
+    return answerAttack(ctx, state, action.choice);
+  }
+  if (action.type === "answerAttack") return { ok: false, reason: "No attack is waiting for an answer." };
   const current = currentFaction(state);
   if (current.id !== factionId) {
     return { ok: false, reason: `It is ${current.name}'s turn.` };
@@ -163,13 +224,14 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
     case "attack": {
       const check = canAttack(ctx, state, factionId, action.armyId, action.regimentIds, action.target, action.via);
       if (!check.ok) return check;
-      const after = attack(ctx, state, action.armyId, action.regimentIds, action.target, action.via);
-      // A battle was fought: a beaten besieger's siege there is broken at once.
-      if (after.nextBattleNumber === state.nextBattleNumber) return { ok: true, state: after };
-      const battle = after.battles[after.battles.length - 1];
-      const loser = battle.attackerWon ? battle.defender : battle.attacker;
-      // A garrison that died leaves its city to the besieger, there and then.
-      return { ok: true, state: takeCitiesWithFallenGarrisons(ctx, state, breakSieges(ctx, after, loser, battle.tile)) };
+      // A defence that could withdraw is asked first: the march up is made, the battle waits.
+      const staged = stageAttack(ctx, state, action.armyId, action.regimentIds, action.target, action.via);
+      if (withdrawal(ctx, staged)) {
+        const defender = staged.state.armies[armyIdAt(staged.state, staged.target)].owner;
+        const pendingAttack = { attacker: factionId, defender, armyId: staged.armyId, regimentIds: staged.regimentIds, target: staged.target };
+        return { ok: true, state: { ...staged.state, pendingAttack } };
+      }
+      return { ok: true, state: fight(ctx, state, action.armyId, action.regimentIds, action.target, action.via) };
     }
 
     case "march": {

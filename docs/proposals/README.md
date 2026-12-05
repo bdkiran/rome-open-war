@@ -21,13 +21,12 @@ and its doc is deleted. This folder only holds open proposals.
 | [Diplomacy](diplomacy.md) | Proposed | Everyone starts at peace; factions declare war, ally (defensive pacts) and sign trade pacts |
 | [Boats](boats.md) | Proposed | Transports trained in ports, three tiers, grouped into fleets that carry an army; step 1 before the sea crossings are removed |
 | [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
-| [Battles](battles.md) | Proposed | Morale that carries over, frontage by terrain with reserves, and formation, doctrine and orders that decide the tactics (replaces battle stances) |
+| [Battles](battles.md) | Proposed | Morale that carries over, frontage by terrain with reserves, and a battle stance (Steady, Aggressive, Skirmish) picked when a battle starts |
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |
 | [Generals and politics](general-politics.md) | Proposed | Triumphs in the capital raise order; great generals left far away too long may rebel |
-| [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden and strike first at an enemy who walks into them |
+| [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden; the owner chooses whether to spring on an enemy who walks into them, who then fights unprepared. The AI moves only on what it sees |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |
-| [Order pressure](order-pressure.md) | Proposed | Big cities get crowded and harder to hold; temples raise order for a one-off price |
-| [Withdrawing](withdraw.md) | Proposed | An army that's attacked can fall back 3 tiles with no losses, once a round; a close enemy can still catch it |
+| [Disbanding](disbanding.md) | Proposed | Disband regiments (or dismiss scouts) in your own territory: upkeep stops, and they go home to that city's people |

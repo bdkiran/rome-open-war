@@ -1,7 +1,7 @@
 import { nextAction } from "@/ai/ai.js";
 import { applyAction, type Action, type ActionResult } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
-import { currentFaction, type FactionId, type GameState } from "@/core/state.js";
+import { currentFaction, getFaction, type FactionId, type GameState } from "@/core/state.js";
 import { winner } from "@/systems/victory.js";
 
 /** Stops a buggy AI from looping forever within one turn. */
@@ -77,11 +77,15 @@ export class GameController {
     void this.runAiTurns();
   }
 
-  /** Apply an action on behalf of a faction. Used by the human player's UI. */
+  /**
+   * Apply an action on behalf of a faction. Used by the human player's UI.
+   * If it's an attack an AI defender must answer, the answer comes at once.
+   */
   dispatch(factionId: FactionId, action: Action): ActionResult {
     const result = applyAction(this.ctx, this.state, factionId, action);
     if (result.ok) {
       this.state = result.state;
+      while (this.state.pendingAttack && !this.waitingOnHuman()) this.state = this.aiAnswer().after;
       this.emit();
       void this.runAiTurns();
     }
@@ -95,7 +99,7 @@ export class GameController {
     // Checked after every pause: a game loaded meanwhile leaves this loop behind.
     const stale = () => generation !== this.generation;
     try {
-      while (currentFaction(this.state).controller === "ai" && this.anyHumanAlive() && !winner(this.state)) {
+      while (currentFaction(this.state).controller === "ai" && this.anyHumanAlive() && !winner(this.state) && !this.waitingOnHuman()) {
         const faction = currentFaction(this.state);
         await delay(this.options.aiTurnDelayMs);
         if (stale()) return;
@@ -115,6 +119,20 @@ export class GameController {
             await this.options.showAiAction({ factionId: faction.id, action, before, after: this.state });
             if (stale()) return;
           }
+          // The attack waits on its defender: another AI answers at once; the player is asked,
+          // and this turn carries on once the answer is dispatched.
+          while (this.state.pendingAttack) {
+            if (this.waitingOnHuman()) {
+              this.emit();
+              return;
+            }
+            const answer = this.aiAnswer();
+            if (this.options.showAiAction) {
+              this.emit();
+              await this.options.showAiAction(answer);
+              if (stale()) return;
+            }
+          }
           if (currentFaction(this.state).id !== faction.id) break;
         }
 
@@ -130,6 +148,30 @@ export class GameController {
     } finally {
       if (this.aiLoop === generation) this.aiLoop = null;
     }
+  }
+
+  /** Whether the game is waiting for the human player to answer an attack. */
+  private waitingOnHuman(): boolean {
+    const defender = this.state.pendingAttack?.defender;
+    return defender !== undefined && getFaction(this.state, defender)?.controller === "human";
+  }
+
+  /**
+   * An AI defender answers the attack waiting on it. An answer that's
+   * refused (it never should be) is replaced by Fight, so the game can't stall.
+   */
+  private aiAnswer(): AiStep {
+    const before = this.state;
+    const defender = before.pendingAttack!.defender;
+    let action = nextAction(this.ctx, before, defender);
+    let result = applyAction(this.ctx, before, defender, action);
+    if (!result.ok) {
+      console.warn(`${defender} attempted an invalid answer:`, action, result.reason);
+      action = { type: "answerAttack", choice: "fight" };
+      result = applyAction(this.ctx, before, defender, action);
+    }
+    if (result.ok) this.state = result.state;
+    return { factionId: defender, action, before, after: this.state };
   }
 
   /** With no human left, AI turns stop instead of running forever in the background. */

@@ -10,7 +10,8 @@ export interface BannerText {
  * The banner for an AI step the player watches: a battle ("Carthage vs Rome
  * at Capua", then "Capua falls to Carthage", "Capua holds" or "Victory for
  * Carthage near Messana"), a siege laid ("Croton besieged by Carthage") or a
- * city taken without a battle ("Croton falls to Carthage"). Null for a plain
+ * city taken without a battle ("Croton falls to Carthage"), or an army
+ * withdrawing from an attack ("Rome withdraws before Carthage"). Null for a plain
  * move. No verb follows a faction's name: some are plural (Greeks, Gauls) and
  * some only look it (Pontus).
  */
@@ -29,6 +30,8 @@ export function describeStep(before: GameState, after: GameState): BannerText | 
         : `Victory for ${winner} ${battle.place}`;
     return { during, outcome };
   }
+  const answered = before.pendingAttack;
+  if (answered && !after.pendingAttack) return { during: null, outcome: `${name(answered.defender)} withdraws before ${name(answered.attacker)}` };
   for (const city of Object.values(after.cities)) {
     const old = before.cities[city.id];
     if (!old) continue;

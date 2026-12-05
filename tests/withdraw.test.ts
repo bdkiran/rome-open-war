@@ -1,0 +1,178 @@
+/**
+ * Withdrawing from an attack: an army that's attacked may fall back instead
+ * of fighting, losing nothing, once until its owner's next turn. The attack
+ * waits for the defender's answer, and nothing else happens meanwhile.
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { nextAction } from "@/ai/ai.js";
+import { applyAction, type Action } from "@/core/actions.js";
+import type { GameContext } from "@/core/context.js";
+import { createGame } from "@/core/setup.js";
+import { armyAt, cityAt, currentFaction, type Army, type GameState, type Regiment } from "@/core/state.js";
+import { COMBAT } from "@/data/combat.js";
+import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { TERRAIN } from "@/data/terrain.js";
+import { regimentSize, type UnitType } from "@/data/units.js";
+import { brokenRules } from "./invariants.js";
+
+const map = ROMAN_WORLD.mapEngine.createMap();
+const ctx: GameContext = { topology: map.topology };
+const topo = ctx.topology;
+
+/** A new game with no armies on the map. Rome moves first. */
+function emptyGame(): GameState {
+  return { ...createGame(ctx, map, ROMAN_WORLD), armies: {} };
+}
+
+let next = 0;
+function regiments(unit: UnitType, count: number): Regiment[] {
+  return Array.from({ length: count }, () => ({
+    id: `w${next++}`,
+    unit,
+    tier: 1 as const,
+    soldiers: regimentSize(unit),
+    experience: 0,
+    movementLeft: 12,
+    pinned: false,
+  }));
+}
+
+function withArmy(state: GameState, id: string, owner: string, tile: string, regs: Regiment[]): GameState {
+  const army: Army = { id, owner, tile, destination: null, regiments: regs };
+  return { ...state, armies: { ...state.armies, [id]: army } };
+}
+
+/** Tiles within `radius` steps of a tile. */
+function around(tile: string, radius: number): string[] {
+  const seen = new Set([tile]);
+  let edge = [tile];
+  for (let i = 0; i < radius; i++) edge = edge.flatMap((t) => topo.neighbors(t)).filter((t) => !seen.has(t) && seen.add(t));
+  return [...seen];
+}
+
+/** Open land with no city and no sea within `radius` tiles. */
+function openGround(state: GameState, radius = 5): string {
+  return topo.allTiles().find((t) => around(t, radius).every((u) => TERRAIN[state.tiles[u].terrain].passable && !cityAt(state, u)))!;
+}
+
+function apply(state: GameState, factionId: string, action: Action): GameState {
+  const result = applyAction(ctx, state, factionId, action);
+  assert.ok(result.ok, result.ok ? "" : result.reason);
+  return result.state;
+}
+
+function attackAction(state: GameState, armyId: string, target: string): Action {
+  return { type: "attack", armyId, regimentIds: state.armies[armyId].regiments.map((r) => r.id), target };
+}
+
+const soldiersOf = (army: Army | undefined) => army?.regiments.reduce((sum, r) => sum + r.soldiers, 0) ?? 0;
+
+/** Rome's army next to a lone Carthaginian army on open ground, Rome to move. */
+function standoff(romans = 4, carthaginians = 1): { state: GameState; here: string; there: string } {
+  let state = emptyGame();
+  const here = openGround(state);
+  const there = topo.neighbors(here)[0];
+  state = withArmy(state, "rome-a", "rome", here, regiments("spearmen", romans));
+  state = withArmy(state, "carth-a", "carthage", there, regiments("militia", carthaginians));
+  return { state, here, there };
+}
+
+describe("an attack on an army that could withdraw", () => {
+  it("waits for the defender's answer: no battle yet, and the attacker keeps its movement", () => {
+    const { state, there } = standoff();
+    const after = apply(state, "rome", attackAction(state, "rome-a", there));
+    assert.deepEqual(after.pendingAttack, { attacker: "rome", defender: "carthage", armyId: "rome-a", regimentIds: state.armies["rome-a"].regiments.map((r) => r.id), target: there });
+    assert.equal(after.nextBattleNumber, state.nextBattleNumber);
+    assert.deepEqual(after.armies["rome-a"].regiments.map((r) => r.movementLeft), state.armies["rome-a"].regiments.map((r) => r.movementLeft));
+    assert.deepEqual(brokenRules(after), []);
+  });
+
+  it("lets nothing else happen until the defender answers", () => {
+    const { state, there } = standoff();
+    const after = apply(state, "rome", attackAction(state, "rome-a", there));
+    for (const [faction, action] of [
+      ["rome", { type: "endTurn" }],
+      ["rome", { type: "answerAttack", choice: "fight" }],
+      ["carthage", { type: "endTurn" }],
+    ] as const) {
+      const result = applyAction(ctx, after, faction, action);
+      assert.ok(!result.ok, `${faction} ${action.type} was allowed`);
+    }
+  });
+
+  it("withdrawn, falls back up to the withdrawal distance, losing nothing", () => {
+    const { state, here, there } = standoff();
+    const paused = apply(state, "rome", attackAction(state, "rome-a", there));
+    const after = apply(paused, "carthage", { type: "answerAttack", choice: "withdraw" });
+    const moved = after.armies["carth-a"];
+    assert.equal(after.pendingAttack, null);
+    assert.equal(after.nextBattleNumber, state.nextBattleNumber, "no battle");
+    assert.ok(moved.withdrew);
+    assert.ok(topo.distance(there, moved.tile) <= COMBAT.withdrawTiles && moved.tile !== there);
+    assert.ok(topo.distance(here, moved.tile) > topo.distance(here, there), "away from the attacker");
+    assert.equal(soldiersOf(moved), soldiersOf(state.armies["carth-a"]));
+    assert.ok(after.log.some((e) => e.text.includes("withdrew before")));
+    assert.equal(currentFaction(after).id, "rome", "still Rome's turn");
+    assert.deepEqual(brokenRules(after), []);
+  });
+
+  it("fought, is a battle, and the attacker pays for it", () => {
+    const { state, there } = standoff();
+    const paused = apply(state, "rome", attackAction(state, "rome-a", there));
+    const after = apply(paused, "carthage", { type: "answerAttack", choice: "fight" });
+    assert.equal(after.pendingAttack, null);
+    assert.equal(after.nextBattleNumber, state.nextBattleNumber + 1);
+    const attackers = Object.values(after.armies).filter((a) => a.owner === "rome");
+    assert.ok(attackers.every((a) => a.regiments.every((r) => r.movementLeft <= 12 - COMBAT.attackMovementCost)));
+  });
+
+  it("can't withdraw twice before its owner's next turn, and may again after it", () => {
+    const { state, there } = standoff();
+    let s = apply(state, "rome", attackAction(state, "rome-a", there));
+    s = apply(s, "carthage", { type: "answerAttack", choice: "withdraw" });
+    const fled = s.armies["carth-a"];
+    // Another Roman army next to it attacks: fought at once, no question.
+    const beside = topo.neighbors(fled.tile).find((t) => !armyAt(s, t) && TERRAIN[s.tiles[t].terrain].passable && !cityAt(s, t))!;
+    s = withArmy(s, "rome-b", "rome", beside, regiments("spearmen", 4));
+    const battles = s.nextBattleNumber;
+    const fought = apply(s, "rome", attackAction(s, "rome-b", fled.tile));
+    assert.equal(fought.pendingAttack, null);
+    assert.equal(fought.nextBattleNumber, battles + 1);
+
+    // At the start of Carthage's turn the mark goes.
+    let t = s;
+    while (currentFaction(t).id !== "carthage") t = apply(t, currentFaction(t).id, { type: "endTurn" });
+    assert.equal(t.armies["carth-a"].withdrew, undefined);
+  });
+
+  it("isn't offered to a garrison, or to a defence that a garrison joins", () => {
+    let state = emptyGame();
+    const carthago = Object.values(state.cities).find((c) => c.name === "Carthago")!;
+    const outside = topo.neighbors(carthago.tile).find((t) => TERRAIN[state.tiles[t].terrain].passable && !cityAt(state, t))!;
+    state = withArmy(state, "rome-a", "rome", outside, regiments("spearmen", 4));
+    state = withArmy(state, "carth-g", "carthage", carthago.tile, regiments("militia", 1));
+    const stormed = apply(state, "rome", attackAction(state, "rome-a", carthago.tile));
+    assert.equal(stormed.pendingAttack, null, "a garrison holds its city");
+
+    // A field army next to Carthago, with the garrison beside it: they all fight.
+    const field = topo.neighbors(carthago.tile).find((t) => t !== outside && TERRAIN[state.tiles[t].terrain].passable && !cityAt(state, t) && topo.distance(t, outside) === 1);
+    if (field) {
+      const s = withArmy(state, "carth-f", "carthage", field, regiments("militia", 1));
+      const after = apply(s, "rome", attackAction(s, "rome-a", field));
+      assert.equal(after.pendingAttack, null);
+    }
+  });
+});
+
+describe("the AI as defender", () => {
+  it("withdraws when it's badly outmatched, and fights when it isn't", () => {
+    const weak = standoff(8, 1);
+    const paused = apply(weak.state, "rome", attackAction(weak.state, "rome-a", weak.there));
+    assert.deepEqual(nextAction(ctx, paused, "carthage"), { type: "answerAttack", choice: "withdraw" });
+
+    const strong = standoff(1, 8);
+    const pausedStrong = apply(strong.state, "rome", attackAction(strong.state, "rome-a", strong.there));
+    assert.deepEqual(nextAction(ctx, pausedStrong, "carthage"), { type: "answerAttack", choice: "fight" });
+  });
+});
