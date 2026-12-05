@@ -18,6 +18,8 @@ import { aiBuildOrder, aiTaxRate } from "@/ai/ai.js";
 import { canBuild, nextLevel, progressConstruction, queueConstruction } from "@/systems/buildings.js";
 import { captureCity, factionPopulation, processCities } from "@/systems/cities.js";
 import { settleCity } from "@/systems/conquest.js";
+import { cityOrder } from "@/systems/order.js";
+import { ORDER } from "@/data/order.js";
 import { regimentSize } from "@/data/units.js";
 
 /** Picks a city's tax rate each turn. */
@@ -35,14 +37,19 @@ function readyToAdvance(city: City): boolean {
   return level >= MAX_CITY_LEVEL || city.population >= LEVEL_POPULATION[level + 1];
 }
 
+/** Whether a city on high taxes stays out of Unrest with the model's garrison. */
+function highHolds(ctx: GameContext, state: GameState, city: City): boolean {
+  return cityOrder(ctx, state, city, { taxRate: "high", soldiers: MODEL_GARRISON }).total >= ORDER.bands.unrest;
+}
+
 /** The tax policies the levers report compares. */
 export const TAX_POLICIES: Record<string, { description: string; policy: TaxPolicy }> = {
   "all low": { description: "Low taxes everywhere.", policy: () => "low" },
   "all normal": { description: "Normal taxes everywhere.", policy: () => "normal" },
   "all high": { description: "High taxes everywhere.", policy: () => "high" },
   "grow, then tax": {
-    description: "Low taxes until a city has the people for its next level, high after.",
-    policy: (_ctx, _state, city) => (readyToAdvance(city) ? "high" : "low"),
+    description: "Low taxes until a city has the people for its next level, then high where it holds out of Unrest, normal where it doesn't.",
+    policy: (ctx, state, city) => (!readyToAdvance(city) ? "low" : highHolds(ctx, state, city) ? "high" : "normal"),
   },
   "grow, then normal": {
     description: "Low taxes until a city has the people for its next level, normal after.",

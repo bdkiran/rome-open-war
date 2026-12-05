@@ -15,8 +15,12 @@ export const ORDER = {
   /** Order before anything pushes it. A city with no trouble is Content. */
   base: 60,
 
-  /** Change for each tax rate. */
-  taxes: { low: 15, normal: 0, high: -25 } as Record<TaxRate, number>,
+  /**
+   * Change for each tax rate. High taxes alone take a city into Unrest
+   * (60 − 40 = 20), so a high-taxed city must be held by a garrison or
+   * temples, and a big one by both: the garrison counts against its size.
+   */
+  taxes: { low: 15, normal: 0, high: -40 } as Record<TaxRate, number>,
   /** Change in the capital. */
   capital: 10,
   /** Change right after a city is conquered, whatever its fate... */

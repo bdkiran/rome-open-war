@@ -1072,6 +1072,27 @@ so.
         shows in its taxes, garrisons and temples, not in riots; the bite is on the
         player. Levers: the conquest balance test passes; all normal no longer overtakes
         all high within 100 turns (677k against 686k at turn 100; turn 96 before).
+    - **High taxes cost −40 order (was −25).** The player found high taxes never hurt:
+      60 − 25 = 35 sat above the Unrest line, Uneasy costs nothing, so their only price
+      was growth, which conquest supplies. Now high taxes alone put a city in Unrest
+      (20), and because the garrison counts against the city's size, the hold grows with
+      it: with no other causes, 300 soldiers (2 militia regiments) in a 6,000 city, 750 in
+      15,000, 2,500 in 50,000 (more than one army: it needs a temple). High taxes still
+      out-earn that garrison's upkeep; the cost is soldiers and room until upkeep is
+      revisited with the troop rebalance. The player chose "order bites" over less gold or
+      less growth, and no new rule.
+      - **The levers model's "grow, then tax" now taxes high only where order holds** with
+        its garrison (normal elsewhere), as a player would; taxing a city into Unrest
+        halves its gold, which the old policy did blindly.
+      - **Measured** (8 seeds, 100 turns, open / garrisoned, against master): −30 / −35 /
+        −40 / −45. AI city-turns on high taxes 25 / 20% on master, 23 / 19, 23 / 17,
+        23 / 15, 16 / 12; Unrest 0 → at most 1%; riots and revolts 0; level-3 cities 30 /
+        28 → 32 / 31 at −40; AI income, treasury, conquest and factions fallen within the
+        spread between seeds; no invalid orders, stuck turns or debt. Levers (gold at turn
+        100, all high / grow-then-tax): master 686k / 905k, −35 686k / 890k, −40 685k /
+        817k (overtakes all high on turn 77), −45 662k / 664k (turn 100). −45 was the only
+        one where all normal beat all high (turn 95), but it ended growing-first as the
+        long-game winner, the balance test's goal; the player chose −40 to keep it.
 
 - **Events** (`data/events.ts`, `systems/events.ts`): the only luck used to be in battles,
   so long games settled into a pattern. From turn 5, good and poor harvests (1% per city

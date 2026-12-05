@@ -98,6 +98,16 @@ describe("a city's order", () => {
     assert.equal(t.total - high.total, -ORDER.taxes.high, "high taxes lower it");
   });
 
+  it("puts a city on high taxes with nothing else holding it in Unrest", () => {
+    const { ctx, state: start } = newGame();
+    const capua = byName(start, "Capua");
+    const state = withCity(emptied(start, capua), capua, { taxRate: "high", buildings: { ...capua.buildings, temple: 0 } });
+    const order = cityOrder(ctx, state, state.cities[capua.id]);
+    assert.equal(order.squalor, 0, "no squalor in a starting city");
+    assert.ok(ORDER.base + ORDER.taxes.high < ORDER.bands.unrest, "high taxes alone reach Unrest");
+    assert.equal(orderBand(order.total), "unrest");
+  });
+
   it("changes the moment its causes do", () => {
     const { ctx, state: start } = newGame();
     const capua = byName(start, "Capua");
@@ -196,14 +206,16 @@ describe("squalor", () => {
     assert.equal(after.sum - t.sum, BUILDING_EFFECTS.templeOrder[2]);
   });
 
-  it("puts a full level-2 city on high taxes in Unrest, unless it has a temple", () => {
+  it("puts a full level-2 city on high taxes in Unrest, unless it has a temple and a garrison", () => {
     const { ctx, state: start } = newGame();
     const capua = byName(start, "Capua");
     const buildings = { ...capua.buildings, government: 2, temple: 0 };
     const state = withCity(emptied(start, capua), capua, { population: LEVEL_POPULATION_LIMIT[2], taxRate: "high", buildings });
     assert.equal(orderBand(cityOrder(ctx, state, state.cities[capua.id]).total), "unrest");
-    const templed = withCity(state, capua, { buildings: { ...buildings, temple: 2 } });
-    assert.equal(orderBand(cityOrder(ctx, templed, templed.cities[capua.id]).total), "uneasy");
+    const templed = withCity(state, capua, { buildings: { ...buildings, temple: 3 } });
+    assert.equal(orderBand(cityOrder(ctx, templed, templed.cities[capua.id]).total), "unrest", "a temple alone");
+    const held = withCity(garrisoned(templed, capua, 7), capua, {});
+    assert.equal(orderBand(cityOrder(ctx, held, held.cities[capua.id]).total), "uneasy", "a temple and 7 regiments");
   });
 });
 

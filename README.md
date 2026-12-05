@@ -382,8 +382,10 @@ panel. It trades gold for growth:
 | Normal   | ×1          | ×1                |
 | High     | ×1.5        | ×0.5              |
 
-High taxes slow a city's growth but never make it shrink, and they lower its
-public order. A captured city goes back to normal taxes.
+High taxes slow a city's growth but never make it shrink, and they cost so
+much public order that on their own they put a city in Unrest: it must be
+held by a garrison or a temple, and a big city by both. A captured city goes
+back to normal taxes.
 
 **Public order.** Each city's order is a percentage, worked out afresh from its
 situation: change its taxes or its garrison and the new order shows at once.
@@ -391,7 +393,7 @@ It starts at 60, and its situation moves it:
 
 | Cause | Change |
 |---|---|
-| Taxes | Low +15, normal 0, high −25 |
+| Taxes | Low +15, normal 0, high −40 |
 | Capital | +10 |
 | Conquered | −30 the turn it's taken, fading evenly to nothing over 20 turns, whatever its fate |
 | Revolt put down | +20, fading evenly over 10 turns |
