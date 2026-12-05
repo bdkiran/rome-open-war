@@ -70,6 +70,8 @@ export interface InfoPanelInput {
   orderedScout: ScoutId | null;
   /** Dismiss was clicked once: the panel asks to confirm it. */
   confirmDismiss: boolean;
+  /** Disband was clicked once for the ticked regiments: the bar asks to confirm it. */
+  confirmDisband: boolean;
 }
 
 export function suppliesText(city: City): string {

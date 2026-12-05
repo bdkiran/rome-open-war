@@ -12,4 +12,6 @@ export const SCOUT = {
   movement: 20,
   /** The Market level a city needs to train one. */
   marketLevel: 1,
+  /** People a scout dismissed in its own territory adds to that city: the rider himself. */
+  people: 1,
 } as const;

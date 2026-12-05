@@ -544,6 +544,20 @@ so.
 
 ## Armies and recruitment
 
+- **Disbanding: soldiers go home to the city whose land they stand in.** A trained
+  regiment cost upkeep until it died, so a faction that lost cities but kept its armies
+  couldn't cut its costs (more common since withdrawing keeps beaten armies alive).
+  Training takes a person per soldier; disbanding gives them back, so in peace it also
+  turns an army into people who grow and pay taxes. Only in your own territory (soldiers
+  shouldn't vanish into foreign land, and an army needn't march into a city first), into
+  the city that claims the tile (already on every claimed tile, and plain on the map),
+  whole regiments, mercenaries too. No refund: gold back would make training and
+  disbanding a way to store gold. Not in a besieged city (shut in, people too), never a
+  general's bodyguard. All the soldiers come back even past what the city can feed: it
+  shrinks back as it already does. A dismissed scout at home adds its one person, the
+  same rule. The AI doesn't disband (the proposal had it disband to stay out of debt; left out
+  at the player's choice).
+
 - **Mercenaries: gold into regiments at once, hired in the land.** A city trains one
   regiment a turn and each soldier costs a person, so gold couldn't become an army quickly
   (the old backlog item "late-game spending"). Mercenaries are the other way to spend,
