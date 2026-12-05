@@ -173,56 +173,77 @@ button.secondary:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 }
 
 /* Reports: notifications at the start of each turn */
-/* Top left, under the title, kept clear of the bottom bar; the list scrolls when it's long. */
-#reports {
-  left: 20px;
-  top: 76px;
-  width: 380px;
-  max-height: calc(100vh - 76px - var(--bar-space));
-  display: flex;
-  flex-direction: column;
-  padding: 10px 12px;
-}
-.reports-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.reports-header h3 { margin: 0; font-family: var(--serif); font-size: 17px; font-weight: 600; }
-.reports-count { margin-left: 6px; padding: 1px 7px; font-family: var(--sans); font-size: 12px; font-weight: 700; color: var(--sea); background: var(--brass); border-radius: 10px; }
-.reports-count:empty { display: none; }
-.reports-buttons { display: flex; gap: 6px; }
-.reports-buttons button { padding: 4px 9px; font-size: 12px; }
-.reports-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; overflow-y: auto; }
-.report { display: grid; grid-template-columns: 1fr auto; align-items: start; background: rgba(0, 0, 0, 0.22); border-left: 3px solid var(--kind); border-radius: 2px; }
-button.report-body {
+/* A stack of tokens at the bottom left, just above the bar's raised left end. */
+.report-stack { position: fixed; left: 8px; bottom: calc(var(--dock-height) + 6px); z-index: 3; }
+.report-stack-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.report-stack-list li { animation: report-token-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; animation-delay: calc(var(--i) * 45ms); }
+@keyframes report-token-in { from { opacity: 0; transform: translateX(-24px); } }
+button.report-token {
+  position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 8px;
-  align-items: start;
-  padding: 7px 8px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--bone);
-  text-align: left;
-  background: none;
-  border: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  color: var(--kind);
+  background: linear-gradient(180deg, #1e2e37, #121c22);
+  border: 1px solid rgba(224, 181, 79, 0.45);
+  border-left: 3px solid var(--kind);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   cursor: pointer;
+  transition: transform 120ms ease-out, border-color 120ms;
 }
-button.report-body:hover:not(:disabled),
-button.report-body:focus-visible { color: var(--bone); background: rgba(236, 228, 208, 0.06); }
-button.report-dismiss:hover:not(:disabled),
-button.report-dismiss:focus-visible { color: #fff; background: none; }
-.report-text { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.report.open .report-text { -webkit-line-clamp: unset; }
-.report-turn { font-size: 11px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
-.report-icon { width: 16px; height: 16px; margin-top: 1px; color: var(--kind); }
-button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; color: var(--bone-dim); background: none; border: none; }
-.report-empty { padding: 6px 2px; font-size: 13px; color: var(--bone-dim); }
+button.report-token:hover:not(:disabled),
+button.report-token:focus-visible { color: var(--kind); background: linear-gradient(180deg, #263a45, #16232a); border-color: var(--brass); border-left-color: var(--kind); transform: translateX(3px); }
+button.report-token.open { border-color: var(--brass); border-left-color: var(--kind); transform: translateX(6px); box-shadow: 0 0 0 1px var(--brass), 0 4px 12px rgba(0, 0, 0, 0.45); }
+button.report-token:not(.unread) { opacity: 0.6; }
+button.report-token.open, button.report-token:hover { opacity: 1; }
+/* Not yet read: a brass dot at the corner. */
+button.report-token.unread::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; background: var(--brass); border: 1px solid #121c22; border-radius: 50%; }
+button.report-more { --kind: var(--bone-dim); font-size: 14px; font-weight: 700; color: var(--bone); }
+.report-token .report-icon { width: 24px; height: 24px; }
 .report-battle { --kind: #f0806f; }
 .report-siege { --kind: #e0b54f; }
 .report-city { --kind: #9ccc6f; }
 .report-construction { --kind: #c9b99a; }
 .report-recruitment { --kind: #8fb8d8; }
 .report-war { --kind: #d98cd9; }
+
+/* The report screen: one report in full, a card over the map with no backdrop, like the Overview. */
+.report-screen { position: fixed; top: 64px; left: 50%; z-index: 5; transform: translateX(-50%); width: min(560px, calc(100vw - 48px)); }
+.report-screen[hidden] { display: none; }
+.report-card {
+  box-sizing: border-box;
+  padding: 18px 24px 20px;
+  background: rgb(25, 38, 46);
+  border: 1px solid rgba(224, 181, 79, 0.5);
+  border-top: 3px solid var(--kind);
+  border-radius: 3px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: modal-in 160ms ease-out;
+}
+.report-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.report-header h2 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 600; }
+.report-date { flex: 1; font-size: 13px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
+.report-header button.city-screen-close { align-self: center; }
+.report-picture { color: var(--kind); background: #0d161b; border: 1px solid rgba(224, 181, 79, 0.3); border-radius: 2px; overflow: hidden; }
+.report-picture svg { display: block; width: 100%; height: 132px; }
+.report-message { margin: 16px 2px 14px; font-family: var(--serif); font-size: 19px; line-height: 1.45; color: var(--bone); }
+.report-lines { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; max-height: 300px; overflow-y: auto; }
+.report-lines li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; font-size: 15px; color: var(--bone); background: rgba(0, 0, 0, 0.22); border-left: 3px solid var(--kind); border-radius: 2px; }
+.report-lines .report-icon { flex: none; width: 16px; height: 16px; color: var(--kind); }
+.report-factions { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.report-faction { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--bone); }
+.report-faction-shield svg { display: block; width: 24px; height: auto; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4)); }
+.report-footer { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(224, 181, 79, 0.25); }
+.report-nav { display: flex; align-items: center; gap: 8px; flex: 1; }
+.report-nav button { width: 30px; height: 28px; padding: 0; font-size: 11px; }
+.report-count { min-width: 56px; text-align: center; font-size: 13px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
+button.report-done { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #121c22; background: var(--brass); border: 1px solid var(--brass); border-radius: 50%; }
+button.report-done svg { width: 24px; height: 24px; }
+button.report-done:hover:not(:disabled), button.report-done:focus-visible { color: #121c22; background: #f0c766; }
+@media (prefers-reduced-motion: reduce) { .report-card, .report-stack-list li { animation: none; } button.report-token { transition: none; } }
 
 :is(#dock-popup, #city-screen) h2 {
   margin: 0 0 10px;

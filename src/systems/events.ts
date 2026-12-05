@@ -179,7 +179,6 @@ export function raiseRebelArmy(ctx: GameContext, state: GameState, tile: TileId,
   next = addLog(next, `Rebels have risen near ${near?.name ?? "the frontier"}.`, {
     kind: "war",
     factions: near ? [REBELS.id, near.owner] : [REBELS.id],
-    major: true,
   });
   return next;
 }

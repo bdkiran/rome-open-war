@@ -12,7 +12,6 @@ import {
   type Army,
   type ArmyId,
   type GameState,
-  type LogEntry,
   type RegimentId,
 } from "@/core/state.js";
 import { COMBAT } from "@/data/combat.js";
@@ -42,7 +41,7 @@ import { unsettledCities } from "@/systems/conquest.js";
 import type { SettlementChoice } from "@/data/conquest.js";
 import { showGameOver, showGameOverTab, type GameOverTab } from "@/ui/gameOver.js";
 import { previewBattle, type BattlePreview } from "@/systems/combat.js";
-import { concerns, renderReports } from "@/ui/reports.js";
+import { concerns, groupReports, renderReportScreen, renderReportStack, type Report } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
 import { renderOverview, type OverviewTab } from "@/ui/overview.js";
 import { renderTurnBar } from "@/ui/turnBar.js";
@@ -112,12 +111,8 @@ const cityScreen = byId<HTMLElement>("city-screen");
 const overview = byId<HTMLElement>("overview");
 const overviewButton = byId<HTMLButtonElement>("overview-button");
 const turnBar = byId<HTMLElement>("turn-bar");
-const reportElements = {
-  root: byId<HTMLElement>("reports"),
-  count: byId<HTMLElement>("reports-count"),
-  list: byId<HTMLOListElement>("reports-list"),
-  dismissAll: byId<HTMLButtonElement>("reports-dismiss"),
-};
+const reportStack = byId<HTMLElement>("report-stack");
+const reportScreen = byId<HTMLElement>("report-screen");
 const turnElements = {
   turnStatus: byId<HTMLElement>("turn-status"),
   treasury: byId<HTMLElement>("treasury"),
@@ -736,6 +731,7 @@ function drawOverview(state: GameState): void {
 function setOverview(open: boolean, tab?: OverviewTab): void {
   overviewOpen = open;
   if (tab) overviewTab = tab;
+  if (open && openReport !== null) showReport(null);
   refreshGameTab(true);
   drawOverview(controller.getState());
 }
@@ -762,9 +758,10 @@ window.addEventListener("keydown", (e) => {
 
 // ---- Reports ------------------------------------------------------------
 
-/** This turn's notifications not yet dismissed, and which are opened. */
-let unreadReports: LogEntry[] = [];
-const openReports = new Set<number>();
+/** This turn's notifications not yet dismissed, oldest first; which have been opened; which is open in the report screen. */
+let unreadReports: Report[] = [];
+const readReports = new Set<number>();
+let openReport: number | null = null;
 /** Log entries from this id on arrive as notifications at the start of the player's next turn. */
 let reportsFrom = controller.getState().nextLogNumber;
 let wasPlayerTurn = isPlayerTurn();
@@ -778,36 +775,60 @@ let wasPlayerTurn = isPlayerTurn();
 function collectReports(state: GameState): void {
   const playerTurn = isPlayerTurn();
   if (playerTurn && !wasPlayerTurn && humanId) {
-    const fresh = state.log.filter((e) => e.id >= reportsFrom && concerns(e, humanId!));
-    unreadReports = fresh;
-    openReports.clear();
+    unreadReports = groupReports(state.log.filter((e) => e.id >= reportsFrom && concerns(e, humanId!)));
+    readReports.clear();
+    openReport = null;
     reportsFrom = state.nextLogNumber;
   }
   wasPlayerTurn = playerTurn;
 }
 
-function drawReports(): void {
-  renderReports(reportElements, { unread: unreadReports, expanded: openReports });
+/** Forgets this turn's notifications (the turn ended, or a game was loaded). */
+function clearReports(): void {
+  unreadReports = [];
+  readReports.clear();
+  openReport = null;
 }
 
-reportElements.list.addEventListener("click", (e) => {
-  const target = e.target instanceof Element ? e.target.closest("button") : null;
-  if (!target) return;
-  if (target.dataset.dismiss) {
-    const id = Number(target.dataset.dismiss);
-    unreadReports = unreadReports.filter((r) => r.id !== id);
-    openReports.delete(id);
-  } else if (target.dataset.report) {
-    const id = Number(target.dataset.report);
-    if (openReports.has(id)) openReports.delete(id);
-    else openReports.add(id);
+/** Draws the stack of report tokens and, if one is open, the report screen. */
+function drawReports(): void {
+  if (openReport !== null && !unreadReports.some((e) => e.id === openReport)) openReport = null;
+  reportStack.innerHTML = renderReportStack(unreadReports, readReports, openReport);
+  reportScreen.innerHTML = openReport === null ? "" : renderReportScreen(controller.getState(), unreadReports, openReport);
+  reportScreen.hidden = openReport === null;
+}
+
+/** Opens a report in the report screen (the Overview and city screen make way), or closes it with null. */
+function showReport(id: number | null): void {
+  openReport = id;
+  if (id !== null) {
+    readReports.add(id);
+    if (overviewOpen) setOverview(false);
+    if (cityScreenOpen) closeCityScreen();
   }
   drawReports();
+}
+
+/** Dismisses a report and opens the one after it (or before it, if it was the last). */
+function dismissReport(id: number): void {
+  const at = unreadReports.findIndex((e) => e.id === id);
+  unreadReports = unreadReports.filter((e) => e.id !== id);
+  const next = unreadReports[Math.min(at, unreadReports.length - 1)];
+  showReport(next ? next.id : null);
+}
+
+reportStack.addEventListener("click", (e) => {
+  const target = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-report]") : null;
+  if (!target) return;
+  const id = Number(target.dataset.report);
+  showReport(openReport === id ? null : id);
 });
-reportElements.dismissAll.addEventListener("click", () => {
-  unreadReports = [];
-  openReports.clear();
-  drawReports();
+reportScreen.addEventListener("click", (e) => {
+  const target = e.target instanceof Element ? e.target.closest<HTMLElement>("button") : null;
+  if (!target) return;
+  if (target.dataset.reportDismiss) dismissReport(Number(target.dataset.reportDismiss));
+  else if (target.dataset.reportClose !== undefined) showReport(null);
+  else if (target.dataset.report) showReport(Number(target.dataset.report));
 });
 
 // ---- Battle panel -------------------------------------------------------
@@ -876,6 +897,7 @@ window.addEventListener(
     // Answering an attack can't be put off: Escape does nothing there.
     if (defending) e.stopImmediatePropagation();
     else if (overviewOpen) setOverview(false);
+    else if (openReport !== null) showReport(null);
     else if (!battlePanel.root.hidden) closeBattlePanel();
     else if (!siegePanel.root.hidden) closeSiegePanel();
     else if (!battleResult.root.hidden) closeBattleResult();
@@ -911,8 +933,8 @@ function endPlayerTurn(): void {
   // What happens from here on (the end of this turn and the others' turns) is reported next turn;
   // this turn's notifications go.
   reportsFrom = controller.getState().nextLogNumber;
-  unreadReports = [];
-  openReports.clear();
+  clearReports();
+  drawReports();
   dispatch({ type: "endTurn" });
 }
 
@@ -922,7 +944,9 @@ window.addEventListener("keydown", (e) => {
   // A focused button already handles Enter itself, and Enter in a field shouldn't end the turn.
   if (e.key !== "Enter" || e.repeat) return;
   if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement) return;
-  endPlayerTurn();
+  // With a report open, Enter dismisses it and opens the next.
+  if (openReport !== null) dismissReport(openReport);
+  else endPlayerTurn();
 });
 
 /** Clicks in the bottom bar, its popup and the city screen: tabs, orders, construction and recruitment. */
@@ -971,6 +995,7 @@ function handlePanelClick(e: MouseEvent): void {
     const switched = tab !== cityTab;
     cityTab = tab;
     cityScreenOpen = true;
+    if (openReport !== null) showReport(null);
     renderInfo(state);
     // A different tab starts at its top; the same tab keeps its place.
     if (switched) cityScreen.querySelector(".city-screen-main")?.scrollTo(0, 0);
@@ -1518,8 +1543,7 @@ function loadGame(state: GameState): void {
   resultQueue.length = 0;
   resultsHeld = false;
   lastBattleSeen = state.nextBattleNumber - 1;
-  unreadReports = [];
-  openReports.clear();
+  clearReports();
   reportsFrom = state.nextLogNumber;
   skipPlayback = false;
   playbackHint.hidden = true;

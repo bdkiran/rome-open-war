@@ -190,7 +190,6 @@ export function grantGeneral(state: GameState, rng: Rng, armyId: ArmyId, place: 
   return addLog(next, `${name} (${TRAIT_INFO[trait].name}) rose to lead ${possessive(faction.shortName)} army ${place}.`, {
     kind: "battle",
     factions: [army.owner],
-    major: true,
     // Every faction raises generals: only the player's are key moments, or they would swamp the chronicle.
     chronicle: involvesPlayer(next, [army.owner]),
   });
@@ -239,7 +238,7 @@ export function reportFallen(after: GameState, before: readonly Regiment[], plac
   let next = after;
   for (const r of before) {
     if (!r.general || alive.has(r.id)) continue;
-    next = addLog(next, `${r.general.name} fell ${place}.`, { kind: "battle", factions, major: true, chronicle: involvesPlayer(next, factions) });
+    next = addLog(next, `${r.general.name} fell ${place}.`, { kind: "battle", factions, chronicle: involvesPlayer(next, factions) });
   }
   return next;
 }

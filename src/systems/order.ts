@@ -22,6 +22,7 @@ import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
 import { battlefieldAt, resolveBattle } from "@/systems/combat.js";
 import { reportFallen } from "@/systems/generals.js";
 import { rebelMilitia, rebelRegiments } from "@/systems/rebels.js";
+import { isKeyCity } from "@/systems/victory.js";
 
 /** What makes up a city's order, cause by cause. */
 export interface OrderBreakdown {
@@ -252,7 +253,6 @@ export function riot(state: GameState, city: City): GameState {
   return addLog(next, `${city.name} is rioting: it revolts next turn.${losses ? ` ${losses} lost.` : ""}`, {
     kind: "city",
     factions: [owner],
-    major: true,
   });
 }
 
@@ -293,7 +293,6 @@ export function revolt(state: GameState, city: City): GameState {
       return addLog(next, `${city.name} revolted against ${ownerName}. The garrison put it down.`, {
         kind: "city",
         factions: [owner],
-        major: true,
         chronicle: true,
       });
     }
@@ -312,7 +311,7 @@ export function revolt(state: GameState, city: City): GameState {
   next = addLog(next, `${city.name} revolted against ${ownerName} and declared for no one.`, {
     kind: "city",
     factions: [owner],
-    major: true,
+    major: isKeyCity(next, city.id),
     chronicle: true,
   });
   return eliminateIfDefeated(next, owner);

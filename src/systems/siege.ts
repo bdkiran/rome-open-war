@@ -17,6 +17,7 @@ import { SIEGE } from "@/data/siege.js";
 import type { TileId } from "@/map/topology.js";
 import { besiegedCity, SHUT_IN, siegeWorksPerTurn } from "@/systems/armies.js";
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
+import { isKeyCity } from "@/systems/victory.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
 import { applyLosses } from "@/systems/combat.js";
 
@@ -182,7 +183,7 @@ function surrender(ctx: GameContext, state: GameState, besiegerId: FactionId, ci
   const next = addLog(
     marchIn(ctx, { ...state, armies }, besiegerId, city),
     `${city.name} ran out of supplies and surrendered to ${name}.${garrison && garrison.owner !== besiegerId ? " Its garrison was destroyed." : ""}`,
-    { kind: "siege", factions: [besiegerId, previousOwner], major: true, chronicle: cityChangeIsKeyMoment(state, city.id, [besiegerId, previousOwner]) },
+    { kind: "siege", factions: [besiegerId, previousOwner], major: isKeyCity(state, city.id), chronicle: cityChangeIsKeyMoment(state, city.id, [besiegerId, previousOwner]) },
   );
   const fallen = garrison && garrison.owner !== besiegerId ? garrison.regiments : [];
   const told = reportFallen(next, fallen, `at ${city.name}`, [besiegerId, previousOwner]);
@@ -207,7 +208,7 @@ function garrisonFell(ctx: GameContext, state: GameState, besiegerId: FactionId,
   const next = addLog(marchIn(ctx, state, besiegerId, city), `${city.name}'s garrison fell, and ${name} marched in.`, {
     kind: "siege",
     factions: [besiegerId, city.owner],
-    major: true,
+    major: isKeyCity(state, city.id),
     chronicle: cityChangeIsKeyMoment(state, city.id, [besiegerId, city.owner]),
   });
   return eliminateIfDefeated(next, city.owner);

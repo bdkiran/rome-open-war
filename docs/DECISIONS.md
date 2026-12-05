@@ -1349,7 +1349,25 @@ in detail, and `npm run levers` covers the economy.
 - **Reports** replace the log: notifications at the start of the player's
   turn, filtered to what concerns them plus world news. They last one turn:
   ending the turn clears them, and there's no history view (a running log
-  piled up).
+  piled up). They're a stack of tokens at the bottom left, one per report in
+  its kind's colour, opened one at a time in a report screen (no backdrop,
+  like the Overview) that names the factions concerned: a list of one-line
+  texts was hard to read, and opened entries pushed the rest down. Past
+  eight tokens the rest fold into a "+N" token, so the stack never reaches
+  the title.
+- **World news is pruned to what changes the player's game.** Others'
+  generals rising and falling, and ordinary cities changing hands, made up
+  most of ~4 reports a turn (passive Rome, 60 turns, seeds 1–2) and read as
+  noise. Now `major` (heard by everyone) is only: a faction falling, the
+  race for the key cities, and a key city changing hands (captured,
+  surrendered, its garrison fallen, or revolted). Rebels rising are heard by
+  the nearest city's owner only. That's ~0.7 reports a turn. The chronicle
+  is unchanged: it doesn't follow `major`.
+- **Construction and recruitment come as one summary each**, after the
+  other reports: one token per finished building or regiment crowded out
+  the reports that mattered, and they're what the player checks together
+  at the start of a turn. The log keeps one entry per item; the reports
+  group them (`groupReports`).
 - **Enemy turns play out on the map.** The player couldn't tell when or
   where they were attacked: the controller ran each AI turn in one go. Now
   it can hand each AI action to the browser (`showAiAction`), which plays

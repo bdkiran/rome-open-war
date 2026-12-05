@@ -37,8 +37,8 @@ describe("the chronicle", () => {
 
     assert.ok(state.chronicle.length > 0, "something of note happened");
     for (let i = 1; i < state.chronicle.length; i++) assert.ok(state.chronicle[i].turn >= state.chronicle[i - 1].turn, "oldest first");
-    // Every key moment was also a major log entry, so they stay in step.
-    const logged = new Set(state.log.filter((e) => e.major).map((e) => `${e.turn} ${e.text}`));
+    // Every key moment was also a log entry, so they stay in step.
+    const logged = new Set(state.log.map((e) => `${e.turn} ${e.text}`));
     const recent = state.chronicle.filter((m) => m.turn > state.log[0].turn);
     for (const m of recent) assert.ok(logged.has(`${m.turn} ${m.text}`), m.text);
 
