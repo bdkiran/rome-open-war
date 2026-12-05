@@ -1093,6 +1093,10 @@ so.
         817k (overtakes all high on turn 77), −45 662k / 664k (turn 100). −45 was the only
         one where all normal beat all high (turn 95), but it ended growing-first as the
         long-game winner, the balance test's goal; the player chose −40 to keep it.
+    - **Unrest no longer halves gold or stops training** (`ORDER.unrest` gold ×1; it
+      still stops growth). The player found those penalties annoying rather than
+      telling. Unrest's threat is now riots and the revolt: a city can't sit in it for
+      more than two turns. Construction never stopped in Unrest.
 
 - **Events** (`data/events.ts`, `systems/events.ts`): the only luck used to be in battles,
   so long games settled into a pattern. From turn 5, good and poor harvests (1% per city

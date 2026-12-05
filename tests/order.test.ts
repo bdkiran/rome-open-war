@@ -233,7 +233,7 @@ describe("the AI and temples", () => {
 });
 
 describe("what low order costs", () => {
-  it("Uneasy costs no more than its multipliers say, and Unrest halves gold, stops growth and stops training in Unrest", () => {
+  it("Uneasy costs nothing, and Unrest stops growth but keeps gold and training", () => {
     const { ctx, state: start } = newGame();
     const capua = byName(start, "Capua");
     const base = withCity(emptied(start, capua), capua, { formerOwner: "samnites" });
@@ -248,15 +248,17 @@ describe("what low order costs", () => {
     const u = cityStats(ctx, base, uneasy);
     const x = cityStats(ctx, base, unrest);
     assert.equal(u.income.order, ORDER.uneasy.gold);
-    assert.ok(u.gold <= c.gold && u.gold > x.gold, "Uneasy costs no more gold than Content, less than Unrest");
+    assert.equal(u.gold, c.gold, "Uneasy costs no gold");
+    assert.equal(x.gold, c.gold, "nor does Unrest");
     assert.ok(Math.abs(u.growthRate - c.growthRate * ORDER.uneasy.growth) < 1e-9, "Uneasy growth as set");
     assert.equal(x.income.order, ORDER.unrest.gold);
-    assert.ok(x.gold < c.gold);
     assert.equal(x.growthRate, 0, "no growth in unrest");
 
     const rich = { ...base, factions: base.factions.map((f) => (f.id === "rome" ? { ...f, gold: 10_000 } : f)) };
     assert.ok(canTrain(ctx, withCity(rich, capua, { conqueredOn: start.turn }), "rome", capua.id, "militia").ok, "an uneasy city still trains");
-    assert.ok(!canTrain(ctx, withCity(rich, capua, { conqueredOn: start.turn, taxRate: "high" }), "rome", capua.id, "militia").ok, "a city in unrest doesn't");
+    const restless = withCity(rich, capua, { conqueredOn: start.turn, taxRate: "high" });
+    assert.equal(orderBand(cityOrder(ctx, restless, restless.cities[capua.id]).total), "unrest");
+    assert.ok(canTrain(ctx, restless, "rome", capua.id, "militia").ok, "so does a city in unrest");
   });
 });
 
