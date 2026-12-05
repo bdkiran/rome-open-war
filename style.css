@@ -237,7 +237,6 @@ button.report-more { --kind: var(--bone-dim); font-size: 14px; font-weight: 700;
 .report-nav { display: flex; align-items: center; gap: 8px; flex: 1; }
 .report-nav button { width: 30px; height: 28px; padding: 0; font-size: 11px; }
 .report-count { min-width: 56px; text-align: center; font-size: 13px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
-button.report-dismiss-all { padding: 6px 12px; font-size: 13px; }
 button.report-done { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #121c22; background: var(--brass); border: 1px solid var(--brass); border-radius: 50%; }
 button.report-done svg { width: 24px; height: 24px; }
 button.report-done:hover:not(:disabled), button.report-done:focus-visible { color: #121c22; background: #f0c766; }

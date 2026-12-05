@@ -86,7 +86,6 @@ export function renderReportScreen(state: GameState, unread: readonly LogEntry[]
           <span class="report-count">${at + 1} of ${unread.length}</span>
           <button type="button" class="secondary" ${next ? `data-report="${next.id}"` : "disabled"} aria-label="Next report">&#9654;</button>
         </div>
-        ${unread.length > 1 ? `<button type="button" class="secondary report-dismiss-all" data-report-dismiss-all>Dismiss all</button>` : ""}
         <button type="button" class="report-done" data-report-dismiss="${entry.id}" title="Dismiss (Enter)" aria-label="Dismiss">${CHECK}</button>
       </footer>
     </div>`;

@@ -827,10 +827,7 @@ reportScreen.addEventListener("click", (e) => {
   const target = e.target instanceof Element ? e.target.closest<HTMLElement>("button") : null;
   if (!target) return;
   if (target.dataset.reportDismiss) dismissReport(Number(target.dataset.reportDismiss));
-  else if (target.dataset.reportDismissAll !== undefined) {
-    clearReports();
-    drawReports();
-  } else if (target.dataset.reportClose !== undefined) showReport(null);
+  else if (target.dataset.reportClose !== undefined) showReport(null);
   else if (target.dataset.report) showReport(Number(target.dataset.report));
 });
 
