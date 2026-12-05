@@ -1323,7 +1323,12 @@ in detail, and `npm run levers` covers the economy.
 - **Reports** replace the log: notifications at the start of the player's
   turn, filtered to what concerns them plus world news. They last one turn:
   ending the turn clears them, and there's no history view (a running log
-  piled up).
+  piled up). They're a stack of tokens at the bottom left, one per report in
+  its kind's colour, opened one at a time in a report screen (no backdrop,
+  like the Overview) that names the factions concerned: a list of one-line
+  texts was hard to read, and opened entries pushed the rest down. Past
+  eight tokens the rest fold into a "+N" token, so the stack never reaches
+  the title.
 - **Enemy turns play out on the map.** The player couldn't tell when or
   where they were attacked: the controller ran each AI turn in one go. Now
   it can hand each AI action to the browser (`showAiAction`), which plays

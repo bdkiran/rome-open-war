@@ -130,16 +130,18 @@ to look at the map, but no more orders go through, or play again.
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
   army's upkeep); Game holds your saved games (see Saving)
-- **Reports** (top left, under the title): at the start of each turn, what happened since
-  your last one arrives as notifications: battles, sieges and cities involving
-  you, your finished buildings and recruits, and world news (cities changing
-  hands, factions falling). Click one to read it, × to dismiss it. They
-  last only that turn: ending your turn clears them
+- **Reports** (a stack of tokens at the bottom left): at the start of each turn, what
+  happened since your last one arrives as notifications: battles, sieges and
+  cities involving you, your finished buildings and recruits, and world news
+  (cities changing hands, factions falling). A dot marks the unread ones. Click
+  one to open it in the report screen, with the factions it concerns; the arrows
+  step through the others, and the check mark (or Enter) dismisses it and opens
+  the next. They last only that turn: ending your turn clears them
 - In the bottom bar's Army tab: Merge combines damaged regiments of the same
   type. Leave some regiments unticked to split the army; move onto a
   friendly army to merge
 - End turn with the button in the bar's corner or Enter. Each turn is a
-  year, from 218 BC: the top-left panel, reports and battle results show the
+  year, from 218 BC: the top-left panel, the report screen and battle results show the
   year (the turn number is in its tooltip)
 - **Saving.** The game saves itself at the start of each of your turns
   (the autosave); **Continue** on the start screen picks it up. The Overview's

@@ -1,68 +1,156 @@
-import type { FactionId, LogEntry, LogKind } from "@/core/state.js";
+import type { FactionId, GameState, LogEntry, LogKind } from "@/core/state.js";
+import { factionShieldSvg } from "@/render/emblems.js";
 import { formatYear } from "@/render/format.js";
 import { escapeHtml } from "@/ui/html.js";
 
 /**
- * The reports tray. At the start of each of the player's turns, what happened
+ * The reports. At the start of each of the player's turns, what happened
  * since their last one arrives as notifications: events involving them, and
- * world news (cities changing hands, factions falling). Each can be opened
- * to read in full and dismissed. They last only that turn.
+ * world news (cities changing hands, factions falling). Each is a token in a
+ * stack at the bottom left; clicking one opens it in the report screen, which
+ * steps through the rest and dismisses them. They last only that turn.
  */
 
-export interface ReportElements {
-  root: HTMLElement;
-  count: HTMLElement;
-  list: HTMLOListElement;
-  dismissAll: HTMLButtonElement;
-}
-
-export interface ReportView {
-  /** Notifications not yet dismissed, oldest first. */
-  unread: readonly LogEntry[];
-  /** Notifications opened to read in full. */
-  expanded: ReadonlySet<number>;
-}
+/** How many tokens the stack shows; past that, one more token says how many are left. */
+export const STACK_SHOWN = 8;
 
 /** Whether the player hears about a log entry: it concerns them, or it's world news. */
 export function concerns(entry: LogEntry, playerId: FactionId): boolean {
   return entry.factions.includes(playerId) || entry.major;
 }
 
-/** Draws this turn's notifications. */
-export function renderReports(el: ReportElements, view: ReportView): void {
-  el.count.textContent = view.unread.length > 0 ? `${view.unread.length} new` : "";
-  el.dismissAll.hidden = view.unread.length === 0;
-
-  if (view.unread.length === 0) {
-    el.list.innerHTML = `<li class="report-empty">No new reports.</li>`;
-    return;
+/**
+ * The stack of this turn's reports, oldest at the top: one token per report,
+ * in its kind's colour, the ones not yet read marked. Past STACK_SHOWN, the
+ * newest are folded into a "+N" token that opens the first of them.
+ */
+export function renderReportStack(unread: readonly LogEntry[], read: ReadonlySet<number>, openId: number | null): string {
+  if (unread.length === 0) return "";
+  const shown = unread.length > STACK_SHOWN ? unread.slice(0, STACK_SHOWN - 1) : unread;
+  const tokens = shown.map((entry, i) => {
+    const classes = ["report-token", `report-${entry.kind}`];
+    if (!read.has(entry.id)) classes.push("unread");
+    if (entry.id === openId) classes.push("open");
+    return `
+      <li style="--i: ${i}">
+        <button type="button" class="${classes.join(" ")}" data-report="${entry.id}" title="${escapeHtml(entry.text)}" aria-label="${escapeHtml(`${TITLES[entry.kind]}: ${entry.text}`)}">
+          ${ICONS[entry.kind]}
+        </button>
+      </li>`;
+  });
+  const rest = unread.slice(shown.length);
+  if (rest.length > 0) {
+    const anyUnread = rest.some((e) => !read.has(e.id));
+    const open = rest.some((e) => e.id === openId);
+    tokens.push(`
+      <li style="--i: ${shown.length}">
+        <button type="button" class="report-token report-more${anyUnread ? " unread" : ""}${open ? " open" : ""}" data-report="${rest[0].id}" title="${rest.length} more reports">+${rest.length}</button>
+      </li>`);
   }
-  el.list.innerHTML = view.unread
-    .map((entry) => {
-      const open = view.expanded.has(entry.id);
-      return `
-        <li class="report report-${entry.kind}${open ? " open" : ""}">
-          <button type="button" class="report-body" data-report="${entry.id}" aria-expanded="${open}">
-            ${ICONS[entry.kind]}
-            <span class="report-text">${escapeHtml(entry.text)}</span>
-            <span class="report-turn" title="Turn ${entry.turn}">${formatYear(entry.turn)}</span>
-          </button>
-          <button type="button" class="report-dismiss" data-dismiss="${entry.id}" aria-label="Dismiss">&times;</button>
-        </li>`;
-    })
-    .join("");
+  return `<ol class="report-stack-list">${tokens.join("")}</ol>`;
 }
 
-/** A small icon for each kind of report. */
-const ICONS: Record<LogKind, string> = {
-  battle: icon(`<path d="M3 3 L13 13 M13 3 L3 13 M2 11 L5 14 M11 14 L14 11"/>`),
-  siege: icon(`<path d="M4 14 V6 H6 V4 H8 V6 H10 V4 H12 V6 V14 Z M7 14 V11 H9 V14"/>`),
-  city: icon(`<path d="M4 14 V2 M4 3 H12 L10 5.5 L12 8 H4"/>`),
-  construction: icon(`<path d="M3 13 L9 7 M8 3 L13 8 L11 10 L6 5 Z"/>`),
-  recruitment: icon(`<path d="M4 9 A4 4 0 0 1 12 9 V11 H4 Z M8 5 V2 M3 13 H13"/>`),
-  war: icon(`<path d="M3 12 L2 5 L5.5 8 L8 3 L10.5 8 L14 5 L13 12 Z M3 14 H13"/>`),
+/**
+ * The report screen: one report in full, under its kind's heading and
+ * picture, with the factions it concerns and arrows to the others. Its
+ * check mark dismisses it and opens the next.
+ */
+export function renderReportScreen(state: GameState, unread: readonly LogEntry[], id: number): string {
+  const at = unread.findIndex((e) => e.id === id);
+  const entry = unread[at];
+  if (!entry) return "";
+  const factions = entry.factions
+    .map((fid) => state.factions.find((f) => f.id === fid))
+    .filter((f) => f !== undefined)
+    .map((f) => `
+      <li class="report-faction">
+        <span class="report-faction-shield">${factionShieldSvg(f.id, f.color, f.shortName.charAt(0))}</span>
+        <span>${escapeHtml(f.name)}</span>
+      </li>`)
+    .join("");
+  const prev = unread[at - 1];
+  const next = unread[at + 1];
+  return `
+    <div class="report-card report-${entry.kind}" role="dialog" aria-labelledby="report-title">
+      <header class="report-header">
+        <h2 id="report-title">${TITLES[entry.kind]}</h2>
+        <span class="report-date">${formatYear(entry.turn)}</span>
+        <button type="button" class="city-screen-close" data-report-close aria-label="Close">&times;</button>
+      </header>
+      <div class="report-picture" aria-hidden="true">${PICTURES[entry.kind]}</div>
+      <p class="report-message">${escapeHtml(entry.text)}</p>
+      ${factions ? `<ul class="report-factions" aria-label="Factions concerned">${factions}</ul>` : ""}
+      <footer class="report-footer">
+        <div class="report-nav">
+          <button type="button" class="secondary" ${prev ? `data-report="${prev.id}"` : "disabled"} aria-label="Previous report">&#9664;</button>
+          <span class="report-count">${at + 1} of ${unread.length}</span>
+          <button type="button" class="secondary" ${next ? `data-report="${next.id}"` : "disabled"} aria-label="Next report">&#9654;</button>
+        </div>
+        ${unread.length > 1 ? `<button type="button" class="secondary report-dismiss-all" data-report-dismiss-all>Dismiss all</button>` : ""}
+        <button type="button" class="report-done" data-report-dismiss="${entry.id}" title="Dismiss (Enter)" aria-label="Dismiss">${CHECK}</button>
+      </footer>
+    </div>`;
+}
+
+/** Each kind's heading in the report screen. */
+const TITLES: Record<LogKind, string> = {
+  battle: "Battle",
+  siege: "Siege",
+  city: "Cities",
+  construction: "Building works",
+  recruitment: "Recruitment",
+  war: "News of the world",
 };
 
-function icon(paths: string): string {
-  return `<svg class="report-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${paths}</svg>`;
+/** Each kind's mark, drawn in a 16 × 16 box: small in the tokens, large in the screen's picture. */
+const MARKS: Record<LogKind, string> = {
+  battle: `<path d="M3 3 L13 13 M13 3 L3 13 M2 11 L5 14 M11 14 L14 11"/>`,
+  siege: `<path d="M4 14 V6 H6 V4 H8 V6 H10 V4 H12 V6 V14 Z M7 14 V11 H9 V14"/>`,
+  city: `<path d="M4 14 V2 M4 3 H12 L10 5.5 L12 8 H4"/>`,
+  construction: `<path d="M3 13 L9 7 M8 3 L13 8 L11 10 L6 5 Z"/>`,
+  recruitment: `<path d="M4 9 A4 4 0 0 1 12 9 V11 H4 Z M8 5 V2 M3 13 H13"/>`,
+  war: `<path d="M3 12 L2 5 L5.5 8 L8 3 L10.5 8 L14 5 L13 12 Z M3 14 H13"/>`,
+};
+
+const ICONS = mapKinds((mark) => `<svg class="report-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${mark}</svg>`);
+
+/**
+ * The screen's picture for each kind: a band with a key-pattern border, the
+ * kind's mark faint across it and large in a medallion at its centre.
+ */
+const PICTURES = mapKinds((mark) => {
+  const faint = [40, 120, 200, 400, 480, 560]
+    .map((x, i) => `<g transform="translate(${x - 14} ${i % 2 ? 58 : 38}) scale(1.75)">${mark}</g>`)
+    .join("");
+  // A running key pattern along the top and bottom edges.
+  const key = (y: number, flip: number) =>
+    Array.from({ length: 30 }, (_, i) => {
+      const x = i * 20 + 2;
+      return `<path d="M${x} ${y} h16 v${8 * flip} h-12 v${-4 * flip} h8"/>`;
+    }).join("");
+  return `
+    <svg viewBox="0 0 600 132" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="report-glow" cx="50%" cy="50%" r="60%">
+          <stop offset="0" stop-color="currentColor" stop-opacity="0.32"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0.04"/>
+        </radialGradient>
+      </defs>
+      <rect width="600" height="132" fill="url(#report-glow)"/>
+      <g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+        <g stroke-width="1" opacity="0.18">${faint}</g>
+        <g stroke-width="1.4" opacity="0.5">${key(6, 1)}${key(126, -1)}</g>
+        <circle cx="300" cy="66" r="40" fill="rgba(13,22,27,0.82)" stroke-width="2"/>
+        <circle cx="300" cy="66" r="34" stroke-width="1" opacity="0.5"/>
+        <g transform="translate(282 48) scale(2.25)" stroke-width="1.5">${mark}</g>
+      </g>
+    </svg>`;
+});
+
+const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></svg>`;
+
+function mapKinds(draw: (mark: string) => string): Record<LogKind, string> {
+  const out = {} as Record<LogKind, string>;
+  for (const kind of Object.keys(MARKS) as LogKind[]) out[kind] = draw(MARKS[kind]);
+  return out;
 }

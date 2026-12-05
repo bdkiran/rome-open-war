@@ -90,7 +90,7 @@ src/
                selected, Army / Town slots, order buttons, popups),
                infoPanel (the city screen and its tabs), turnPanel
                (gold and End turn in the bar), battlePanel, battleResult,
-               siegePanel, settlementPanel, reports (notifications), gameOver,
+               siegePanel, settlementPanel, reports (the stack of report tokens and the report screen), gameOver,
                startScreen (how the game is won), saveMenu (the
                autosave, slots and files: Continue, Load, the Overview's Game tab),
                overview (the Overview window: Factions, Treasury, Game tabs),
