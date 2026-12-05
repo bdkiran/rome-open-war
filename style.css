@@ -248,16 +248,14 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
   color: var(--bone-dim);
 }
 
-/* Kept clear of the bottom bar: the faction list scrolls if the window is too short for it. */
+/* The plate in the top right: the year and the Overview button, the treasury, whose turn it is. */
 #turn-panel {
   top: 16px;
   right: 20px;
-  width: 380px;
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100vh - 16px - var(--bar-space));
+  width: 300px;
 }
-#turn-panel .faction-list { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+button.overview-button { padding: 5px 14px; font-size: 13px; }
+button.overview-button[aria-pressed="true"] { color: #121c22; background: var(--brass); border-color: var(--brass); }
 .turn-header {
   display: flex;
   align-items: center;
@@ -302,87 +300,39 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
 .treasury button.breakdown:hover:not(:disabled),
 .treasury button.breakdown:focus-visible { color: var(--bone); background: none; text-decoration: underline; }
 
-.faction-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-}
-.faction-list li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 8px;
-  border-left: 3px solid transparent;
-  color: var(--bone-dim);
-}
-.faction-list li.current {
-  border-left-color: var(--brass);
-  background: rgba(224, 181, 79, 0.1);
-  color: var(--bone);
-  font-weight: 600;
-}
-.faction-list .name {
-  flex: 0 1 auto;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.faction-list .count {
-  font-size: 13px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--bone-dim);
-}
-.faction-list .gold {
-  min-width: 3.4em;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--brass);
-}
-.faction-list .keys { font-size: 12px; font-weight: 600; color: var(--brass); }
-.faction-list .keys:empty { display: none; }
-.faction-list .you { flex: 1 0 auto; margin-left: -6px; font-size: 12px; font-weight: 400; color: var(--bone-dim); }
-.faction-list li.defeated { text-decoration: line-through; opacity: 0.5; }
-/* Numbers line up in columns under the header: people, soldiers, gold. */
-.faction-list .count { min-width: 3.2em; text-align: right; }
-.faction-list .soldiers { min-width: 3.6em; }
-.faction-list-header {
-  display: flex;
-  gap: 10px;
-  padding: 0 8px 3px 11px;
+/* The Overview window's scoreboard: every faction in turn order, numbers in columns. */
+.faction-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.faction-table th,
+.faction-table td { padding: 7px 12px; text-align: right; white-space: nowrap; }
+.faction-table thead th {
+  padding-top: 0;
   font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--bone-dim);
+  border-bottom: 1px solid rgba(236, 228, 208, 0.14);
+  cursor: default;
 }
-.faction-list-header span:first-child { flex: 1; }
-.faction-list-header span:nth-child(2) { min-width: 3.2em; text-align: right; }
-.faction-list-header span:nth-child(3) { min-width: 3.6em; text-align: right; }
-.faction-list-header span:nth-child(4) { min-width: 3.4em; text-align: right; }
+.faction-table th:first-child { text-align: left; }
+.faction-table tbody th { font-weight: 600; color: var(--bone); border-left: 3px solid transparent; }
+.faction-table tbody th .swatch { display: inline-block; margin-right: 10px; vertical-align: -1px; }
+.faction-table tbody td { color: var(--bone-dim); }
+.faction-table tbody tr + tr > * { border-top: 1px solid rgba(236, 228, 208, 0.06); }
+.faction-table tr.current > * { background: rgba(224, 181, 79, 0.1); }
+.faction-table tr.current th { border-left-color: var(--brass); }
+.faction-table .you { font-size: 12px; font-weight: 400; color: var(--bone-dim); }
+.faction-table .keys { color: var(--brass); font-weight: 600; }
+.faction-table td.gold { color: var(--brass); font-weight: 600; }
+.faction-table tr.defeated { opacity: 0.5; }
+.faction-table tr.defeated th { text-decoration: line-through; }
 
 /* Where the money comes from and goes */
-.money-breakdown {
-  margin: 8px 0 10px;
-  padding: 8px 10px;
-  max-height: 40vh;
-  overflow-y: auto;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(224, 181, 79, 0.25);
-  border-radius: 2px;
-  font-size: 12.5px;
-}
-.money-breakdown[hidden] { display: none; }
-.money-breakdown table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.money-breakdown { font-size: 13.5px; }
+.money-breakdown table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
 .money-breakdown caption { text-align: left; font-weight: 700; color: var(--brass); padding-bottom: 3px; }
-.money-breakdown th { text-align: left; font-weight: 600; padding: 2px 8px 2px 0; white-space: nowrap; vertical-align: top; }
-.money-breakdown td.how { color: var(--bone-dim); padding: 2px 8px 2px 0; }
+.money-breakdown th { text-align: left; font-weight: 600; padding: 3px 12px 3px 0; white-space: nowrap; vertical-align: top; }
+.money-breakdown td.how { color: var(--bone-dim); padding: 3px 12px 3px 0; }
 .money-breakdown td.amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: top; }
 .money-breakdown .negative { color: #f0806f; }
 .money-breakdown tr.sum th, .money-breakdown tr.sum td { border-top: 1px solid rgba(236, 228, 208, 0.18); padding-top: 3px; }
@@ -391,7 +341,7 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
 
 .city-cycler { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--bone-dim); }
 .city-cycler button { padding: 5px 9px; font-size: 12px; }
-.faction-list .swatch,
+.faction-table .swatch,
 .owner .swatch {
   width: 12px;
   height: 12px;
@@ -688,6 +638,31 @@ button.queue-cancel:hover { color: #fff; background: #b8432f; }
 /* The city screen: one of the player's cities, over most of the screen */
 /* It leaves the bottom bar showing, so the bar's buttons still switch its tabs. */
 .city-screen { place-items: stretch center; padding: 28px; }
+/* The Overview window: a card over the map, its tabs in the header; the body scrolls if it's taller than the window. */
+/* Pinned near the top, so its tabs stay put when a tab's height changes. */
+.modal.overview { bottom: var(--dock-height); align-items: start; padding-top: 64px; }
+/* The plate in the top right stays above the window's dimmed backdrop, so its Overview button closes it. */
+body:has(#overview:not([hidden])) #turn-panel { z-index: 11; }
+.overview-card {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: 100%;
+  padding: 18px 24px 22px;
+  background: rgb(25, 38, 46);
+  border: 1px solid rgba(224, 181, 79, 0.5);
+  border-radius: 3px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: modal-in 160ms ease-out;
+}
+.overview-header { display: flex; align-items: flex-end; gap: 24px; border-bottom: 1px solid rgba(224, 181, 79, 0.35); }
+.overview-header h2 { margin: 0 0 10px; font-family: var(--serif); font-size: 26px; font-weight: 600; }
+.overview-header .city-tabs { flex: 1; margin: 0; border-bottom: none; }
+.overview-header button.city-tab { padding: 9px 16px; font-size: 14px; }
+.overview-header button.city-tab[aria-selected="true"] { background: rgb(25, 38, 46); border-bottom-color: rgb(25, 38, 46); margin-bottom: -1px; }
+.overview-header button.city-screen-close { align-self: center; margin-bottom: 8px; }
+.overview-body { min-height: 0; overflow-y: auto; padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .overview-card { animation: none; } }
 .modal.city-screen { bottom: var(--dock-height); grid-template-rows: minmax(0, 1fr); }
 .city-screen-card {
   display: flex;
@@ -1048,38 +1023,6 @@ button.settle-card:focus-visible { background: rgba(224, 181, 79, 0.12); border-
 @media (max-width: 600px) {
   .title-plate h1 { font-size: 26px; }
   #turn-panel { right: 12px; width: 200px; }
-  #turn-panel .treasury {
-  margin: 0 0 12px;
-  font-variant-numeric: tabular-nums;
-}
-.treasury strong {
-  font-family: var(--serif);
-  font-size: 20px;
-  color: var(--brass);
-}
-.treasury .income {
-  margin-left: 6px;
-  color: var(--bone-dim);
-}
-.treasury .income.negative,
-.treasury strong.negative { color: #f0806f; }
-.treasury button.breakdown {
-  display: block;
-  margin-top: 2px;
-  padding: 0;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--bone-dim);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-.treasury button.breakdown:hover:not(:disabled),
-.treasury button.breakdown:focus-visible { color: var(--bone); background: none; text-decoration: underline; }
-
-.faction-list,
-  .faction-list-header { display: none; }
 }
 
 /* Small buttons on the bottom bar's tab row: Merge, Cancel march */

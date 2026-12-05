@@ -121,7 +121,7 @@ The AI decides from its fogged view and the public scoreboard, never from unseen
    `committedTargets` skip factions not at war; `enemyRegimentsNear` counts factions at
    war, plus armies of factions at peace standing next to its cities, since an attack needs no
    warning.
-7. **UI**: the scoreboard (`ui/turnPanel.ts`) shows War / Peace / Ally and a trade mark
+7. **UI**: the scoreboard (the Overview's Factions tab, `ui/overview.ts`) shows War / Peace / Ally and a trade mark
    per faction, with Offer peace, Offer alliance, Offer trade in its
    tooltip. Attacking a faction at peace asks once in the battle preview ("This starts a war
    with Carthage and its ally Numidia"). Offers arrive as reports with Accept and Decline (`ui/reports.ts`). Attack

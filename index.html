@@ -14,16 +14,17 @@
     <h1>Unlimited War</h1>
   </header>
 
+  <!-- The plate in the top right: the year, the treasury, whose turn it is, and the Overview window's button. -->
   <section id="turn-panel" class="panel" aria-label="Turn">
     <div class="turn-header">
       <h2 id="turn-number"></h2>
+      <button id="overview-button" type="button" class="secondary overview-button" data-open-overview="factions" aria-expanded="false" title="Every faction, your treasury (O)">Overview</button>
     </div>
     <p id="treasury" class="treasury"></p>
-    <div id="money-breakdown" class="money-breakdown" hidden></div>
-    <div class="faction-list-header" aria-hidden="true"><span></span><span>People</span><span>Soldiers</span><span>Gold</span></div>
-    <ol id="faction-list" class="faction-list" aria-label="Turn order"></ol>
     <p id="turn-status" class="turn-status" aria-live="polite"></p>
   </section>
+
+  <div id="overview" class="modal overview" hidden></div>
 
   <div id="city-screen" class="modal city-screen" hidden></div>
 

@@ -43,6 +43,7 @@ import { showGameOver, showGameOverTab, type GameOverTab } from "@/ui/gameOver.j
 import { previewBattle, type BattlePreview } from "@/systems/combat.js";
 import { concerns, renderReports } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
+import { renderOverview, type OverviewTab } from "@/ui/overview.js";
 import { updateTurnPanel } from "@/ui/turnPanel.js";
 import { chooseVictoryPreset, RANDOM_FACTION, showFactionPicker } from "@/ui/startScreen.js";
 import { randomSeed } from "@/core/rng.js";
@@ -106,6 +107,8 @@ const canvas = byId<HTMLCanvasElement>("map");
 const dockMain = byId<HTMLElement>("dock-main");
 const dockPopup = byId<HTMLElement>("dock-popup");
 const cityScreen = byId<HTMLElement>("city-screen");
+const overview = byId<HTMLElement>("overview");
+const overviewButton = byId<HTMLButtonElement>("overview-button");
 const reportElements = {
   root: byId<HTMLElement>("reports"),
   count: byId<HTMLElement>("reports-count"),
@@ -116,12 +119,10 @@ const turnElements = {
   turnNumber: byId<HTMLElement>("turn-number"),
   turnStatus: byId<HTMLElement>("turn-status"),
   treasury: byId<HTMLElement>("treasury"),
-  factionList: byId<HTMLOListElement>("faction-list"),
   endTurnButton: byId<HTMLButtonElement>("end-turn"),
   endTurnNumber: byId<HTMLElement>("end-turn-number"),
   prevCityButton: byId<HTMLButtonElement>("prev-city"),
   nextCityButton: byId<HTMLButtonElement>("next-city"),
-  breakdown: byId<HTMLElement>("money-breakdown"),
 };
 const notice = byId<HTMLElement>("notice");
 const gameOver = {
@@ -176,6 +177,9 @@ const view: ViewState = {
 let cityTab: CityTab = "construction";
 /** Whether the city screen is open over the map, for the selected city. */
 let cityScreenOpen = false;
+/** Whether the Overview window (every faction, the treasury) is open, and on which tab. */
+let overviewOpen = false;
+let overviewTab: OverviewTab = "factions";
 /** The bottom bar's tab, and the tile it was chosen for: a new selection starts on Army. */
 let barTab: DockTab = "army";
 /** The panel an order button opened over the bottom bar (mercenaries, or which city to besiege). */
@@ -683,11 +687,45 @@ window.addEventListener("keydown", (e) => {
   selectCity(e.shiftKey ? -1 : 1);
 });
 
-// The income line under the treasury opens the money breakdown.
-byId<HTMLElement>("treasury").addEventListener("click", (e) => {
-  if (!(e.target instanceof Element) || !e.target.closest("[data-toggle-breakdown]")) return;
-  turnElements.breakdown.hidden = !turnElements.breakdown.hidden;
-  updateTurnPanel(turnElements, ctx, controller.getState(), humanId);
+// ---- Overview window ------------------------------------------------------
+
+/** Draws the Overview window if it's open (on the real state: the scoreboard is public), or hides it. */
+function drawOverview(state: GameState): void {
+  const html = overviewOpen ? renderOverview(ctx, state, humanId, overviewTab) : "";
+  if (html !== overview.dataset.html) {
+    patchHtml(overview, html);
+    overview.dataset.html = html;
+  }
+  overview.hidden = !overviewOpen;
+  overviewButton.setAttribute("aria-expanded", String(overviewOpen));
+  overviewButton.setAttribute("aria-pressed", String(overviewOpen));
+}
+
+/** Opens the Overview window on a tab, or closes it; the Overview button toggles it. */
+function setOverview(open: boolean, tab?: OverviewTab): void {
+  overviewOpen = open;
+  if (tab) overviewTab = tab;
+  drawOverview(controller.getState());
+}
+
+// The Overview button opens it on Factions (or closes it); the income line under the treasury opens it on Treasury.
+byId<HTMLElement>("turn-panel").addEventListener("click", (e) => {
+  const opener = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-open-overview]") : null;
+  if (!opener) return;
+  const tab = opener.dataset.openOverview as OverviewTab;
+  setOverview(!(overviewOpen && (opener === overviewButton || overviewTab === tab)), tab);
+});
+overview.addEventListener("click", (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  // A click on the dimmed map around the card goes back to the map.
+  if (!target || target === overview || target.closest("[data-close-overview]")) return setOverview(false);
+  const tab = target.closest<HTMLElement>("[data-overview-tab]");
+  if (tab) setOverview(true, tab.dataset.overviewTab as OverviewTab);
+});
+// O opens and closes the Overview window, unless a battle or other dialog is up.
+window.addEventListener("keydown", (e) => {
+  if (e.code !== "KeyO" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || modalOpen()) return;
+  setOverview(!overviewOpen);
 });
 
 // ---- Reports ------------------------------------------------------------
@@ -768,7 +806,8 @@ window.addEventListener(
   "keydown",
   (e) => {
     if (e.key !== "Escape") return;
-    if (!battlePanel.root.hidden) closeBattlePanel();
+    if (overviewOpen) setOverview(false);
+    else if (!battlePanel.root.hidden) closeBattlePanel();
     else if (!siegePanel.root.hidden) closeSiegePanel();
     else if (!battleResult.root.hidden) closeBattleResult();
     else if (cityScreenOpen) closeCityScreen();
@@ -993,6 +1032,7 @@ function refreshAll(state: GameState): void {
   syncChosen(state);
   refreshHighlights(state);
   updateTurnPanel(turnElements, ctx, state, humanId);
+  drawOverview(state);
   collectReports(state);
   drawReports();
   renderInfo(state);
