@@ -12,7 +12,7 @@ import { armyAt, cityAt, type Army, type GameState, type Regiment } from "@/core
 import { COMBAT } from "@/data/combat.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { TERRAIN } from "@/data/terrain.js";
-import { regimentSize, type Tier, type UnitType } from "@/data/units.js";
+import { morale, regimentSize, type Tier, type UnitType } from "@/data/units.js";
 import { fleeTile, routLosses } from "@/systems/combat.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
@@ -190,7 +190,7 @@ describe("a beaten army", () => {
     assert.ok(topo.distance(here, fled.tile) <= COMBAT.fleeTiles && fled.tile !== here);
     assert.ok(fled.regiments.every((r) => r.movementLeft === 0));
     assert.equal(soldiersOf(fled), 660 - report.defenderLosses);
-    assert.ok(report.defenderLosses > 660 * COMBAT.breakPoint, "the rout costs more than the battle");
+    assert.ok(report.defenderLosses > 660 * morale("militia"), "the rout costs more than the battle");
   });
 
   it("fights to the death with nowhere to flee", () => {

@@ -23,7 +23,7 @@ import { GENERALS } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
 import { SIEGE } from "@/data/siege.js";
 import { TERRAIN } from "@/data/terrain.js";
-import { ARMY_RULES, regimentSize, TIERS, UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
+import { ARMY_RULES, morale, regimentSize, TIERS, UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
 import type { TileId } from "@/map/topology.js";
 import {
   armyHolding,
@@ -57,13 +57,17 @@ import { isGeneral, leadershipOf, reportFallen, rewardVictors, strikeGenerals } 
 // the first melee round on open ground. Only a regiment's front strikes
 // (UnitDef.front, its formation): the soldiers behind share the losses and
 // step up as the front falls, so numbers buy staying power, not more blows.
-// Each regiment's losses dealt are spread over the enemy's regiments by their
-// share of soldiers.
+// Losses dealt are spread over the enemy's kinds: in the volleys by soldiers
+// (missiles fall on anyone), in melee by their fronts (the blows land on the
+// ranks that fight), so a mob's rear ranks shield no one.
 //
 // The defender deals (1 + defense bonus) times the losses and takes that much
-// less. Each side's general, if it has one, adds his traits (systems/generals.ts). A side breaks once it has lost COMBAT.breakPoint of its soldiers, and
-// is routed and destroyed; the winner keeps the losses it took up to that
-// moment, which may come partway through a round.
+// less. Each side's general, if it has one, adds his traits (systems/generals.ts).
+// A side breaks once its losses reach each regiment's morale (the share of its
+// soldiers it will lose, data/units.ts) times the soldiers it brought, added
+// up: militia make a side quick to break, elites slow. It is then routed and
+// destroyed; the winner keeps the losses it took up to that moment, which may
+// come partway through a round.
 
 /** Anything with a unit type and a soldier count: a regiment, or a hypothetical one (basic, if no tier is given). */
 export interface Troops {
@@ -97,6 +101,8 @@ interface Kind {
   sizes: number[];
   /** Soldiers it brought to the battle, all regiments together. */
   start: number;
+  /** Its morale: the share of its soldiers it loses before it runs (data/units.ts). */
+  morale: number;
 }
 
 /**
@@ -122,7 +128,7 @@ function kindsOf(side: readonly Troops[]): { kinds: Kind[]; kindOf: number[] } {
     let i = keys.indexOf(key);
     if (i < 0) {
       i = keys.push(key) - 1;
-      kinds.push({ unit: t.unit, stats: unitStats(t.unit, tier, level), drill: TIERS[tier].stats, soldiers: 0, sizes: [], start: 0 });
+      kinds.push({ unit: t.unit, stats: unitStats(t.unit, tier, level), drill: TIERS[tier].stats, soldiers: 0, sizes: [], start: 0, morale: morale(t.unit, tier) });
     }
     kinds[i].soldiers += t.soldiers;
     kinds[i].start += t.soldiers;
@@ -133,6 +139,14 @@ function kindsOf(side: readonly Troops[]): { kinds: Kind[]; kindOf: number[] } {
 }
 
 const soldiersIn = (kinds: readonly { soldiers: number }[]) => kinds.reduce((sum, k) => sum + k.soldiers, 0);
+
+/**
+ * The losses that break a side: each regiment's morale times the soldiers it
+ * brought, added up. Militia make a side quicker to break, elites slower.
+ */
+export function breakingLosses(side: readonly Troops[]): number {
+  return side.reduce((sum, t) => sum + t.soldiers * morale(t.unit, t.tier ?? 1), 0);
+}
 
 /** Losses one soldier of `from` deals to `to` in a round, before the kill rate and the dice. */
 function blow(from: Kind, to: Kind, round: number, charging: boolean): number {
@@ -148,16 +162,27 @@ function blow(from: Kind, to: Kind, round: number, charging: boolean): number {
   return attack / to.stats.armor;
 }
 
-/** Losses a side deals to each of the enemy's kinds in one round, spread by their share of soldiers. */
+/**
+ * The share of a side's losses each of its kinds takes in a round. Missiles
+ * fall on anyone, so in the volleys by soldiers; in melee the blows land on
+ * the front, so by strikers (UnitDef.front): a loose mob's ranks behind its
+ * front don't shield the troops beside it.
+ */
+function targetShares(to: readonly Kind[], round: number): number[] {
+  const weight = (k: Kind) => (round < COMBAT.volleys ? k.soldiers : strikers(k));
+  const total = to.reduce((sum, k) => sum + weight(k), 0);
+  return to.map((k) => (total > 0 ? weight(k) / total : 0));
+}
+
+/** Losses a side deals to each of the enemy's kinds in one round, spread over them by targetShares. */
 function dealt(from: readonly Kind[], to: readonly Kind[], round: number, charging: boolean): number[] {
-  const alive = soldiersIn(to);
+  const shares = targetShares(to, round);
   const losses = to.map(() => 0);
-  if (alive <= 0) return losses;
   for (const f of from) {
     if (f.soldiers <= 0) continue;
     const striking = strikers(f);
     to.forEach((t, j) => {
-      if (t.soldiers > 0) losses[j] += striking * COMBAT.killRate * (t.soldiers / alive) * blow(f, t, round, charging);
+      if (t.soldiers > 0) losses[j] += striking * COMBAT.killRate * shares[j] * blow(f, t, round, charging);
     });
   }
   return losses;
@@ -165,10 +190,9 @@ function dealt(from: readonly Kind[], to: readonly Kind[], round: number, chargi
 
 /** What each of a side's kinds deals to the enemy as a whole in one round, before the kill rate's side-wide factors. */
 function dealtBy(from: readonly Kind[], to: readonly Kind[], round: number, charging: boolean): number[] {
-  const alive = soldiersIn(to);
-  if (alive <= 0) return from.map(() => 0);
+  const shares = targetShares(to, round);
   return from.map((f) =>
-    f.soldiers <= 0 ? 0 : to.reduce((sum, t) => (t.soldiers > 0 ? sum + strikers(f) * COMBAT.killRate * (t.soldiers / alive) * blow(f, t, round, charging) : sum), 0),
+    f.soldiers <= 0 ? 0 : to.reduce((sum, t, j) => (t.soldiers > 0 ? sum + strikers(f) * COMBAT.killRate * shares[j] * blow(f, t, round, charging) : sum), 0),
   );
 }
 
@@ -235,7 +259,7 @@ export function resolveBattle(
     // does: the fight stops the moment the first one breaks, so a side is
     // never judged on losses it took after the other had already run.
     const breaksAt = (kinds: Kind[], start: number, losses: number[]) => {
-      const room = soldiersIn(kinds) - start * (1 - COMBAT.breakPoint);
+      const room = soldiersIn(kinds) - start + kinds.reduce((sum, k) => sum + k.start * k.morale, 0);
       const total = losses.reduce((sum, n) => sum + n, 0);
       return total > 0 && total >= room ? Math.max(0, room) / total : Infinity;
     };
@@ -339,12 +363,9 @@ export function sideStrength(side: readonly Troops[], enemy: readonly Troops[], 
   if (enemies === 0) return soldiers;
 
   let power = 0;
-  for (const f of own) {
-    for (const t of theirs) {
-      let total = 0;
-      for (let round = 0; round < COMBAT.typicalRounds; round++) total += blow(f, t, round, charging);
-      power += (strikers(f) / soldiers) * (t.soldiers / enemies) * total;
-    }
+  for (let round = 0; round < COMBAT.typicalRounds; round++) {
+    const shares = targetShares(theirs, round);
+    for (const f of own) theirs.forEach((t, j) => (power += (strikers(f) / soldiers) * shares[j] * blow(f, t, round, charging)));
   }
   const meleeRounds = COMBAT.typicalRounds - COMBAT.volleys;
   return soldiers * Math.sqrt(power / meleeRounds);
@@ -376,8 +397,8 @@ export function battleStrength(
   const calm = resolveBattle(attackers, defenders, field, null);
   const worn = (lost: number, start: number) => Math.max(1e-6, 1 - (1 - Math.min(1, lost / start)) ** 2);
   const [attackerLost, defenderLost] = calm.attackerWins
-    ? [calm.attackerLosses, defenderStart * COMBAT.breakPoint]
-    : [attackerStart * COMBAT.breakPoint, calm.defenderLosses];
+    ? [calm.attackerLosses, breakingLosses(defenders)]
+    : [breakingLosses(attackers), calm.defenderLosses];
   const ratio = Math.min(MAX_STRENGTH_RATIO, Math.max(1 / MAX_STRENGTH_RATIO,
     Math.sqrt(worn(defenderLost, defenderStart) / worn(attackerLost, attackerStart))));
 
@@ -1136,18 +1157,19 @@ export function estimateBattle(
     }
   }
   const holds = COMBAT.previewBattles - wins;
-  const share = (side: readonly Troops[], k: number) => side.map((t) => Math.round(t.soldiers * k));
-  const mostLost = (side: readonly Troops[]) => Math.round(side.reduce((total, t) => total + t.soldiers, 0) * COMBAT.breakPoint);
+  const mostLost = (side: readonly Troops[]) => Math.round(breakingLosses(side));
+  // Each regiment left with what it has once its side breaks, by its morale.
+  const broken = (side: readonly Troops[]) => side.map((t) => Math.round(t.soldiers * (1 - morale(t.unit, t.tier ?? 1))));
   return {
     winChance: wins / COMBAT.previewBattles,
     lossesIfWin: wins > 0 ? Math.round(sum.winLosses / wins) : mostLost(attackers),
     defenderLossesIfHold: holds > 0 ? Math.round(sum.holdLosses / holds) : mostLost(defenders),
     lossesIfBeaten: holds > 0
       ? Math.round(sum.beaten / holds)
-      : beaten(attackers, share(attackers, 1 - COMBAT.breakPoint), away.attackers, share(defenders, 1 - COMBAT.breakPoint).map((n, i) => ({ ...defenders[i], soldiers: n }))),
+      : beaten(attackers, broken(attackers), away.attackers, broken(defenders).map((n, i) => ({ ...defenders[i], soldiers: n }))),
     defenderLossesIfBeaten: wins > 0
       ? Math.round(sum.defenderBeaten / wins)
-      : beaten(defenders, share(defenders, 1 - COMBAT.breakPoint), away.defenders, share(attackers, 1 - COMBAT.breakPoint).map((n, i) => ({ ...attackers[i], soldiers: n }))),
+      : beaten(defenders, broken(defenders), away.defenders, broken(attackers).map((n, i) => ({ ...attackers[i], soldiers: n }))),
   };
 }
 

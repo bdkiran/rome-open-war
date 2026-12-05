@@ -529,7 +529,7 @@ and refunded at once.
 **Mercenaries.** Every city's territory has mercenaries for hire, up to
 440 soldiers, whoever owns it. An army of yours standing anywhere in a
 territory (or your own city) can hire them at once, with **Hire** in the
-bottom bar: a basic regiment of any unit, buildings or not. They join the army
+bottom bar: a basic regiment of any unit but Militia, buildings or not. They join the army
 straight away, with the army's moves left, so they march on with it, and
 take no people (hired into an empty city, they can't move until your next
 turn). They cost twice as much as trained ones, to hire and to keep, and are
@@ -537,7 +537,6 @@ marked with a gold dot:
 
 | Mercenaries | Hire     | Upkeep             |
 |-------------|----------|--------------------|
-| Militia     | 198 gold | about 4 gold a turn |
 | Spearmen    | 324 gold | about 6 gold a turn |
 | Swordsmen   | 378 gold | about 6 gold a turn |
 | Skirmishers | 432 gold | about 6 gold a turn |
@@ -701,9 +700,16 @@ A battle is fought in **rounds**:
    Only a regiment's **front** strikes in a round: Militia fight 40 of their
    220, every other unit its whole regiment. The rest stand behind, take
    their share of the losses and step up as the front falls, so a big
-   regiment lasts longer but doesn't hit harder.
-4. A side **breaks** once it has lost half its soldiers. The winner keeps the
-   losses it took, so a one-sided win is cheap and a close one costly.
+   regiment lasts longer but doesn't hit harder. In melee the blows land
+   on the front too, so a mob's rear ranks shield no one; arrows and
+   javelins fall on anyone.
+4. A side **breaks** when its morale gives out. Each regiment's **morale** is
+   the share of its soldiers it will lose before it runs: Militia 25%, line
+   units 50%, advanced 60%, elite 70%, a general's bodyguard 70%. A side
+   breaks once its losses reach its regiments' morale times their soldiers,
+   added up, so militia make a side quick to break and elites slow. The
+   winner keeps the losses it took, so a one-sided win is cheap and a close
+   one costly.
 
 **Routs.** A beaten army **flees** up to 3 tiles **toward home**: to its
 nearest own city in reach, or else to a tile nearer to one, as far from the

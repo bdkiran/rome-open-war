@@ -12,7 +12,7 @@ import {
   type GameState,
   type Regiment,
 } from "@/core/state.js";
-import { ARMY_RULES, MERCENARIES, UNITS, regimentSize, type UnitType } from "@/data/units.js";
+import { ARMY_RULES, LINE_UNITS, MERCENARIES, UNITS, regimentSize, type UnitType } from "@/data/units.js";
 import type { TileId } from "@/map/topology.js";
 import { mercenaryCost, placeNewArmy } from "@/systems/armies.js";
 import { freshMovement, hasTrait } from "@/systems/generals.js";
@@ -40,11 +40,12 @@ export function territoryOf(state: GameState, tile: TileId): City | undefined {
  * Whether a regiment of mercenaries can be hired on a tile now: it's in a
  * territory with enough soldiers for hire, our army stands there (or it's our
  * own city), it isn't a besieged city, the army has room, and we have the gold
- * (so never in debt). Any unit, always basic.
+ * (so never in debt). Any line unit, always basic: militia aren't for hire.
  */
 export function canHire(state: GameState, factionId: FactionId, tile: TileId, unit: UnitType): Check {
   const faction = getFaction(state, factionId);
   if (!faction) return { ok: false, reason: "No such faction." };
+  if (!LINE_UNITS.includes(unit)) return { ok: false, reason: `${UNITS[unit].name} aren't for hire.` };
   const territory = territoryOf(state, tile);
   if (!territory) return { ok: false, reason: "Mercenaries are hired in a city's territory." };
   const army = armyAt(state, tile);

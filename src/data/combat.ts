@@ -17,8 +17,6 @@ export const COMBAT = {
   rangedVsMounted: 0.5,
   /** Movement each regiment that attacks spends on the battle. With less left, it spends what it has. */
   attackMovementCost: 6,
-  /** A side breaks, and is routed, once it has lost this share of its soldiers. */
-  breakPoint: 0.5,
   /** How far a routed army flees, in tiles. With nowhere to go, it fights to the death. */
   fleeTiles: 3,
   /**

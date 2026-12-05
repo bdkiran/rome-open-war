@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createRng } from "@/core/rng.js";
 import { COMBAT } from "@/data/combat.js";
-import { LINE_UNITS, regimentSize, UNITS, type Tier, type UnitType } from "@/data/units.js";
-import { battleStrength, estimateBattle, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
+import { LINE_UNITS, morale, regimentSize, UNITS, type Tier, type UnitType } from "@/data/units.js";
+import { battleStrength, breakingLosses, estimateBattle, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const OPEN: Battlefield = { defenseBonus: 0, openGround: true };
 const ROUGH: Battlefield = { defenseBonus: 0, openGround: false };
@@ -87,12 +87,12 @@ describe("skirmishers", () => {
 });
 
 describe("stats", () => {
-  it("makes an advanced or elite regiment fight like 1.3 or 1.6 times as many basic soldiers", () => {
+  it("makes an advanced or elite regiment fight like at least 1.3 or 1.6 times as many basic soldiers (more, for its morale)", () => {
     for (const [tier, times] of [[2, 1.3], [3, 1.6]] as const) {
       for (const unit of ["spearmen", "cavalry"] as const) {
         const vsDrilled = soldiersToBeat(unit, regiment(unit, tier));
         const vsMore = soldiersToBeat(unit, regiments(unit, Math.round(regimentSize(unit) * times)));
-        assert.ok(Math.abs(vsDrilled / vsMore - 1) < 0.03, `${unit} tier ${tier}: ${vsDrilled} against ${vsMore}`);
+        assert.ok(vsDrilled / vsMore > 0.97 && vsDrilled / vsMore < 1.15, `${unit} tier ${tier}: ${vsDrilled} against ${vsMore}`);
       }
     }
   });
@@ -157,6 +157,40 @@ describe("formations", () => {
     assert.equal(split.rounds, whole.rounds);
   });
 
+  it("breaks a side by its regiments' morale: militia quickly, elites slowly", () => {
+    assert.ok(morale("militia") < morale("spearmen") && morale("spearmen") < morale("spearmen", 3));
+    const mixed = [...regiment("militia"), ...regiment("spearmen", 3)];
+    assert.equal(breakingLosses(mixed), regimentSize("militia") * morale("militia") + regimentSize("spearmen") * morale("spearmen", 3));
+    // The beaten side's losses stop at its breaking point.
+    const lostBy = (unit: UnitType, tier: Tier = 1) => {
+      const defenders = regiment(unit, tier);
+      const r = resolveBattle(regiments("swordsmen", 8 * regimentSize("swordsmen"), 3), defenders, ROUGH, null);
+      assert.equal(r.attackerWins, true);
+      return r.defenderLosses / defenders[0].soldiers;
+    };
+    assert.ok(Math.abs(lostBy("militia") - morale("militia")) < 0.01, `militia lost ${lostBy("militia")}`);
+    assert.ok(Math.abs(lostBy("spearmen") - morale("spearmen")) < 0.01);
+    assert.ok(Math.abs(lostBy("spearmen", 3) - morale("spearmen", 3)) < 0.01);
+  });
+
+  it("lands melee blows on the front, so a mob's rear ranks shield no one", () => {
+    const attackers = regiments("spearmen", 2 * regimentSize("spearmen"));
+    const defenders: Troops[] = [regiment("militia")[0], regiment("spearmen")[0]];
+    const r = resolveBattle(attackers, defenders, ROUGH, null);
+    const lost = (i: number) => 1 - r.defenderSoldiers[i] / defenders[i].soldiers;
+    assert.ok(lost(0) < lost(1), `militia lost ${lost(0).toFixed(2)}, spearmen ${lost(1).toFixed(2)}`);
+  });
+
+  it("spreads arrows over everyone, by soldiers", () => {
+    // Enough archers to break the defenders in the first volley, before any melee.
+    const attackers = regiments("archers", 10 * regimentSize("archers"));
+    const defenders: Troops[] = [regiment("militia")[0], regiment("spearmen")[0]];
+    const r = resolveBattle(attackers, defenders, ROUGH, null);
+    assert.equal(r.rounds, 1);
+    const lost = (i: number) => 1 - r.defenderSoldiers[i] / defenders[i].soldiers;
+    assert.ok(Math.abs(lost(0) - lost(1)) < 0.02, `militia lost ${lost(0).toFixed(2)}, spearmen ${lost(1).toFixed(2)}`);
+  });
+
   it("makes spearmen beat militia bought with the same gold", () => {
     const gold = 1000;
     const bought = (unit: UnitType) => regiments(unit, Math.round(gold / UNITS[unit].goldPerSoldier));
@@ -178,7 +212,7 @@ describe("a battle", () => {
     { unit: "archers", soldiers: 160, tier: 1 },
   ];
 
-  it("breaks the loser at half its soldiers, and leaves both sides whole soldiers, the winner at least one", () => {
+  it("breaks the loser at its morale, and leaves both sides whole soldiers, the winner at least one", () => {
     const rng = createRng(7);
     const total = (side: Troops[]) => side.reduce((sum, t) => sum + t.soldiers, 0);
     for (let i = 0; i < 300; i++) {
@@ -190,7 +224,7 @@ describe("a battle", () => {
         ? [r.attackerSoldiers, r.defenderLosses, armyB]
         : [r.defenderSoldiers, r.attackerLosses, armyA];
       assert.ok(winner.some((n) => n > 0));
-      assert.ok(loserLosses / total(loserStart) > 0.48, `the loser lost ${loserLosses} of ${total(loserStart)}`);
+      assert.ok(loserLosses >= breakingLosses(loserStart) - 0.02 * total(loserStart), `the loser lost ${loserLosses} of ${total(loserStart)}`);
       assert.ok(r.rounds >= 1);
     }
   });

@@ -62,7 +62,7 @@ describe("hiring mercenaries", () => {
 
   it("marches on with the army it joins; hired into an empty city, it waits a turn", () => {
     const start = fieldArmy(withGold(newGame(), 5000));
-    let s = apply(start.s, "rome", { type: "hireMercenaries", tile: start.army.tile, unit: "militia" });
+    let s = apply(start.s, "rome", { type: "hireMercenaries", tile: start.army.tile, unit: "spearmen" });
     const army = armyAt(s, start.army.tile)!;
     const to = ctx.topology.neighbors(army.tile).find((t) => s.tiles[t].terrain !== "water" && !armyAt(s, t) && !Object.values(s.cities).some((c) => c.tile === t))!;
     s = apply(s, "rome", { type: "moveArmy", armyId: army.id, regimentIds: army.regiments.map((r) => r.id), to });
@@ -70,18 +70,18 @@ describe("hiring mercenaries", () => {
     assert.equal(armyAt(s, to)!.regiments.length, army.regiments.length);
 
     const empty = { ...withGold(newGame(), 5000), armies: {} };
-    const garrison = apply(empty, "rome", { type: "hireMercenaries", tile: roma(empty).tile, unit: "militia" });
+    const garrison = apply(empty, "rome", { type: "hireMercenaries", tile: roma(empty).tile, unit: "spearmen" });
     assert.equal(armyAt(garrison, roma(empty).tile)!.regiments[0].movementLeft, 0);
   });
 
   it("needs an army there, or your own city; a besieged city can't hire", () => {
     const s = withGold(newGame(), 5000);
-    assert.match(reason(canHire(s, "rome", fieldTile(s), "militia")), /none here/);
+    assert.match(reason(canHire(s, "rome", fieldTile(s), "spearmen")), /none here/);
     const empty = { ...s, armies: Object.fromEntries(Object.entries(s.armies).filter(([, a]) => a.tile !== roma(s).tile)) };
-    const hired = apply(empty, "rome", { type: "hireMercenaries", tile: roma(s).tile, unit: "militia" });
+    const hired = apply(empty, "rome", { type: "hireMercenaries", tile: roma(s).tile, unit: "spearmen" });
     assert.equal(armyAt(hired, roma(s).tile)!.regiments.length, 1);
-    assert.match(reason(canHire(withCity(s, { ...roma(s), besiegedBy: "carthage" }), "rome", roma(s).tile, "militia")), /besieged/);
-    assert.match(reason(canHire(withGold(s, -10), "rome", roma(s).tile, "militia")), /Costs/);
+    assert.match(reason(canHire(withCity(s, { ...roma(s), besiegedBy: "carthage" }), "rome", roma(s).tile, "spearmen")), /besieged/);
+    assert.match(reason(canHire(withGold(s, -10), "rome", roma(s).tile, "spearmen")), /Costs/);
   });
 
   it("can hire in another faction's territory, from its supply", () => {
@@ -97,15 +97,22 @@ describe("hiring mercenaries", () => {
   it("stops when the territory's supply runs short, and refills it every round", () => {
     let s = fieldArmy(withGold(newGame(), 50_000)).s;
     const tile = fieldTile(newGame());
-    // 440 soldiers: two regiments of militia, then not a third.
-    s = apply(s, "rome", { type: "hireMercenaries", tile, unit: "militia" });
-    s = apply(s, "rome", { type: "hireMercenaries", tile, unit: "militia" });
-    assert.equal(roma(s).mercenarySupply, MERCENARIES.supply - 2 * regimentSize("militia"));
-    assert.match(reason(canHire(s, "rome", tile, "cavalry")), /Only 0 mercenaries/);
+    // 440 soldiers: two regiments of spearmen, then not a third.
+    s = apply(s, "rome", { type: "hireMercenaries", tile, unit: "spearmen" });
+    s = apply(s, "rome", { type: "hireMercenaries", tile, unit: "spearmen" });
+    const left = MERCENARIES.supply - 2 * regimentSize("spearmen");
+    assert.equal(roma(s).mercenarySupply, left);
+    assert.ok(left < regimentSize("cavalry"));
+    assert.match(reason(canHire(s, "rome", tile, "cavalry")), new RegExp(`Only ${left} mercenaries`));
     s = nextRomanTurn(s);
-    assert.equal(roma(s).mercenarySupply, MERCENARIES.refillPerTurn);
+    assert.equal(roma(s).mercenarySupply, left + MERCENARIES.refillPerTurn);
     // Their movement comes back with the new turn.
-    assert.equal(armyAt(s, tile)?.regiments.filter((r) => r.mercenary).every((r) => r.movementLeft === UNITS.militia.movement), true);
+    assert.equal(armyAt(s, tile)?.regiments.filter((r) => r.mercenary).every((r) => r.movementLeft === UNITS.spearmen.movement), true);
+  });
+
+  it("won't hire militia", () => {
+    const s = withGold(newGame(), 5000);
+    assert.match(reason(canHire(s, "rome", roma(s).tile, "militia")), /aren't for hire/);
   });
 });
 

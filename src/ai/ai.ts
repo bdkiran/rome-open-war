@@ -17,7 +17,7 @@ import {
 } from "@/core/state.js";
 import { AI } from "@/data/ai.js";
 import type { TaxRate } from "@/data/economy.js";
-import { ARMY_RULES, UNIT_TYPES, UNITS, regimentSize, type Tier, type UnitType } from "@/data/units.js";
+import { ARMY_RULES, LINE_UNITS, UNIT_TYPES, UNITS, regimentSize, type Tier, type UnitType } from "@/data/units.js";
 import type { TileId } from "@/map/topology.js";
 import {
   assess,
@@ -855,8 +855,8 @@ function unitOrMilitia(ctx: GameContext, state: GameState, factionId: FactionId,
 
 /**
  * Mercenaries for an emergency that training can't meet (the city's queue
- * is busy, or it hasn't the people): the unit, or militia, from the city's
- * own territory. Only with
+ * is busy, or it hasn't the people): the unit, or else the cheapest one for
+ * hire, from the city's own territory. Only with
  * AI.buildReserve left after paying, and only if income still covers upkeep
  * with them, so hiring can't put the faction into debt. Never for the field
  * campaign.
@@ -864,7 +864,8 @@ function unitOrMilitia(ctx: GameContext, state: GameState, factionId: FactionId,
 function hireAction(ctx: GameContext, state: GameState, factionId: FactionId, cityId: string, unit: UnitType): Action | null {
   const gold = getFaction(state, factionId)?.gold ?? 0;
   const net = factionIncome(ctx, state, factionId) - factionUpkeep(state, factionId);
-  for (const choice of [unit, "militia"] as const) {
+  const cheapest = [...LINE_UNITS].sort((a, b) => mercenaryCost(a) - mercenaryCost(b))[0];
+  for (const choice of new Set([unit, cheapest])) {
     if (gold - mercenaryCost(choice) < AI.buildReserve) continue;
     if (net - upkeepFor(choice, regimentSize(choice), 1, true) <= 0) continue;
     const tile = state.cities[cityId].tile;

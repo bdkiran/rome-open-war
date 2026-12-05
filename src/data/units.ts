@@ -59,6 +59,13 @@ export interface UnitDef {
    */
   front: number;
   /**
+   * Morale: the share of its soldiers a regiment will lose before it runs, at
+   * basic tier (TIERS adds to it). A side breaks once its losses reach the sum
+   * of each regiment's morale times the soldiers it brought, so a loose mob
+   * makes its side quicker to break and elites make it slower.
+   */
+  morale: number;
+  /**
    * The building that trains it, whose level is the best tier the city can
    * train (see TIERS). Spearmen and swordsmen share the Barracks, archers and
    * skirmishers the Archery range. Militia need
@@ -71,39 +78,39 @@ export const UNITS: Record<UnitType, UnitDef> = {
   // A basic regiment costs 99 / 162 / 189 / 216 / 216 / 216 gold and about 1.9 / 3.1 / 2.8 / 3.2 / 3.2 / 3.4 gold a turn in upkeep.
   militia: {
     name: "Militia", movement: 12, attack: 20, armor: 20, ranged: 0, volleys: 0, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
-    goldPerSoldier: 0.45, upkeep: 0.0085, regimentSize: 220, front: 40, building: null,
+    goldPerSoldier: 0.45, upkeep: 0.0085, regimentSize: 220, front: 40, morale: 0.25, building: null,
   },
   spearmen: {
     name: "Spearmen", movement: 12, attack: 30, armor: 30, ranged: 0, volleys: 0, charge: 0, antiCavalry: 60, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
-    goldPerSoldier: 0.9, upkeep: 0.017, regimentSize: 180, front: 180, building: "barracks",
+    goldPerSoldier: 0.9, upkeep: 0.017, regimentSize: 180, front: 180, morale: 0.5, building: "barracks",
   },
   // Heavy infantry: short swords get inside a spear line, and big shields halve arrows.
   swordsmen: {
     name: "Swordsmen", movement: 12, attack: 35, armor: 30, ranged: 0, volleys: 0, charge: 0, antiCavalry: 0,
     bonusAgainst: { spearmen: 30 }, arrowsTaken: 0.5, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 140, front: 140, building: "barracks",
+    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 140, front: 140, morale: 0.5, building: "barracks",
   },
   // Light infantry: one throw of javelins before the lines meet, then a real
   // fight behind a small shield that halves missiles.
   skirmishers: {
     name: "Skirmishers", movement: 12, attack: 25, armor: 20, ranged: 35, volleys: 1, charge: 0, antiCavalry: 0,
     bonusAgainst: {}, arrowsTaken: 0.5, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, front: 160, building: "archeryRange",
+    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, front: 160, morale: 0.5, building: "archeryRange",
   },
   archers: {
     name: "Archers", movement: 12, attack: 10, armor: 10, ranged: 60, volleys: 2, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, front: 160, building: "archeryRange",
+    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, front: 160, morale: 0.5, building: "archeryRange",
   },
   cavalry: {
     name: "Cavalry", movement: 16, attack: 60, armor: 20, ranged: 0, volleys: 0, charge: 20, antiCavalry: 0,
     bonusAgainst: { swordsmen: 30, skirmishers: 30 }, arrowsTaken: 1, mounted: true,
-    goldPerSoldier: 1.8, upkeep: 0.85 / 30, regimentSize: 120, front: 120, building: "stables",
+    goldPerSoldier: 1.8, upkeep: 0.85 / 30, regimentSize: 120, front: 120, morale: 0.5, building: "stables",
   },
   // A general's own riders (see data/generals.ts): never trained or hired, and
   // paid as a flat wage (GENERALS.wages) rather than per soldier.
   bodyguard: {
     name: "Bodyguard", movement: 16, attack: 80, armor: 40, ranged: 0, volleys: 0, charge: 30, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: true,
-    goldPerSoldier: 0, upkeep: 0, regimentSize: GENERALS.bodyguardSize, front: GENERALS.bodyguardSize, building: null,
+    goldPerSoldier: 0, upkeep: 0, regimentSize: GENERALS.bodyguardSize, front: GENERALS.bodyguardSize, morale: 0.7, building: null,
   },
 };
 
@@ -115,13 +122,18 @@ export type Tier = 1 | 2 | 3;
  * multiplied by `stats`, so they deal more losses and take fewer: a regiment
  * fights like `stats` times as many basic soldiers. They cost more gold and
  * upkeep, but take no more people: elites are slightly worse per gold, much
- * better per person. A tier needs its unit's building at that level.
+ * better per person. `morale` is added to the unit's: elites are slower to break. A tier needs its unit's building at that level.
  */
-export const TIERS: Record<Tier, { name: string; stats: number; cost: number }> = {
-  1: { name: "Basic", stats: 1, cost: 1 },
-  2: { name: "Advanced", stats: 1.3, cost: 1.5 },
-  3: { name: "Elite", stats: 1.6, cost: 2.1 },
+export const TIERS: Record<Tier, { name: string; stats: number; cost: number; morale: number }> = {
+  1: { name: "Basic", stats: 1, cost: 1, morale: 0 },
+  2: { name: "Advanced", stats: 1.3, cost: 1.5, morale: 0.1 },
+  3: { name: "Elite", stats: 1.6, cost: 2.1, morale: 0.2 },
 };
+
+/** A regiment's morale: the share of its soldiers it loses before it runs (see UnitDef.morale). */
+export function morale(unit: UnitType, tier: Tier = 1): number {
+  return UNITS[unit].morale + TIERS[tier].morale;
+}
 
 /** A unit's battle stats at a tier. */
 export interface UnitStats {
@@ -198,7 +210,7 @@ export const MERCENARIES = {
   goldMultiplier: 2,
   /** Their upkeep is this times a trained regiment's. Topping them up costs `goldMultiplier` times training's gold. */
   upkeepMultiplier: 2,
-  /** Soldiers for hire in each territory when it's full: two regiments of militia, or three of cavalry. */
+  /** Soldiers for hire in each territory when it's full: two regiments of spearmen, or three of cavalry. Militia aren't for hire. */
   supply: 440,
   /** Soldiers added back to each territory's supply every round, up to `supply`. */
   refillPerTurn: 40,
