@@ -631,8 +631,8 @@ export function stageAttack(
  * the way a routed army flees (fleeTile), away from the attacker, losing
  * nothing, and can't withdraw again until its owner's next turn. Null if the
  * defence can't withdraw: there's no army to attack, or any army on its side
- * is a garrison in its own city (besieged or not), has already withdrawn,
- * belongs to the Rebels, or has nowhere to go. A joint defence all falls back
+ * is a garrison in its own city (besieged or not), is holding a siege, has
+ * already withdrawn, belongs to the Rebels, or has nowhere to go. A joint defence all falls back
  * or all fights.
  */
 export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | null {
@@ -642,7 +642,7 @@ export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | 
   if (!army || !defender || defender.owner === army.owner || isRebels(defender.owner)) return null;
   const { defenders } = battleSides(ctx, state, army, attack.regimentIds, target);
   const sides = defenders.map((s) => s.army);
-  if (sides.some((a) => a.withdrew || cityAt(state, a.tile)?.owner === a.owner)) return null;
+  if (sides.some((a) => a.withdrew || cityAt(state, a.tile)?.owner === a.owner || holdsSiege(ctx, state, a))) return null;
 
   // Off the map first, as a rout does, then each finds its tile in turn.
   const armies = { ...state.armies };
@@ -657,6 +657,16 @@ export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | 
     next = { ...next, armies: { ...next.armies, [placed.id]: { ...placed, withdrew: true } } };
   }
   return next;
+}
+
+/**
+ * Whether an army is holding a siege: its faction besieges a city next to it.
+ * Besiegers can't withdraw. Withdrawing broke the siege and they came straight
+ * back to lay it again, starting it over every round, so a siege never ended.
+ * They fight, or lift the siege first.
+ */
+export function holdsSiege(ctx: GameContext, state: GameState, army: Army): boolean {
+  return Object.values(state.cities).some((c) => c.besiegedBy === army.owner && ctx.topology.distance(c.tile, army.tile) === 1);
 }
 
 /** Whether the defence against an attack could withdraw instead of fighting (see withdrawal). */
