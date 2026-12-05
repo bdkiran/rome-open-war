@@ -96,9 +96,11 @@ to look at the map, but no more orders go through, or play again.
   Orders that don't apply right now stay in place, disabled, with the reason
   in their tooltip (another faction's city or army shows them all disabled)
 - With one of your cities selected, **Build**, **Recruit** and **Retrain**
-  open the **city screen** on that tab: a large window over the map with its
-  details, the tax rate (the arrows lower or raise it) and the Construction
-  (what it can build next), Recruitment and Retraining tabs. Tab, Shift+Tab
+  open the **city screen** on that tab: a compact window over the map with its
+  details two to a row (hover Income for how it's made up), what its next level
+  needs, the tax rate (the arrows lower or raise it) and the Construction
+  (what it can build next), Recruitment and Retraining tabs as small tiles
+  (hover one for what it does, costs and needs). Tab, Shift+Tab
   or its ◀ ▶ buttons step through your cities without closing it; Escape, ×
   or a click outside it goes back to the map. **Hire** opens the
   mercenaries for hire around the city

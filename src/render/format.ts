@@ -65,18 +65,6 @@ export function describeSpecials(unit: UnitType, tier: Tier): string {
   ].filter(Boolean).join(" · ");
 }
 
-/** The same, short and in whole numbers, for a unit card: ["Atk 39 · Arm 39", "Anti-cav +78"]. */
-export function describeStatsShort(unit: UnitType, tier: Tier): [string, string] {
-  const s = unitStats(unit, tier);
-  const n = (x: number) => Math.round(x);
-  const special = s.ranged > 0 ? missiles(s, String(n(s.ranged)), false)
-    : s.charge > 0 ? `Charge +${n(s.charge)}`
-    : s.antiCavalry > 0 ? `Anti-cav +${n(s.antiCavalry)}`
-    : bonuses(s).length > 0 ? bonuses(s).map(([u, b]) => `+${n(b)} vs ${UNITS[u].name.toLowerCase()}`).join(" · ")
-    : "No specials";
-  return [`Atk ${n(s.attack)} · Arm ${n(s.armor)}`, special];
-}
-
 /** A multiplier as shown to the player: ×1.5, ×1.15, ×2. */
 export function formatMultiplier(n: number): string {
   return `×${Number.isInteger(n) ? n : n.toFixed(2).replace(/0$/, "")}`;

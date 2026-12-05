@@ -1345,6 +1345,13 @@ in detail, and `npm run levers` covers the economy.
   Celtiberians the falcata, Britons the triskele, Dacians the draco, Pontus
   the star and crescent), drawn as SVG in `render/emblems.ts` and keyed by
   faction id, so a faction without one shows its initial and saves are untouched.
+- **A compact city screen, in one column.** The large two-column window left
+  most of itself empty. Now ~720 px wide: name between the city arrows,
+  details two to a row, the next level's need, ◀ tax rate ▶ (Make capital
+  beside it), then the tabs as small tiles (art, name, pips, price) with
+  everything else in tooltips (income's make-up, land gold, unit stats, why
+  something's blocked). The owner and Taxes rows went: it's always the
+  player's city, and the selector shows the rate. No governor yet.
 - **The bottom bar's ends stand taller than its middle**, and its slot cards
   keep a fixed size, centred, instead of stretching across wide screens.
 

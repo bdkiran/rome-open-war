@@ -624,9 +624,9 @@ button.queue-cancel:hover { color: #fff; background: #b8432f; }
 .queue-actions .action { margin-top: 10px; }
 
 
-/* The city screen: one of the player's cities, over most of the screen */
+/* The city screen: one of the player's cities, a compact window in one column. */
 /* It leaves the bottom bar showing, so the bar's buttons still switch its tabs. */
-.city-screen { place-items: stretch center; padding: 28px; }
+.city-screen { place-items: start center; padding: 20px; } /* pinned to the top, so its header stays put when a tab's height changes */
 /* The Overview window: a card floating over the map, no backdrop, so the map stays
    in view and takes clicks around it. Its body scrolls if it's taller than the room. */
 .overview {
@@ -665,84 +665,90 @@ button.queue-cancel:hover { color: #fff; background: #b8432f; }
 .city-screen-card {
   display: flex;
   flex-direction: column;
-  width: min(1360px, 100%);
-  height: min(880px, 100%);
-  align-self: center;
-  padding: 20px 26px 22px;
+  width: min(720px, 100%);
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: 14px 20px 18px;
   background: rgb(25, 38, 46); /* solid: nothing of the map shows through */
   border: 1px solid rgba(224, 181, 79, 0.5);
   border-radius: 3px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   animation: modal-in 160ms ease-out;
 }
+/* ◀ Roma, Level 2, capital ▶   × */
 .city-screen-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 12px;
+  gap: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid rgba(224, 181, 79, 0.35);
 }
-.city-screen-header h2 { margin: 0 !important; font-size: 30px !important; }
-.city-screen-header .rank { font-size: 15px; }
-.city-screen-nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.city-screen-header h2 { justify-content: center; margin: 0 !important; font-size: 26px !important; }
+.city-screen-header .rank { font-size: 14px; }
+.city-screen-header button.tax-arrow { width: 30px; height: 30px; }
 button.city-screen-close {
-  width: 38px;
-  height: 38px;
-  margin-left: 10px;
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
   padding: 0;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
   color: var(--bone);
   background: rgba(236, 228, 208, 0.08);
   border: 1px solid rgba(224, 181, 79, 0.6);
 }
 button.city-screen-close:hover { background: rgba(224, 181, 79, 0.25); }
-.city-screen-body {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 28px;
-  min-height: 0;
-  padding-top: 16px;
+.city-screen-body { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.city-screen-section { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--brass); }
+/* Details two to a row: label, value, label, value. */
+#city-screen .city-screen-facts .settlement-details {
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 4px 14px;
+  font-size: 14px;
 }
-.city-screen-facts, .city-screen-main { min-height: 0; overflow-y: auto; }
-.city-screen-facts { font-size: 15px; }
-#city-screen .city-screen-facts .settlement-details { grid-template-columns: auto 1fr; gap: 6px 16px; }
-#city-screen .city-screen-facts .income-table { font-size: 14px; }
+#city-screen .settlement-details dd[title] { cursor: help; }
+.city-screen-advance { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid rgba(236, 228, 208, 0.12); font-size: 13px; color: var(--bone-dim); }
+.city-screen-facts .hint { margin: 6px 0 0 !important; }
+/* ◀ Normal tax rate ▶, centred, with Make capital to its right. */
+.city-screen-taxes { position: relative; display: flex; justify-content: center; margin: 10px 0 2px; }
+.city-screen-taxes .tax-toggle { margin: 0; padding: 0; gap: 12px; background: none; border: none; }
+.city-screen-taxes button.tax-arrow { width: 28px; height: 28px; font-size: 12px; }
+.city-screen-taxes .tax-label strong { font-size: 16px; cursor: help; }
+.city-screen-taxes button.make-capital { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: auto; margin: 0; padding: 4px 10px; font-size: 12px; }
+.city-screen-main { padding-top: 12px; }
 .city-screen-main .city-tabs { margin-top: 0; }
-.city-screen-main button.city-tab { padding: 10px 18px; font-size: 15px; }
-.city-screen-main .city-tab-panel { padding-top: 16px; }
+.city-screen-main button.city-tab { padding: 8px 16px; font-size: 14px; }
+.city-screen-main .city-tab-panel { padding-top: 10px; }
 
-/* Bigger boxes, as many to a row as fit */
-.city-screen .box-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-.city-screen .box-grid.units { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.city-screen .box-grid.buildings { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
-.city-screen .unit-box { padding: 12px 6px; gap: 3px; }
-.city-screen .unit-box .figure { width: 92px; }
-.city-screen .unit-name { font-size: 16px; }
-.city-screen .unit-stat { font-size: 13px; }
-.city-screen .reg-box { padding: 8px 4px; }
-.city-screen .reg-box .figure { max-width: 72px; }
-.city-screen .reg-count { font-size: 14px; }
-.city-screen .reg-status { font-size: 12px; }
-.city-screen .building-box { grid-template-columns: 72px 1fr; column-gap: 14px; padding: 12px 14px; }
-.city-screen .building-art { width: 72px; height: 72px; }
-.city-screen .building-box .unit-name { font-size: 16px; }
-.city-screen .building-next { font-size: 13.5px; }
-.city-screen .building-note, .city-screen .building-lock { font-size: 13px; }
-.city-screen .level-pips .pip { width: 9px; height: 9px; }
-.city-screen .queue-title { margin: 22px 0 8px !important; font-size: 15px !important; }
-.city-screen .queue-row { gap: 8px; min-height: 104px; padding: 8px; }
-.city-screen .queue-entry { padding: 8px 4px; gap: 3px; }
-.city-screen .queue-entry .figure { max-width: 56px; }
-.city-screen .queue-entry .building-art { width: 52px; height: 52px; }
-.city-screen .queue-entry-name { font-size: 13px; }
-#city-screen .queue-actions .action { width: auto; padding: 9px 18px; }
+/* Small tiles, as many to a row as fit: art, name, pips, price. Details are in the tooltips. */
+.city-screen .box-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.city-screen .box-grid.units,
+.city-screen .box-grid.buildings { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.city-screen .unit-box { padding: 8px 4px 6px; gap: 1px; }
+.city-screen .unit-box .figure { width: 52px; }
+.city-screen .unit-name { font-size: 13px; }
+.city-screen .unit-stat { font-size: 12px; }
+.city-screen .reg-box { padding: 6px 4px; }
+.city-screen .reg-box .figure { max-width: 48px; }
+.city-screen .reg-count { font-size: 13px; }
+.city-screen .reg-status { font-size: 11px; }
+.city-screen .building-box { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 8px 4px 6px; text-align: center; }
+.city-screen .building-box .building-art { grid-row: auto; width: 48px; height: 48px; margin: 0; }
+.city-screen .building-box .unit-name { font-size: 13px; }
+.city-screen .building-next { font-size: 11.5px; }
+.city-screen .level-pips { justify-content: center; }
+.city-screen .level-pips .pip { width: 7px; height: 7px; }
+.city-screen .queue-title { margin: 14px 0 6px !important; font-size: 13px !important; }
+.city-screen .queue-row { gap: 6px; min-height: 76px; padding: 6px; }
+.city-screen .queue-entry { padding: 6px 4px; gap: 2px; }
+.city-screen .queue-entry .figure { max-width: 40px; }
+.city-screen .queue-entry .building-art { width: 38px; height: 38px; }
+.city-screen .queue-entry-name { font-size: 12px; }
+#city-screen .queue-actions .action { width: auto; padding: 7px 14px; }
 @media (max-width: 760px) {
   .city-screen { padding: 8px; }
-  .city-screen-card { padding: 14px; }
-  .city-screen-body { grid-template-columns: 1fr; overflow-y: auto; }
-  .city-screen-facts, .city-screen-main { overflow: visible; }
+  .city-screen-card { padding: 12px; }
 }
 
 /* A short message near the bottom of the screen, e.g. why an order couldn't be carried out */

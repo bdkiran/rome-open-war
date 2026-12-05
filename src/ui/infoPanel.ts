@@ -29,7 +29,7 @@ import { cityDefense, defenseBonusAt } from "@/systems/combat.js";
 import { enterCost, isRoadTile } from "@/systems/pathfinding.js";
 import { buildingSvg } from "@/ui/buildingArt.js";
 import type { TileId } from "@/map/topology.js";
-import { describeAttackArmor, describeSpecials, formatMultiplier, describeStatsShort, formatNumber, formatPercent } from "@/render/format.js";
+import { describeAttackArmor, describeSpecials, formatMultiplier, formatNumber, formatPercent } from "@/render/format.js";
 import { figureSvg, scoutSvg } from "@/render/figures.js";
 import { besiegedCity, mercenaryCost, regimentCost, upkeepFor } from "@/systems/armies.js";
 import { canHire, canTopUp, territoryOf, topUpPlan } from "@/systems/mercenaries.js";
@@ -45,7 +45,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { VISION } from "@/data/vision.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { levelPips, regimentBox, tierMark } from "@/ui/boxes.js";
-import { escapeHtml, ownerLine, signed } from "@/ui/html.js";
+import { escapeHtml, signed } from "@/ui/html.js";
 
 /** Which tab of the city panel is showing. Kept between redraws. */
 export type CityTab = "construction" | "recruitment" | "retraining";
@@ -86,10 +86,11 @@ export function siegeStatus(state: GameState, city: City): string {
 }
 
 /**
- * The city screen: a large window over the map for one of the player's own
- * cities, with its details on the left and the Construction, Recruitment and
- * Retraining tabs filling the rest. Empty unless it's the player's turn and
- * the selected tile is one of their cities.
+ * The city screen: a compact window over the map for one of the player's own
+ * cities, in one column: its name between the previous / next city arrows,
+ * its details two to a row, the tax rate, then the Construction, Recruitment
+ * and Retraining tabs. Empty unless it's the player's turn and the selected
+ * tile is one of their cities.
  */
 export function renderCityScreen(input: InfoPanelInput): string {
   const city = input.tile ? cityAt(input.state, input.tile) : undefined;
@@ -97,19 +98,20 @@ export function renderCityScreen(input: InfoPanelInput): string {
   return `
     <div class="city-screen-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(city.name)}">
       <header class="city-screen-header">
+        <button type="button" class="tax-arrow" data-city-step="-1" aria-label="Previous city" title="Previous city (Shift+Tab)">&#9664;</button>
         ${cityHeading(city)}
-        <div class="city-screen-nav">
-          <button type="button" class="tax-arrow" data-city-step="-1" aria-label="Previous city" title="Previous city (Shift+Tab)">&#9664;</button>
-          <button type="button" class="tax-arrow" data-city-step="1" aria-label="Next city" title="Next city (Tab)">&#9654;</button>
-          <button type="button" class="city-screen-close" data-close-city-screen aria-label="Back to the map" title="Back to the map (Esc)">&times;</button>
-        </div>
+        <button type="button" class="tax-arrow" data-city-step="1" aria-label="Next city" title="Next city (Tab)">&#9654;</button>
+        <button type="button" class="city-screen-close" data-close-city-screen aria-label="Back to the map" title="Back to the map (Esc)">&times;</button>
       </header>
       <div class="city-screen-body">
-        <aside class="city-screen-facts settlement">
+        <section class="city-screen-facts settlement">
+          <h3 class="city-screen-section">Settlement details</h3>
           ${cityDetails(input, city)}
-          ${taxToggle(input, city)}
-          ${capitalButton(input, city)}
-        </aside>
+          <div class="city-screen-taxes">
+            ${taxToggle(input, city)}
+            ${capitalButton(input, city)}
+          </div>
+        </section>
         <section class="city-screen-main">${cityTabs(input, city)}</section>
       </div>
     </div>`;
@@ -144,10 +146,14 @@ function cityHeading(city: City): string {
   return `<h2>${escapeHtml(city.name)}<span class="rank">Level ${cityLevel(city)}${city.isCapital ? ", capital" : ""}</span></h2>`;
 }
 
-/** The city's owner and figures: income, people, growth, supplies, defence, and any siege. */
+/**
+ * The city's figures, two to a row: income (how it's reached in the
+ * tooltip), people, order, growth, supplies, capacity, defence and walls;
+ * then what the next level needs, and any unrest or siege. The owner (the
+ * player) and the tax rate (the selector below) aren't repeated.
+ */
 function cityDetails(input: InfoPanelInput, city: City): string {
   const { state, humanId } = input;
-  const owner = getFaction(state, city.owner);
   const stats = cityStats(input.ctx, state, city);
   const mine = city.owner === humanId;
   const besieged = Boolean(city.besiegedBy);
@@ -160,22 +166,26 @@ function cityDetails(input: InfoPanelInput, city: City): string {
       ? "None while besieged"
       : `${formatPercent(stats.growthRate)} <span class="muted">(${signed(stats.growth)})</span>`;
 
+  // What it takes to advance the city.
+  const nextGov = nextLevel(city, "government");
+  const advance = nextGov
+    ? `Level ${nextGov.level} at ${formatNumber(LEVEL_POPULATION[nextGov.level])} people (has ${formatNumber(city.population)}).`
+    : "";
+
   return `
-      ${ownerLine(owner?.name ?? "Unknown", owner?.color ?? "#000")}
       <dl class="settlement-details">
-        <dt>Income</dt><dd>${besieged || rebel ? "None" : `+${stats.gold}`}</dd>
+        <dt>Income</dt><dd title="${escapeHtml(incomeSummary(stats, besieged))}">${besieged || rebel ? "None" : `+${stats.gold}`}</dd>
         <dt>Population</dt><dd>${formatNumber(city.population)}</dd>
+        ${mine ? orderFact(input, city) : `<dt>Order</dt><dd>—</dd>`}
         <dt>Growth</dt><dd>${growth}</dd>
-        <dt>Capacity</dt><dd${stats.limitedByLevel ? ` class="limited" title="Its ${escapeHtml(BUILDINGS.government.levels[city.buildings.government - 1].name)} limits it to ${formatNumber(stats.capacity)}; its land could hold ${formatNumber(stats.landCapacity)}. Raise its government to let it grow."` : ""}>${formatNumber(stats.capacity)}${stats.limitedByLevel ? " &#9888;" : ""}</dd>
         <dt>Supplies</dt><dd>${city.supplies}/${maxSupplies(city)} turns</dd>
-        <dt>Taxes</dt><dd>${rebel ? "—" : TAX_RATES[city.taxRate].name}</dd>
-        ${mine ? orderFact(input, city) : ""}
+        <dt>Capacity</dt><dd${stats.limitedByLevel ? ` class="limited" title="Its ${escapeHtml(BUILDINGS.government.levels[city.buildings.government - 1].name)} limits it to ${formatNumber(stats.capacity)}; its land could hold ${formatNumber(stats.landCapacity)}. Raise its government to let it grow."` : ""}>${formatNumber(stats.capacity)}${stats.limitedByLevel ? " &#9888;" : ""}</dd>
         <dt>Defense</dt><dd>+${Math.round(cityDefense(city) * 100)}%</dd>
         <dt>Walls</dt><dd>${city.buildings.walls ? escapeHtml(BUILDINGS.walls.levels[city.buildings.walls - 1].name) : "None"}</dd>
       </dl>
+      ${advance ? `<p class="city-screen-advance">${advance}</p>` : ""}
       ${mine ? unrestWarning(input, city) : ""}
-      ${mine ? incomeTable(stats, besieged) : ""}
-      ${!mine && input.visible && !input.visible.has(city.tile) ? `<p class="hint">Garrison out of sight.</p>` : ""}
+      ${besieged ? `<p class="hint">Besieged: no gold this turn.</p>` : ""}
       ${siegeStatus(state, city)}`;
 }
 
@@ -224,39 +234,34 @@ export function unrestWarning(input: InfoPanelInput, city: City): string {
 }
 
 /**
- * How the city's income is reached, a row each: its base, people, mine and
- * farms, the market on those, its trade and the market on that, then taxes.
- * A multiplier's row shows the gold it adds. Each row is the change in the
- * rounded running total, so the rows always add up to the total shown.
+ * How the city's income is reached, for the Income tooltip: its base,
+ * people, mine and farms, the market on those, its trade and the market on
+ * that, then taxes and order. A multiplier's part shows the gold it adds.
+ * Each part is the change in the rounded running total, so they always add
+ * up to the total shown.
  */
-function incomeTable(stats: CityStats, besieged: boolean): string {
+function incomeSummary(stats: CityStats, besieged: boolean): string {
   const i = stats.income;
-  const rows: string[] = [];
+  const parts: string[] = [];
   let running = 0;
-  const row = (label: string, after: number, factor?: number) => {
+  const part = (label: string, after: number, factor?: number) => {
     const added = Math.round(after) - Math.round(running);
     running = after;
-    const sign = added < 0 ? "−" : "+";
-    rows.push(`<tr><th scope="row">${label}${factor !== undefined ? ` <span class="muted">${formatMultiplier(factor)}</span>` : ""}</th><td>${sign}${Math.abs(added)}</td></tr>`);
+    parts.push(`${label}${factor !== undefined ? ` ${formatMultiplier(factor)}` : ""} ${added < 0 ? "−" : "+"}${Math.abs(added)}`);
   };
-  row("Base", i.base);
-  row("People", running + i.people);
-  if (i.mine) row("Mine", running + i.mine);
-  if (i.farms) row("Farms", running + i.farms);
-  if (i.port) row("Fishing", running + i.port);
-  if (i.trade) row("Trade", running + i.trade);
-  if (i.trade && i.tradeMarket !== 1) row("Market on trade", running + i.trade * (i.tradeMarket - 1), i.tradeMarket);
-  if (i.taxes !== 1) row("Taxes", running * i.taxes, i.taxes);
-  if (i.order !== 1) row("Order", running * i.order, i.order);
-  return `
-    <table class="income-table">
-      <tbody>${rows.join("")}</tbody>
-      <tfoot><tr><th scope="row">${besieged ? "Normally" : "Gold a turn"}</th><td>${i.total}</td></tr></tfoot>
-    </table>
-    ${besieged ? `<p class="hint">Besieged: no gold this turn.</p>` : ""}`;
+  part("Base", i.base);
+  part("People", running + i.people);
+  if (i.mine) part("Mine", running + i.mine);
+  if (i.farms) part("Farms", running + i.farms);
+  if (i.port) part("Fishing", running + i.port);
+  if (i.trade) part("Trade", running + i.trade);
+  if (i.trade && i.tradeMarket !== 1) part("Market on trade", running + i.trade * (i.tradeMarket - 1), i.tradeMarket);
+  if (i.taxes !== 1) part("Taxes", running * i.taxes, i.taxes);
+  if (i.order !== 1) part("Order", running * i.order, i.order);
+  return `${parts.join(", ")}: ${besieged ? "normally " : ""}${i.total} gold a turn.`;
 }
 
-/** ◀ Normal tax rate ▶, and what the current rate does. The arrows' tooltips say what they'd do to order. */
+/** ◀ Normal tax rate ▶, what the current rate does in its tooltip. The arrows' tooltips say what they'd do to order. */
 function taxToggle(input: InfoPanelInput, city: City): string {
   const enabled = input.playerTurn;
   const index = TAX_ORDER.indexOf(city.taxRate);
@@ -274,7 +279,7 @@ function taxToggle(input: InfoPanelInput, city: City): string {
   return `
     <div class="tax-toggle">
       <button type="button" class="tax-arrow" data-tax="${lower ?? ""}" ${lower && enabled ? "" : "disabled"} aria-label="Lower taxes" title="${tip(lower, "Lower taxes")}">&#9664;</button>
-      <div class="tax-label"><strong>${tax.name} tax rate</strong><span>${effect}</span></div>
+      <div class="tax-label" title="${escapeHtml(effect)}"><strong>${tax.name} tax rate</strong></div>
       <button type="button" class="tax-arrow" data-tax="${higher ?? ""}" ${higher && enabled ? "" : "disabled"} aria-label="Raise taxes" title="${tip(higher, "Raise taxes")}">&#9654;</button>
     </div>`;
 }
@@ -319,14 +324,13 @@ function constructionTab(input: InfoPanelInput, city: City): string {
     const check = canBuild(state, humanId, city.id, building);
     const queued = plannedLevel(city, building) - built;
     // One name per box, the building's: the level's own name (Palisade, Forum...) is in the tooltip, and the pips show the level.
-    const status = `${formatNumber(next.def.cost)} gold, ${next.def.turns} turns`;
+    const status = `${formatNumber(next.def.cost)} gold · ${next.def.turns}t`;
     // A mine's, farms' or port's gold depends on the land: say what the next level would earn.
     const goldNote = landGoldSummary(state, city, building, next.level);
-    const title = `${def.name}, level ${next.level}: ${next.def.name}. ${def.purpose} ${goldNote} ${check.ok ? `Click to queue it.` : check.reason}`;
-    // Short of gold: the price turns red, nothing more. Any other reason is said in the box.
-    // (A siege or full queue is said once, below.)
+    // Everything beyond the name, level and price is in the tooltip: what it does, what the land would earn, why it's blocked.
+    const title = `${def.name}, level ${next.level}: ${next.def.name}. ${formatNumber(next.def.cost)} gold, ${next.def.turns} turns. ${def.purpose} ${goldNote} ${check.ok ? `Click to queue it.` : check.reason}`;
+    // Short of gold: the price turns red. (A siege or full queue is said once, below.)
     const short = (getFaction(state, humanId)?.gold ?? 0) < next.def.cost;
-    const blocked = !check.ok && !heldUp && !short ? check.reason : "";
     return `
       <button type="button" class="building-box" data-build="${building}" ${check.ok ? "" : "disabled"} title="${escapeHtml(title)}">
         ${buildingSvg(building)}
@@ -334,8 +338,6 @@ function constructionTab(input: InfoPanelInput, city: City): string {
         ${levelPips(built)}
         ${queued > 0 ? `<span class="unit-stat">+${queued} queued</span>` : ""}
         <span class="building-next${short ? " short" : ""}">${status}</span>
-        ${goldNote ? `<span class="building-note">${escapeHtml(goldNote)}</span>` : ""}
-        ${blocked ? `<span class="building-lock">${escapeHtml(blocked)}</span>` : ""}
       </button>`;
   }).join("");
   const options = boxes
@@ -361,17 +363,10 @@ function constructionTab(input: InfoPanelInput, city: City): string {
   }).join("");
   const queue = items || `<div class="queue-slot empty">Empty</div>`;
 
-  // What it takes to advance the city.
-  const nextGov = nextLevel(city, "government");
-  const advance = nextGov
-    ? `Level ${nextGov.level} at ${formatNumber(LEVEL_POPULATION[nextGov.level])} people (has ${formatNumber(city.population)}).`
-    : "";
-
   return `
     ${options}
     <h4 class="queue-title">Construction queue <span class="queue-count">${city.constructionQueue.length}/${CONSTRUCTION_QUEUE_SIZE}</span></h4>
-    <div class="queue-row">${queue}</div>
-    ${advance && city.constructionQueue.length === 0 ? `<p class="hint">${advance}</p>` : ""}`;
+    <div class="queue-row">${queue}</div>`;
 }
 
 /**
@@ -431,31 +426,25 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
     const specials = describeSpecials(unit, tier);
     const stats = `${describeAttackArmor(unit, tier)}${specials ? ` · ${specials}` : ""}.`;
     const drilled = tier > 1 ? ` Stats ×${TIERS[tier].stats}.` : "";
-    const short = describeStatsShort(unit, tier);
+    // Name and price on the tile; the rest (soldiers, people, upkeep, movement, stats, or why it's blocked) in the tooltip.
+    const info = `${name}: ${regimentSize(unit)} soldiers, ${cost.gold} gold, ${cost.population} people, upkeep ${formatUpkeep(upkeepFor(unit, regimentSize(unit), tier))} a turn. Move ${def.movement}. ${stats}${drilled}`;
     return `
       <button type="button" class="unit-box" data-train="${unit}" data-tier="${tier}" ${check.ok ? "" : "disabled"}
-        title="${escapeHtml(check.ok ? `Queue a regiment of ${name}: ${cost.gold} gold, ${cost.population} people, upkeep ${formatUpkeep(upkeepFor(unit, regimentSize(unit), tier))} a turn. ${stats}${drilled}` : check.reason)}">
+        title="${escapeHtml(`${info} ${check.ok ? "Click to queue a regiment." : check.reason}`)}">
         ${tierMark(tier)}
         ${figureSvg(unit, color, tier)}
         <span class="unit-name">${escapeHtml(name)}</span>
-        <span class="unit-stat">${regimentSize(unit)} soldiers</span>
         <span class="unit-stat">${formatNumber(cost.gold)} gold</span>
-        <span class="unit-stat">Move ${def.movement}</span>
-        <span class="unit-stat">${short[0]}</span>
-        <span class="unit-stat">${short[1]}</span>
       </button>`;
   }).join("");
 
   const scoutCheck = canTrainScout(state, humanId, city.id);
   const scoutBox = `
       <button type="button" class="unit-box" data-train-scout="${city.id}" ${scoutCheck.ok ? "" : "disabled"}
-        title="${escapeHtml(scoutCheck.ok ? `Queue a scout: ${SCOUT.cost} gold, upkeep ${SCOUT.upkeep} a turn. Sees ${VISION.scout} tiles, goes anywhere, never fights and can't be killed.` : scoutCheck.reason)}">
+        title="${escapeHtml(`Scout: 1 rider, ${SCOUT.cost} gold, upkeep ${SCOUT.upkeep} a turn. Move ${SCOUT.movement}, sees ${VISION.scout} tiles, goes anywhere, never fights and can't be killed. ${scoutCheck.ok ? "Click to queue one." : scoutCheck.reason}`)}">
         ${scoutSvg(color)}
         <span class="unit-name">Scout</span>
-        <span class="unit-stat">1 rider</span>
         <span class="unit-stat">${SCOUT.cost} gold</span>
-        <span class="unit-stat">Move ${SCOUT.movement}</span>
-        <span class="unit-stat">Sight ${VISION.scout}</span>
       </button>`;
 
   const checks = options.map(({ unit, tier }) => canTrain(input.ctx, state, humanId, city.id, unit, tier));
