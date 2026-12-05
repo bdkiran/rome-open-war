@@ -887,7 +887,7 @@ so.
         not with their first owner 34 / 34 (36 / 34). Levers: no tax policy dominates (all
         normal overtakes all high at turn 96); the conquest balance test passes.
     - **Squalor and temples** (`ORDER.squalor`, the `temple` building line;
-      `docs/proposals/order-pressure.md`). Nothing in order grew with a city, so a few
+      the order-pressure proposal, #94). Nothing in order grew with a city, so a few
       regiments held any city for ever. **Squalor** is set by the city's level, the
       player's call over the proposal's flat size: it starts once a city has the people
       for its next level (6,000 at level 1, 15,000 at level 2) and worsens evenly to −10 /
