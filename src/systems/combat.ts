@@ -400,7 +400,8 @@ export function cityDefense(city: { buildings: { walls: number }; siegeWorks?: n
 // survivors, up to COMBAT.fleeTiles tiles, losing more on the way. An army
 // that can't flee fights to the death and is destroyed: a garrison defending
 // its city, a besieged garrison, or one with nowhere to go. An army that
-// fought from its own city falls back inside its walls.
+// fought from its own city falls back inside its walls. An army that fled
+// can't withdraw from another attack until its owner's next turn.
 
 /**
  * Soldiers a routed side loses as it flees: a share of its survivors, plus
@@ -557,7 +558,8 @@ function rout(
       const n = after.get(r.id);
       return n === undefined ? [r] : n > 0 ? [{ ...r, soldiers: n }] : [];
     });
-    if (kept.length > 0) armiesAfter[army.id] = { ...army, regiments: kept };
+    // Having fled, it can't also withdraw from a pursuer before its owner's next turn.
+    if (kept.length > 0) armiesAfter[army.id] = { ...army, regiments: kept, withdrew: true };
     else delete armiesAfter[army.id];
   }
 
@@ -633,7 +635,7 @@ export function stageAttack(
  * nothing, and can't withdraw again until its owner's next turn. Null if the
  * defence can't withdraw: there's no army to attack, or any army on its side
  * is a garrison in its own city (besieged or not), is holding a siege, has
- * already withdrawn, belongs to the Rebels, or has nowhere to go. A joint defence all falls back
+ * already withdrawn or fled a battle, belongs to the Rebels, or has nowhere to go. A joint defence all falls back
  * or all fights.
  */
 export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | null {

@@ -389,6 +389,14 @@ so.
     wars end sooner there. Sieges laid and cities besieged 10+ times by one faction
     went back to master's level. The garrisoned `npm test` game, where the Britons had
     stayed in debt from turn 61 besieging Eburacum, passes again.
+  - **An army that fled a lost battle can't withdraw either** until its owner's next
+    turn (the rout sets `Army.withdrew`). Besiegers beaten by a sally lost the siege,
+    so they could then withdraw from the winner's follow-up attack, and any beaten
+    army could slip a second pursuer the same way. Measured as above (open /
+    garrisoned): withdrawals 369 → 213 / 337 → 186 a game (many had been routed armies
+    slipping away), battles 677 / 696 (master 836 / 818), armies destroyed outright
+    −3 / −12% against master, factions fallen 7 / 6 (master 6 / 4, spread 3–7 / 2–5).
+    "Caught the same round" now also counts routed armies caught, so it reads 70 / 77%.
 - **Marching into your own army to attack keeps that army in the fight.** The
   march merged them, and only the chosen regiments fought, so a relief army
   routed through a besieged city left its garrison out. Attacks now avoid a

@@ -731,7 +731,9 @@ in and captures it.
 fighting: it falls back 3 tiles, the way a beaten army flees, but loses
 nothing. The attacker keeps its movement, since no battle was fought, and may
 follow. An army can withdraw once until its owner's next turn: a second
-attack before then must be fought. It can't withdraw if it's a garrison in its
+attack before then must be fought. The same goes for an army that fled a lost
+battle: if the winner, or anyone else, catches it before its owner's next
+turn, it must fight. It can't withdraw if it's a garrison in its
 own city (besieged or not), if it's besieging a city, or if it has nowhere to
 go: besiegers hold their lines and fight, or lift the siege first. In a joint
 battle the defending armies all fall back or all fight, so a garrison that
