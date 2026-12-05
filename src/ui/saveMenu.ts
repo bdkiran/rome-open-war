@@ -27,7 +27,7 @@ interface SlotView {
 const STORAGE_FAILED = "The browser's storage is full or turned off.";
 
 function storageKey(slot: SaveSlot): string {
-  return `unlimited-war:save:${slot}`;
+  return `open-war-rome:save:${slot}`;
 }
 
 function slotName(slot: SaveSlot): string {
@@ -72,7 +72,7 @@ export function downloadSave(state: GameState, scenario: string): void {
   const link = document.createElement("a");
   const faction = (playerFaction(state)?.shortName ?? "game").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   link.href = url;
-  link.download = `unlimited-war-${faction}-turn-${state.turn}.json`;
+  link.download = `open-war-rome-${faction}-turn-${state.turn}.json`;
   document.body.append(link);
   link.click();
   link.remove();

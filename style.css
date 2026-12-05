@@ -1316,8 +1316,12 @@ button.dock-tab[aria-selected="true"] { color: var(--bone); background: rgba(224
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, var(--dock-slot)));
-  justify-content: center;
+  /* Ten for an army's regiments; the Town tab sets one per building line. Capped at ten
+     slots' width, under the tabs: with more lines, each slot is a little narrower. */
+  grid-template-columns: repeat(var(--slots, 10), minmax(0, 1fr));
+  width: 100%;
+  max-width: calc(10 * var(--dock-slot) + 54px);
+  margin: 0 auto;
   gap: 6px;
   padding-top: 10px;
 }

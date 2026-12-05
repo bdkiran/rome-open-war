@@ -2,7 +2,8 @@
  * Public order (numbers in data/order.ts). A city's order is a percentage
  * worked out fresh from its situation whenever it's needed: its taxes, its
  * garrison against its size, whether it's the capital, how recently it was
- * conquered or cowed, its last harvest, a siege, and its distance from the capital. Nothing
+ * conquered or cowed, its last harvest, a siege, its distance from the capital,
+ * squalor (outgrowing its level) and its temple. Nothing
  * drifts and nothing is stored but the riot count. Under the Unrest line it
  * costs gold and growth (systems/cities.ts) and stops training
  * (systems/recruitment.ts). A city that ends its owner's turn there is
@@ -12,6 +13,7 @@ import type { GameContext } from "@/core/context.js";
 import { createRng } from "@/core/rng.js";
 import { addLog, armyAt, citiesOf, getFaction, type City, type CityId, type FactionId, type GameState } from "@/core/state.js";
 import type { TaxRate } from "@/data/economy.js";
+import { BUILDING_EFFECTS } from "@/data/buildings.js";
 import { EVENTS } from "@/data/events.js";
 import { ORDER } from "@/data/order.js";
 import { REBELS } from "@/data/rebels.js";
@@ -40,7 +42,13 @@ export interface OrderBreakdown {
   soldiers: number;
   soldierShare: number;
   garrison: number;
-  /** Everything added up and rounded, kept within 0 to 100: the city's order. */
+  /** Squalor: the city has outgrown its level (−). */
+  squalor: number;
+  /** The city's temple (+). */
+  temples: number;
+  /** Every cause added up, before rounding and the 0 to 100 limits. */
+  sum: number;
+  /** The sum rounded, kept within 0 to 100: the city's order. */
   total: number;
 }
 
@@ -90,6 +98,21 @@ export function distanceMalus(tiles: number): number {
   return points > 0 ? Math.max(max, -points) : 0;
 }
 
+/**
+ * The squalor malus for a city of this level and size: nothing until it has
+ * ORDER.squalor.start people, then growing evenly to its worst at `worstAt`.
+ */
+export function squalorMalus(level: number, population: number): number {
+  const { start, worstAt, worst } = ORDER.squalor;
+  if (population <= start[level]) return 0;
+  return worst[level] * Math.min(1, (population - start[level]) / (worstAt[level] - start[level]));
+}
+
+/** The order a city's temple gives. */
+export function templeOrder(city: City): number {
+  return BUILDING_EFFECTS.templeOrder[city.buildings.temple];
+}
+
 /** A city's public order now, and why. */
 export function cityOrder(ctx: GameContext, state: GameState, city: City, assume: OrderAssumptions = {}): OrderBreakdown {
   const capital = citiesOf(state, city.owner).find((c) => c.isCapital);
@@ -105,13 +128,17 @@ export function cityOrder(ctx: GameContext, state: GameState, city: City, assume
     siege: city.besiegedBy ? ORDER.siege : 0,
     distance: city.isCapital ? 0 : distanceMalus(tilesFromCapital),
     garrison: garrisonOrder(soldiers, city.population),
+    squalor: squalorMalus(city.buildings.government, city.population),
+    temples: templeOrder(city),
   };
-  const sum = parts.base + parts.taxes + parts.capital + parts.conquered + parts.cowed + parts.harvest + parts.siege + parts.distance + parts.garrison;
+  // One sum of every part, so a cause added above can't be left out of the total.
+  const sum = Object.values(parts).reduce((a, b) => a + b, 0);
   return {
     ...parts,
     tilesFromCapital,
     soldiers,
     soldierShare: city.population > 0 ? soldiers / city.population : 0,
+    sum,
     total: Math.round(Math.max(0, Math.min(100, sum))),
   };
 }

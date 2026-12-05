@@ -1,4 +1,4 @@
-# Unlimited War
+# Open War: Rome
 
 A browser-based, turn-based grand strategy game set in the Mediterranean world
 of 218 BC. The player leads one faction (Rome by default); the other 15 are AI,

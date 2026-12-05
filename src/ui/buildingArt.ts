@@ -68,6 +68,15 @@ const ART: Record<BuildingType, string> = {
     <path d="M32 14 V20 M32 28 V36 M32 44 V54" stroke="var(--stone-dark)" stroke-width="2.5"/>
     <path d="M4 60 L22 60 L29 8 L4 30 Z M60 60 L42 60 L35 8 L60 30 Z" fill="#8fa35a"/>
     <path d="M48 52 V38 A4 4 0 0 1 56 38 V52 Z" fill="var(--stone)" stroke="var(--stone-dark)" stroke-width="1.2"/>`,
+  temple: `
+    <path d="M14 22 A18 12 0 0 1 50 22 Z" fill="var(--roof)"/>
+    <rect x="12" y="22" width="40" height="3" fill="var(--stone)"/>
+    ${[16, 24, 32, 40, 48].map((x) => `<rect x="${x - 1.5}" y="25" width="3" height="20" fill="var(--stone)"/>`).join("")}
+    <rect x="10" y="45" width="44" height="3" fill="var(--stone)"/>
+    <rect x="7" y="48" width="50" height="4" fill="var(--stone-dark)"/>
+    <rect x="28" y="52" width="8" height="5" fill="var(--stone)"/>
+    <path d="M32 52 Q28 47 31 43 Q32 46 33 44 Q36 48 32 52 Z" fill="#e0782f"/>
+    <rect x="4" y="57" width="56" height="3" fill="var(--stone-dark)"/>`,
 };
 
 export function buildingSvg(building: BuildingType): string {

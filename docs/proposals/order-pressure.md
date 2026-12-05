@@ -1,6 +1,7 @@
 # Decision: order pressure (crowding and temples)
 
-- **Status:** Proposed. Not implemented yet. Assumes the order values from #93 (garrison
+- **Status:** Implemented, with crowding reworked as squalor set by the city's level (see
+  Public order in `docs/DECISIONS.md`). Assumes the order values from #93 (garrison
   +2 per 1% of the people, high taxes −25, Uneasy costs nothing).
 - **Decides:** whether a city's size lowers its order (crowding), whether a building line
   raises it (temples), and their numbers.

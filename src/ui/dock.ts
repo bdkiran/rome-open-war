@@ -253,14 +253,18 @@ function tileFacts(input: InfoPanelInput, tile: TileId): string {
 
 // ---- The middle: regiments and buildings ------------------------------------
 
-/** The tabs over the middle's ten slots, with the army's own orders (Merge, Cancel march) on the right of the tab row. */
+/**
+ * The tabs over the middle's slots (ten for an army's regiments, one per
+ * building line in Town), with the army's own orders (Merge, Cancel march)
+ * on the right of the tab row.
+ */
 function tabbed(input: InfoPanelInput, tabs: DockTab[], shown: DockTab, slots: string): string {
   const names: Record<DockTab, string> = { army: "Army", town: "Town", agents: "Agents" };
   const tabButton = (id: DockTab) =>
     `<button type="button" role="tab" class="dock-tab" data-bar-tab="${id}" aria-selected="${shown === id}">${names[id]}</button>`;
   return `
     <div class="dock-tabs" role="tablist">${tabs.map(tabButton).join("")}<span class="dock-tab-actions">${tabActions(input, shown)}</span></div>
-    <div class="dock-slots" role="tabpanel">${slots}</div>`;
+    <div class="dock-slots" role="tabpanel"${shown === "town" ? ` style="--slots: ${BUILDING_ORDER.length}"` : ""}>${slots}</div>`;
 }
 
 function tabActions(input: InfoPanelInput, shown: DockTab): string {

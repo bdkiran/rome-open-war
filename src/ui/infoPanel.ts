@@ -218,9 +218,10 @@ export function orderFact(input: InfoPanelInput, city: City): string {
   part(t.harvest > 0 ? "Good harvest" : "Poor harvest", t.harvest);
   part("Siege", t.siege);
   part(`${t.tilesFromCapital} tiles from the capital`, t.distance);
+  part("Squalor", t.squalor);
+  part("Temple", t.temples);
   if (t.soldiers > 0) part(`${formatNumber(t.soldiers)} soldiers, ${(t.soldierShare * 100).toFixed(1)}% of the people:`, t.garrison);
-  const sum = t.base + t.taxes + t.capital + t.conquered + t.cowed + t.harvest + t.siege + t.distance + t.garrison;
-  const capped = sum > 100 ? ", capped at 100" : sum < 0 ? ", but never below 0" : "";
+  const capped = t.sum > 100 ? ", capped at 100" : t.sum < 0 ? ", but never below 0" : "";
   const title = `${parts.join(", ")}${capped}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: ×${ORDER.unrest.gold} gold, no growth, no training; it riots, then revolts, if it stays.` : band === "uneasy" ? uneasyNote() : ""}`;
   const warn = band === "unrest" ? " &#9888;" : "";
   return `<dt>Order</dt><dd class="order-${band}" title="${escapeHtml(title)}">${t.total}% · ${ORDER_BAND_NAMES[band]}${warn}</dd>`;
