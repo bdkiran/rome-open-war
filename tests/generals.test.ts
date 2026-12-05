@@ -1,4 +1,5 @@
 /** Generals: their bodyguard, their traits, how they're gained and lost, and one per army. */
+import { applyFighting } from "./fighting.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applyAction } from "@/core/actions.js";
@@ -115,7 +116,7 @@ describe("a general's traits", () => {
     const earned = (trait: GeneralTrait) => {
       const spear = regiment("spearmen");
       const { state, attacker, target } = standoff([general([trait]), spear, regiment("spearmen")], [regiment("spearmen"), regiment("militia")]);
-      const result = applyAction(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
+      const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
       assert.ok(result.ok);
       return Object.values(result.state.armies).flatMap((a) => a.regiments).find((r) => r.id === spear.id)!.experience;
     };
@@ -209,7 +210,7 @@ describe("gaining and losing generals", () => {
 
   it("he dies with his bodyguard, and both sides hear of it", () => {
     const { state, attacker, target } = standoff([general(["fierce"], 10), regiment("militia", 30)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
-    const result = applyAction(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
+    const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
     assert.ok(result.ok);
     assert.equal(generalCount(result.state, "rome"), 0);
     const entry = result.state.log.find((e) => e.text.startsWith("Testus fell"))!;

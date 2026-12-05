@@ -379,14 +379,17 @@ export function zoneOfControl(ctx: GameContext, state: GameState, owner: Faction
 
 /**
  * Refills movement for every regiment a faction owns, including last turn's
- * recruits, with a Swift general's extra for his army. Runs at the start of its turn.
+ * recruits, with a Swift general's extra for his army, and clears any army's
+ * withdrawal. Runs at the start of its turn.
  */
 export function refreshMovement(state: GameState, factionId: FactionId): GameState {
   const armies = { ...state.armies };
   for (const army of armiesOf(state, factionId)) {
     const swift = hasTrait(army.regiments, "swift");
+    // Its turn has come: an army that withdrew may withdraw again.
+    const { withdrew: _withdrew, ...rest } = army;
     armies[army.id] = {
-      ...army,
+      ...rest,
       regiments: army.regiments.map((r) => ({ ...r, movementLeft: freshMovement(r, swift), pinned: false })),
     };
   }

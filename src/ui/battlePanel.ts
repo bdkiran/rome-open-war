@@ -48,6 +48,10 @@ export function showBattlePanel(
     ? `If you lose, your army flees, losing about ${formatNumber(preview.lossesIfBeaten)} of ${formatNumber(regimentTotal(preview.attackers))}; they lose about ${formatNumber(preview.defenderLossesIfHold)}.`
     : `If you lose, all ${formatNumber(regimentTotal(preview.attackers))} of your attacking soldiers are lost: nowhere to flee. They lose about ${formatNumber(preview.defenderLossesIfHold)}.`;
 
+  const mayWithdraw = preview.defendersMayWithdraw
+    ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn. With movement left you can follow.">They may withdraw.</p>`
+    : "";
+
   el.body.innerHTML = `
     <div class="odds odds-${verdict}">
       <strong>${chance}%</strong>
@@ -57,7 +61,49 @@ export function showBattlePanel(
       ${forceSummary("Your forces", attacker, preview.attackers, preview.strength.attacker, yourNotes)}
       ${forceSummary(preview.cityAtStake ? "The garrison" : "Their forces", defender, preview.defenders, preview.strength.defender, theirNotes)}
     </div>
-    <p class="battle-outcome">${win} ${lose}</p>`;
+    <p class="battle-outcome">${win} ${lose}</p>
+    ${mayWithdraw}`;
+
+  el.root.hidden = false;
+  el.fight.focus();
+}
+
+/**
+ * The battle panel from the defender's side, when an enemy attacks one of
+ * the player's armies that could withdraw: the odds of holding, both sides,
+ * where it would fall back to, Fight or Withdraw. `fallBack` says where:
+ * "to Capua" or "3 tiles".
+ */
+export function showDefencePanel(el: BattlePanelElements, state: GameState, preview: BattlePreview, fallBack: string): void {
+  const attacker = getFaction(state, ownerOfAttack(state, preview));
+  const defender = getFaction(state, preview.defender.owner);
+  const chance = Math.round((1 - preview.winChance) * 100);
+  const verdict = chance >= 65 ? "good" : chance >= 35 ? "even" : "poor";
+
+  el.title.textContent = `${attacker?.shortName ?? "The enemy"} attacks ${preview.place}`;
+  const theirNotes = [preview.armies > 1 ? `${preview.armies} armies attacking together` : ""].filter(Boolean);
+  const yourNotes = [
+    preview.defendingArmies > 1 ? `${preview.defendingArmies} armies defending together` : "",
+    preview.terrainBonus > 0 ? `Terrain +${Math.round(preview.terrainBonus * 100)}%` : "",
+  ].filter(Boolean);
+  const yours = regimentTotal(preview.defenders);
+  const hold = `If you hold, you'll likely lose about ${formatNumber(preview.defenderLossesIfHold)} soldiers.`;
+  const lose = preview.defendersCanFlee
+    ? `If you're beaten, your army flees, losing about ${formatNumber(preview.defenderLossesIfBeaten)} of ${formatNumber(yours)}.`
+    : `If you're beaten, all ${formatNumber(yours)} are lost: nowhere to flee.`;
+  const withdraw = `Withdraw: fall back ${escapeHtml(fallBack)}, losing nothing. They may follow.`;
+
+  el.body.innerHTML = `
+    <div class="odds odds-${verdict}">
+      <strong>${chance}%</strong>
+      <span title="Estimated by fighting the battle out ${COMBAT.previewBattles} times">estimated chance of holding</span>
+    </div>
+    <div class="sides">
+      ${forceSummary("The attackers", attacker, preview.attackers, preview.strength.attacker, theirNotes)}
+      ${forceSummary("Your forces", defender, preview.defenders, preview.strength.defender, yourNotes)}
+    </div>
+    <p class="battle-outcome">${hold} ${lose}</p>
+    <p class="battle-outcome" title="Once until your next turn. With movement left, they can follow and force a battle.">${withdraw}</p>`;
 
   el.root.hidden = false;
   el.fight.focus();

@@ -175,6 +175,24 @@ export interface Army {
   regiments: Regiment[];
   /** Where the army is marching over several turns, if anywhere. */
   destination: TileId | null;
+  /**
+   * Withdrew from an attack since its owner's last turn: it can't withdraw
+   * again until then (cleared at the start of the owner's turn). Absent otherwise.
+   */
+  withdrew?: true;
+}
+
+/**
+ * An attack waiting for the defender's answer, Fight or Withdraw (see
+ * systems/combat.ts, withdrawal). The attack is stored as it will be fought:
+ * any march up to the target has already happened.
+ */
+export interface PendingAttack {
+  attacker: FactionId;
+  defender: FactionId;
+  armyId: ArmyId;
+  regimentIds: RegimentId[];
+  target: TileId;
 }
 
 /** Soldiers of each unit type, e.g. { spearmen: 300, cavalry: 100 }. */
@@ -291,6 +309,8 @@ export interface GameState {
   /** Most recent battles, oldest first. */
   battles: BattleReport[];
   nextBattleNumber: number;
+  /** An attack paused for the defender to answer, during the attacker's turn. Nothing else can happen until it's answered. */
+  pendingAttack: PendingAttack | null;
   mapSeed: number;
   /** The scenario's seed: events are rolled from it, the turn and what they're about (see systems/events.ts). */
   seed: number;
@@ -322,6 +342,11 @@ export interface VictoryState {
 export type Check = { ok: true } | { ok: false; reason: string };
 
 const MAX_LOG_ENTRIES = 400;
+
+/** The faction whose answer to an attack the game is waiting for, if any. */
+export function awaitingAnswer(state: GameState): FactionId | null {
+  return state.pendingAttack?.defender ?? null;
+}
 
 export function currentFaction(state: GameState): Faction {
   return state.factions[state.currentFactionIndex];

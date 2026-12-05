@@ -52,6 +52,7 @@ export function createGame(
     nextLogNumber: 1,
     battles: [],
     nextBattleNumber: 1,
+    pendingAttack: null,
     mapSeed: scenario.seed,
     seed: scenario.seed,
     rngState: scenario.seed >>> 0,

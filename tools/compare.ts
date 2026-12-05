@@ -68,6 +68,11 @@ interface GameMetrics {
   scouts: number;
   citiesWithRoads: number;
   templeLevels: number;
+  withdrawals: number;
+  caught: number;
+  caughtShare: number;
+  destroyedOutright: number;
+  prompts: number;
   landRoutes: number;
   seaRoutes: number;
   routeTurnsCut: number;
@@ -145,6 +150,11 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "topLevel", label: "Regiments at experience 6" },
   { key: "citiesWithRoads", label: "Cities with roads" },
   { key: "templeLevels", label: "Temple levels built, at the end" },
+  { key: "withdrawals", label: "Withdrawals from an attack" },
+  { key: "caught", label: "...caught and fought the same round" },
+  { key: "caughtShare", label: "...caught, % of withdrawals" },
+  { key: "destroyedOutright", label: "Armies destroyed outright (beaten, nowhere to flee)" },
+  { key: "prompts", label: "Withdraw prompts the player would have seen" },
   { key: "landRoutes", label: "Trade routes by land, at the end" },
   { key: "seaRoutes", label: "Trade routes by sea, at the end" },
   { key: "routeTurnsCut", label: "Land route-turns cut, %" },
@@ -268,6 +278,7 @@ async function runWorker(): Promise<void> {
   const started = performance.now();
   const mercenaries = { hired: 0, toppedUp: 0 };
   // Versions before generals have none: every generals row shows 0.
+  const withdraws = { done: 0, caught: 0, destroyed: 0 };
   const generals = { granted: 0, fallen: 0, lifetimes: [] as number[], born: new Map<string, number>(), ledBattles: 0, ledWins: 0 };
   type Led = { id: string; soldiers: number; general?: { traits: string[] } };
   const generalsIn = (s: GameState) =>
@@ -310,7 +321,20 @@ async function runWorker(): Promise<void> {
       }
     },
     // Versions before this option ignore it, and show 0 in the siege rows.
-    onAction: (before: GameState, action: Action, factionId: string, after: GameState) => {
+    onAction: (before: GameState, given: Action, factionId: string, after: GameState) => {
+      // A Fight answer to a paused attack is that attack, for every row below. Versions before withdrawing have none.
+      const paused = (before as { pendingAttack?: { armyId: string; regimentIds: string[]; target: string } | null }).pendingAttack;
+      const answer = given as { type: string; choice?: string };
+      if (answer.type === "answerAttack" && answer.choice === "withdraw") withdraws.done++;
+      const action: Action = answer.type === "answerAttack" && answer.choice === "fight" && paused
+        ? ({ type: "attack", armyId: paused.armyId, regimentIds: paused.regimentIds, target: paused.target } as Action)
+        : given;
+      for (const battle of after.battles) {
+        if (battle.id < before.nextBattleNumber) continue;
+        if (!battle.loserFled) withdraws.destroyed++;
+        const held = Object.values(before.armies).find((a) => a.tile === battle.tile);
+        if ((held as { withdrew?: true } | undefined)?.withdrew) withdraws.caught++;
+      }
       readLog(after);
       if (action.type === "settleCity") takenOn.set(action.cityId, after.turn);
       for (const entry of after.log) {
@@ -443,6 +467,11 @@ async function runWorker(): Promise<void> {
     topLevel: levels.filter((l) => l >= 6).length,
     citiesWithRoads: cities.filter((c) => c.buildings.roads > 0).length,
     // A base ref from before temples has no such key.
+    withdrawals: withdraws.done,
+    caught: withdraws.caught,
+    caughtShare: percent(withdraws.caught, withdraws.done),
+    destroyedOutright: withdraws.destroyed,
+    prompts: (result as { prompts?: number }).prompts ?? 0,
     templeLevels: cities.reduce((sum, c) => sum + ((c.buildings as Partial<typeof c.buildings>).temple ?? 0), 0),
     landRoutes: cities.reduce((n, c) => n + tradeRoutes(state, c).filter((r) => r.by === "land").length, 0) / 2,
     seaRoutes: cities.reduce((n, c) => n + tradeRoutes(state, c).filter((r) => r.by === "sea").length, 0) / 2,

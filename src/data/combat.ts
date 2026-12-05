@@ -21,6 +21,12 @@ export const COMBAT = {
   breakPoint: 0.5,
   /** How far a routed army flees, in tiles. With nowhere to go, it fights to the death. */
   fleeTiles: 3,
+  /**
+   * How far an army that's attacked falls back if it withdraws instead of
+   * fighting, in tiles: the same way a routed army flees, but losing nothing.
+   * Once until its owner's next turn.
+   */
+  withdrawTiles: 3,
   /** Share of a routed army's survivors lost as it flees, whoever chases it. */
   routLoss: 0.1,
   /** Fleeing soldiers cut down by each of the winner's surviving horsemen (counted at their tier's stats). */
