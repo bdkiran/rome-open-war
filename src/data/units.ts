@@ -7,7 +7,8 @@ import { GENERALS } from "@/data/generals.js";
  * swordsmen beat spearmen, spearmen beat cavalry, cavalry beat swordsmen,
  * skirmishers and archers, archers beat spearmen and militia, and skirmishers
  * beat archers and militia. Militia are large, cheap regiments of poor
- * fighters.
+ * fighters in a loose mob: only a few of each regiment strike at once (front),
+ * so their numbers buy staying power rather than more blows.
  */
 export type UnitType = "militia" | "spearmen" | "swordsmen" | "skirmishers" | "cavalry" | "archers" | "bodyguard";
 
@@ -50,6 +51,14 @@ export interface UnitDef {
    */
   regimentSize: number;
   /**
+   * The unit's formation: the most soldiers of one regiment that strike in a
+   * battle round. The rest stand behind them, share the losses and step up as
+   * the front falls, so a big regiment lasts longer but hits no harder.
+   * Without it, numbers would count twice (more blows and more staying
+   * power) and cheap mass would beat quality.
+   */
+  front: number;
+  /**
    * The building that trains it, whose level is the best tier the city can
    * train (see TIERS). Spearmen and swordsmen share the Barracks, archers and
    * skirmishers the Archery range. Militia need
@@ -62,39 +71,39 @@ export const UNITS: Record<UnitType, UnitDef> = {
   // A basic regiment costs 99 / 162 / 189 / 216 / 216 / 216 gold and about 1.9 / 3.1 / 2.8 / 3.2 / 3.2 / 3.4 gold a turn in upkeep.
   militia: {
     name: "Militia", movement: 12, attack: 20, armor: 20, ranged: 0, volleys: 0, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
-    goldPerSoldier: 0.45, upkeep: 0.0085, regimentSize: 220, building: null,
+    goldPerSoldier: 0.45, upkeep: 0.0085, regimentSize: 220, front: 40, building: null,
   },
   spearmen: {
     name: "Spearmen", movement: 12, attack: 30, armor: 30, ranged: 0, volleys: 0, charge: 0, antiCavalry: 60, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
-    goldPerSoldier: 0.9, upkeep: 0.017, regimentSize: 180, building: "barracks",
+    goldPerSoldier: 0.9, upkeep: 0.017, regimentSize: 180, front: 180, building: "barracks",
   },
   // Heavy infantry: short swords get inside a spear line, and big shields halve arrows.
   swordsmen: {
     name: "Swordsmen", movement: 12, attack: 35, armor: 30, ranged: 0, volleys: 0, charge: 0, antiCavalry: 0,
     bonusAgainst: { spearmen: 30 }, arrowsTaken: 0.5, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 140, building: "barracks",
+    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 140, front: 140, building: "barracks",
   },
   // Light infantry: one throw of javelins before the lines meet, then a real
   // fight behind a small shield that halves missiles.
   skirmishers: {
     name: "Skirmishers", movement: 12, attack: 25, armor: 20, ranged: 35, volleys: 1, charge: 0, antiCavalry: 0,
     bonusAgainst: {}, arrowsTaken: 0.5, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, building: "archeryRange",
+    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, front: 160, building: "archeryRange",
   },
   archers: {
     name: "Archers", movement: 12, attack: 10, armor: 10, ranged: 60, volleys: 2, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, building: "archeryRange",
+    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, front: 160, building: "archeryRange",
   },
   cavalry: {
     name: "Cavalry", movement: 16, attack: 60, armor: 20, ranged: 0, volleys: 0, charge: 20, antiCavalry: 0,
     bonusAgainst: { swordsmen: 30, skirmishers: 30 }, arrowsTaken: 1, mounted: true,
-    goldPerSoldier: 1.8, upkeep: 0.85 / 30, regimentSize: 120, building: "stables",
+    goldPerSoldier: 1.8, upkeep: 0.85 / 30, regimentSize: 120, front: 120, building: "stables",
   },
   // A general's own riders (see data/generals.ts): never trained or hired, and
   // paid as a flat wage (GENERALS.wages) rather than per soldier.
   bodyguard: {
     name: "Bodyguard", movement: 16, attack: 80, armor: 40, ranged: 0, volleys: 0, charge: 30, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: true,
-    goldPerSoldier: 0, upkeep: 0, regimentSize: GENERALS.bodyguardSize, building: null,
+    goldPerSoldier: 0, upkeep: 0, regimentSize: GENERALS.bodyguardSize, front: GENERALS.bodyguardSize, building: null,
   },
 };
 

@@ -475,7 +475,7 @@ poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
-| Militia  | 12       | 20     | 20    | none                     | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
+| Militia  | 12       | 20     | 20    | front of 40 (see Battles) | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
 | Spearmen | 12       | 30     | 30    | Anti-cavalry +60         | 180 soldiers | 162 gold                  | about 3 gold a turn         | a Barracks       |
 | Swordsmen | 12      | 35     | 30    | +30 against spearmen; shields halve arrows | 140 soldiers | 189 gold | about 3 gold a turn | a Barracks |
 | Skirmishers | 12    | 25     | 20    | Javelins 35 (1 volley); shields halve arrows and javelins | 160 soldiers | 216 gold | about 3 gold a turn | an Archery range |
@@ -496,10 +496,9 @@ Every stat is multiplied, so a regiment of elite spearmen (180 soldiers, 341
 gold, about 6 gold a turn) fights like 288 basic spearmen: a little dearer
 per gold, much cheaper per person. A regiment keeps the tier it was trained
 at, and is marked II or III in its box. Militia come in one tier. A regiment
-of militia loses to one of spearmen or archers, and about matches one of
-cavalry: a cavalry soldier is worth nearly two militia, but a militia
-regiment is almost twice as big. Militia are the cheapest strength in gold,
-and the dearest in people.
+of militia loses to a regiment of any other unit. Militia are cheap in gold and dear in
+people, but fight as a loose mob: only 40 of a regiment strike at once (see
+Battles), so at equal gold Spearmen and Swordsmen beat them.
 
 Every faction starts with two regiments of Militia and one each of Archers
 and Cavalry in its capital, and a regiment each of Militia and Spearmen
@@ -698,6 +697,10 @@ A battle is fought in **rounds**:
    open ground (plains or desert) and never against a city.
 3. Each regiment's blows are spread over the enemy's regiments by size, and
    each round has a large element of luck.
+   Only a regiment's **front** strikes in a round: Militia fight 40 of their
+   220, every other unit its whole regiment. The rest stand behind, take
+   their share of the losses and step up as the front falls, so a big
+   regiment lasts longer but doesn't hit harder.
 4. A side **breaks** once it has lost half its soldiers. The winner keeps the
    losses it took, so a one-sided win is cheap and a close one costly.
 
