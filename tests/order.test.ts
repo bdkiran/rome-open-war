@@ -98,6 +98,16 @@ describe("a city's order", () => {
     assert.equal(t.total - high.total, -ORDER.taxes.high, "high taxes lower it");
   });
 
+  it("puts a city on high taxes with nothing else holding it in Unrest", () => {
+    const { ctx, state: start } = newGame();
+    const capua = byName(start, "Capua");
+    const state = withCity(emptied(start, capua), capua, { taxRate: "high", buildings: { ...capua.buildings, temple: 0 } });
+    const order = cityOrder(ctx, state, state.cities[capua.id]);
+    assert.equal(order.squalor, 0, "no squalor in a starting city");
+    assert.ok(ORDER.base + ORDER.taxes.high < ORDER.bands.unrest, "high taxes alone reach Unrest");
+    assert.equal(orderBand(order.total), "unrest");
+  });
+
   it("changes the moment its causes do", () => {
     const { ctx, state: start } = newGame();
     const capua = byName(start, "Capua");
@@ -196,14 +206,16 @@ describe("squalor", () => {
     assert.equal(after.sum - t.sum, BUILDING_EFFECTS.templeOrder[2]);
   });
 
-  it("puts a full level-2 city on high taxes in Unrest, unless it has a temple", () => {
+  it("puts a full level-2 city on high taxes in Unrest, unless it has a temple and a garrison", () => {
     const { ctx, state: start } = newGame();
     const capua = byName(start, "Capua");
     const buildings = { ...capua.buildings, government: 2, temple: 0 };
     const state = withCity(emptied(start, capua), capua, { population: LEVEL_POPULATION_LIMIT[2], taxRate: "high", buildings });
     assert.equal(orderBand(cityOrder(ctx, state, state.cities[capua.id]).total), "unrest");
-    const templed = withCity(state, capua, { buildings: { ...buildings, temple: 2 } });
-    assert.equal(orderBand(cityOrder(ctx, templed, templed.cities[capua.id]).total), "uneasy");
+    const templed = withCity(state, capua, { buildings: { ...buildings, temple: 3 } });
+    assert.equal(orderBand(cityOrder(ctx, templed, templed.cities[capua.id]).total), "unrest", "a temple alone");
+    const held = withCity(garrisoned(templed, capua, 7), capua, {});
+    assert.equal(orderBand(cityOrder(ctx, held, held.cities[capua.id]).total), "uneasy", "a temple and 7 regiments");
   });
 });
 
@@ -221,7 +233,7 @@ describe("the AI and temples", () => {
 });
 
 describe("what low order costs", () => {
-  it("Uneasy costs no more than its multipliers say, and Unrest halves gold, stops growth and stops training in Unrest", () => {
+  it("Uneasy costs nothing, and Unrest stops growth but keeps gold and training", () => {
     const { ctx, state: start } = newGame();
     const capua = byName(start, "Capua");
     const base = withCity(emptied(start, capua), capua, { formerOwner: "samnites" });
@@ -236,15 +248,17 @@ describe("what low order costs", () => {
     const u = cityStats(ctx, base, uneasy);
     const x = cityStats(ctx, base, unrest);
     assert.equal(u.income.order, ORDER.uneasy.gold);
-    assert.ok(u.gold <= c.gold && u.gold > x.gold, "Uneasy costs no more gold than Content, less than Unrest");
+    assert.equal(u.gold, c.gold, "Uneasy costs no gold");
+    assert.equal(x.gold, c.gold, "nor does Unrest");
     assert.ok(Math.abs(u.growthRate - c.growthRate * ORDER.uneasy.growth) < 1e-9, "Uneasy growth as set");
     assert.equal(x.income.order, ORDER.unrest.gold);
-    assert.ok(x.gold < c.gold);
     assert.equal(x.growthRate, 0, "no growth in unrest");
 
     const rich = { ...base, factions: base.factions.map((f) => (f.id === "rome" ? { ...f, gold: 10_000 } : f)) };
     assert.ok(canTrain(ctx, withCity(rich, capua, { conqueredOn: start.turn }), "rome", capua.id, "militia").ok, "an uneasy city still trains");
-    assert.ok(!canTrain(ctx, withCity(rich, capua, { conqueredOn: start.turn, taxRate: "high" }), "rome", capua.id, "militia").ok, "a city in unrest doesn't");
+    const restless = withCity(rich, capua, { conqueredOn: start.turn, taxRate: "high" });
+    assert.equal(orderBand(cityOrder(ctx, restless, restless.cities[capua.id]).total), "unrest");
+    assert.ok(canTrain(ctx, restless, "rome", capua.id, "militia").ok, "so does a city in unrest");
   });
 });
 

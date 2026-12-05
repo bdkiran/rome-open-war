@@ -382,8 +382,10 @@ panel. It trades gold for growth:
 | Normal   | ×1          | ×1                |
 | High     | ×1.5        | ×0.5              |
 
-High taxes slow a city's growth but never make it shrink, and they lower its
-public order. A captured city goes back to normal taxes.
+High taxes slow a city's growth but never make it shrink, and they cost so
+much public order that on their own they put a city in Unrest: it must be
+held by a garrison or a temple, and a big city by both. A captured city goes
+back to normal taxes.
 
 **Public order.** Each city's order is a percentage, worked out afresh from its
 situation: change its taxes or its garrison and the new order shows at once.
@@ -391,7 +393,7 @@ It starts at 60, and its situation moves it:
 
 | Cause | Change |
 |---|---|
-| Taxes | Low +15, normal 0, high −25 |
+| Taxes | Low +15, normal 0, high −40 |
 | Capital | +10 |
 | Conquered | −30 the turn it's taken, fading evenly to nothing over 20 turns, whatever its fate |
 | Revolt put down | +20, fading evenly over 10 turns |
@@ -417,7 +419,7 @@ costs upkeep every turn.
 |---|---|---|
 | 60–100% | Content | None |
 | 30–59% | Uneasy | None. A warning. |
-| Under 30% | Unrest | Gold ×0.5, no growth, no training |
+| Under 30% | Unrest | No growth; riots, then a revolt, if it stays |
 
 Content brings no bonus: a calm city simply needs a smaller garrison, or can
 bear higher taxes.
@@ -450,8 +452,7 @@ Uneasy", with "Riot next turn." or "Rioting: revolt next turn." under it when
 one is coming), and its tooltip lists each cause with its points (a recent
 harvest, squalor and a temple among them), the garrison as
 "580 soldiers, 5.8% of the people: +23". The tax arrows' tooltips show the
-order each rate would give. The money breakdown shows Unrest's effect on gold,
-and a raised fist on the name plate marks a city that's Uneasy (yellow) or in
+order each rate would give. A raised fist on the name plate marks a city that's Uneasy (yellow) or in
 Unrest (red), with "Riot" beside it while it's rioting.
 
 **Moving the capital.** **Make capital**, under the tax rate of any of your

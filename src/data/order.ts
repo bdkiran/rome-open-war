@@ -1,10 +1,9 @@
 /**
  * Public order: how content a city's people are with its owner, as a
  * percentage from 0 to 100. It's worked out fresh from the city's situation
- * whenever it's needed (systems/order.ts): no drift, no stored value. An
- * Uneasy city pays a little less gold and grows a little slower. Under the
- * Unrest line it costs much more gold and all growth and stops training, and
- * a city that stays there riots, then revolts.
+ * whenever it's needed (systems/order.ts): no drift, no stored value.
+ * Uneasy costs nothing: it's a warning. Under the Unrest line a city stops
+ * growing, and one that stays there riots, then revolts.
  */
 import { LEVEL_POPULATION, LEVEL_POPULATION_LIMIT } from "@/data/buildings.js";
 import type { TaxRate } from "@/data/economy.js";
@@ -15,8 +14,12 @@ export const ORDER = {
   /** Order before anything pushes it. A city with no trouble is Content. */
   base: 60,
 
-  /** Change for each tax rate. */
-  taxes: { low: 15, normal: 0, high: -25 } as Record<TaxRate, number>,
+  /**
+   * Change for each tax rate. High taxes alone take a city into Unrest
+   * (60 − 40 = 20), so a high-taxed city must be held by a garrison or
+   * temples, and a big one by both: the garrison counts against its size.
+   */
+  taxes: { low: 15, normal: 0, high: -40 } as Record<TaxRate, number>,
   /** Change in the capital. */
   capital: 10,
   /** Change right after a city is conquered, whatever its fate... */
@@ -58,8 +61,12 @@ export const ORDER = {
    * what order costs is the garrison that keeps a city out of Unrest.
    */
   uneasy: { gold: 1, growth: 1 },
-  /** What Unrest does to the city's gold and growth (training stops too). Content does nothing. */
-  unrest: { gold: 0.5, growth: 0 },
+  /**
+   * What Unrest does to the city's gold and growth: it stops growing. Its
+   * gold, training and building go on (the player found halved gold and no
+   * training more annoying than telling); riots and revolts are the threat.
+   */
+  unrest: { gold: 1, growth: 0 },
 
   /**
    * A riot, in a city that ends a second turn in a row in Unrest: the share

@@ -224,7 +224,7 @@ export function orderFact(input: InfoPanelInput, city: City): string {
   part("Temple", t.temples);
   if (t.soldiers > 0) part(`${formatNumber(t.soldiers)} soldiers, ${(t.soldierShare * 100).toFixed(1)}% of the people:`, t.garrison);
   const capped = t.sum > 100 ? ", capped at 100" : t.sum < 0 ? ", but never below 0" : "";
-  const title = `${parts.join(", ")}${capped}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: ×${ORDER.unrest.gold} gold, no growth, no training; it riots, then revolts, if it stays.` : band === "uneasy" ? uneasyNote() : ""}`;
+  const title = `${parts.join(", ")}${capped}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: no growth; it riots, then revolts, if it stays.` : band === "uneasy" ? uneasyNote() : ""}`;
   const warn = band === "unrest" ? " &#9888;" : "";
   return `<dt>Order</dt><dd class="order-${band}" title="${escapeHtml(title)}">${t.total}% · ${ORDER_BAND_NAMES[band]}${warn}</dd>`;
 }
