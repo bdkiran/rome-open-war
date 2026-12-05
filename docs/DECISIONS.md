@@ -1370,8 +1370,41 @@ in detail, and `npm run levers` covers the economy.
   every few seconds kept going off for as long as a siege lasted, and the player
   didn't like it. The map view remembers the first blow, as an army's figure is
   rebuilt whenever its look changes.
-- **Money breakdown** under the treasury; per-city income line in the city
-  panel. March routes are coloured per turn.
+- **Money breakdown** in the Overview's Treasury tab (clicking the gold in
+  the bar opens it); per-city income line in the city panel. March
+  routes are coloured per turn.
+- **The scoreboard lives in an Overview window, not on the map.** The
+  always-open faction list took a third of the screen's height, and the player
+  then wanted nothing floating top right at all. The bar's right end holds the
+  gold and Overview; End turn names whose turn it is while the others
+  play; a key-city countdown shows in a strip over the bar. Overview (or O)
+  opens a tabbed window: Factions, Treasury, and Game (saved games, the
+  home for settings as they come; the separate Game menu went into it).
+  No dimmed backdrop (the player found it unnecessary): the map stays in view
+  and clickable, End turn still works, and it updates live during AI turns.
+- **A turn bar across the top during the others' turns.** Once the top-right
+  scoreboard went, nothing showed whose turn it was. Shields in turn order,
+  the current one larger and named, three either side (dimmed once they've
+  played); empty places keep the current shield centred. Event banners moved
+  down under it. Each faction's shield (here and on the start screen's
+  faction picker) bears an emblem tied to it (Rome the
+  eagle, Samnites the bull, Carthage Tanit, Macedon the Vergina sun, Greeks
+  the owl, Seleucids the anchor, Egypt the ankh, Gauls the boar, Numidia the
+  horse, Germani the Tiwaz rune, Scythians the bow, Thrace the pelta,
+  Celtiberians the falcata, Britons the triskele, Dacians the draco, Pontus
+  the star and crescent), drawn as SVG in `render/emblems.ts` and keyed by
+  faction id, so a faction without one shows its initial and saves are untouched.
+- **A compact city screen, in one column.** The large two-column window left
+  most of itself empty. Now ~720 px wide: name between the city arrows,
+  details two to a row, the next level's need, ◀ tax rate ▶ (Make capital
+  beside it), then the tabs as small tiles (art, name, pips, price) with
+  everything else in tooltips (income's make-up, land gold, unit stats, why
+  something's blocked). The owner and Taxes rows went: it's always the
+  player's city, and the selector shows the rate. No governor yet. No
+  dimmed backdrop either: the map stays in view, and clicking it closes the
+  screen.
+- **The bottom bar's ends stand taller than its middle**, and its slot cards
+  keep a fixed size, centred, instead of stretching across wide screens.
 
 ## Backlog and known issues
 

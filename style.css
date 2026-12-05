@@ -1,8 +1,13 @@
 :root {
   --sea: #2b5063;
   --slate: rgba(25, 38, 46, 0.9);
-  /* The bottom bar's height, and the room it keeps clear at the bottom of the screen. */
+  /* The bottom bar's height at its raised ends, its lower middle, and the room it keeps clear at the bottom of the screen. */
   --dock-height: 176px;
+  --dock-low: 140px;
+  /* How far the bar's raised ends are cut back at their inner top corner. */
+  --dock-bevel: 18px;
+  /* The widest a regiment or building slot gets; narrow windows shrink them. */
+  --dock-slot: 72px;
   --bar-space: calc(var(--dock-height) + 12px);
   --bone: #ece4d0;
   --bone-dim: #b9b19e;
@@ -243,141 +248,84 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
   color: var(--bone-dim);
 }
 
-/* Kept clear of the bottom bar: the faction list scrolls if the window is too short for it. */
-#turn-panel {
-  top: 16px;
-  right: 20px;
-  width: 380px;
+/* The treasury, top of the bar's right end: opens the Overview's Treasury tab. */
+.treasury { margin: 0; font-variant-numeric: tabular-nums; }
+button.treasury-button {
+  width: 100%;
   display: flex;
-  flex-direction: column;
-  max-height: calc(100vh - 16px - var(--bar-space));
-}
-#turn-panel .faction-list { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
-.turn-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-.turn-header h2 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.treasury {
-  margin: 0 0 12px;
-  font-variant-numeric: tabular-nums;
-}
-.treasury strong {
-  font-family: var(--serif);
-  font-size: 20px;
-  color: var(--brass);
-}
-.treasury .income {
-  margin-left: 6px;
-  color: var(--bone-dim);
-}
-.treasury .income.negative,
-.treasury strong.negative { color: #f0806f; }
-.treasury button.breakdown {
-  display: block;
-  margin-top: 2px;
-  padding: 0;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0 2px;
   font: inherit;
   font-size: 13px;
   font-weight: 400;
   color: var(--bone-dim);
+  text-align: left;
+  white-space: nowrap;
   background: none;
   border: none;
-  cursor: pointer;
 }
-.treasury button.breakdown:hover:not(:disabled),
-.treasury button.breakdown:focus-visible { color: var(--bone); background: none; text-decoration: underline; }
+button.treasury-button:hover:not(:disabled),
+button.treasury-button:focus-visible { color: var(--bone); background: none; }
+.treasury strong { font-family: var(--serif); font-size: 19px; color: var(--brass); }
+.treasury .income { margin-left: auto; font-weight: 600; color: #9ccc6f; }
+.treasury .income.negative,
+.treasury strong.negative { color: #f0806f; }
 
-.faction-list {
-  list-style: none;
+/* Over the bar's middle: a key-city countdown, or how the game ended. */
+.turn-status {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--dock-low) + 10px);
+  z-index: 3;
+  transform: translateX(-50%);
+  max-width: min(640px, calc(100vw - 600px));
   margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-}
-.faction-list li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 8px;
-  border-left: 3px solid transparent;
-  color: var(--bone-dim);
-}
-.faction-list li.current {
-  border-left-color: var(--brass);
-  background: rgba(224, 181, 79, 0.1);
-  color: var(--bone);
-  font-weight: 600;
-}
-.faction-list .name {
-  flex: 0 1 auto;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.faction-list .count {
-  font-size: 13px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--bone-dim);
-}
-.faction-list .gold {
-  min-width: 3.4em;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  padding: 7px 16px;
+  background: var(--slate);
+  border: 1px solid rgba(224, 181, 79, 0.5);
+  border-radius: 3px;
   color: var(--brass);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(8, 16, 20, 0.35);
 }
-.faction-list .keys { font-size: 12px; font-weight: 600; color: var(--brass); }
-.faction-list .keys:empty { display: none; }
-.faction-list .you { flex: 1 0 auto; margin-left: -6px; font-size: 12px; font-weight: 400; color: var(--bone-dim); }
-.faction-list li.defeated { text-decoration: line-through; opacity: 0.5; }
-/* Numbers line up in columns under the header: people, soldiers, gold. */
-.faction-list .count { min-width: 3.2em; text-align: right; }
-.faction-list .soldiers { min-width: 3.6em; }
-.faction-list-header {
-  display: flex;
-  gap: 10px;
-  padding: 0 8px 3px 11px;
+.turn-status[hidden] { display: none; }
+
+/* The Overview window's scoreboard: every faction in turn order, numbers in columns. */
+.faction-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.faction-table th,
+.faction-table td { padding: 7px 12px; text-align: right; white-space: nowrap; }
+.faction-table thead th {
+  padding-top: 0;
   font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--bone-dim);
+  border-bottom: 1px solid rgba(236, 228, 208, 0.14);
+  cursor: default;
 }
-.faction-list-header span:first-child { flex: 1; }
-.faction-list-header span:nth-child(2) { min-width: 3.2em; text-align: right; }
-.faction-list-header span:nth-child(3) { min-width: 3.6em; text-align: right; }
-.faction-list-header span:nth-child(4) { min-width: 3.4em; text-align: right; }
+.faction-table th:first-child { text-align: left; }
+.faction-table tbody th { font-weight: 600; color: var(--bone); border-left: 3px solid transparent; }
+.faction-table tbody th .swatch { display: inline-block; margin-right: 10px; vertical-align: -1px; }
+.faction-table tbody td { color: var(--bone-dim); }
+.faction-table tbody tr + tr > * { border-top: 1px solid rgba(236, 228, 208, 0.06); }
+.faction-table tr.current > * { background: rgba(224, 181, 79, 0.1); }
+.faction-table tr.current th { border-left-color: var(--brass); }
+.faction-table .you { font-size: 12px; font-weight: 400; color: var(--bone-dim); }
+.faction-table .keys { color: var(--brass); font-weight: 600; }
+.faction-table td.gold { color: var(--brass); font-weight: 600; }
+.faction-table tr.defeated { opacity: 0.5; }
+.faction-table tr.defeated th { text-decoration: line-through; }
 
 /* Where the money comes from and goes */
-.money-breakdown {
-  margin: 8px 0 10px;
-  padding: 8px 10px;
-  max-height: 40vh;
-  overflow-y: auto;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(224, 181, 79, 0.25);
-  border-radius: 2px;
-  font-size: 12.5px;
-}
-.money-breakdown[hidden] { display: none; }
-.money-breakdown table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.money-breakdown { font-size: 13.5px; }
+.money-breakdown table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
 .money-breakdown caption { text-align: left; font-weight: 700; color: var(--brass); padding-bottom: 3px; }
-.money-breakdown th { text-align: left; font-weight: 600; padding: 2px 8px 2px 0; white-space: nowrap; vertical-align: top; }
-.money-breakdown td.how { color: var(--bone-dim); padding: 2px 8px 2px 0; }
+.money-breakdown th { text-align: left; font-weight: 600; padding: 3px 12px 3px 0; white-space: nowrap; vertical-align: top; }
+.money-breakdown td.how { color: var(--bone-dim); padding: 3px 12px 3px 0; }
 .money-breakdown td.amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: top; }
 .money-breakdown .negative { color: #f0806f; }
 .money-breakdown tr.sum th, .money-breakdown tr.sum td { border-top: 1px solid rgba(236, 228, 208, 0.18); padding-top: 3px; }
@@ -386,17 +334,13 @@ button.report-dismiss { width: 26px; height: 30px; padding: 0; font-size: 16px; 
 
 .city-cycler { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--bone-dim); }
 .city-cycler button { padding: 5px 9px; font-size: 12px; }
-.faction-list .swatch,
+.faction-table .swatch,
 .owner .swatch {
   width: 12px;
   height: 12px;
   flex: none;
   border-radius: 2px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-}
-.turn-status {
-  margin: 12px 0 0;
-  color: var(--bone-dim);
 }
 
 button {
@@ -680,91 +624,134 @@ button.queue-cancel:hover { color: #fff; background: #b8432f; }
 .queue-actions .action { margin-top: 10px; }
 
 
-/* The city screen: one of the player's cities, over most of the screen */
+/* The city screen: one of the player's cities, a compact window in one column. */
 /* It leaves the bottom bar showing, so the bar's buttons still switch its tabs. */
-.city-screen { place-items: stretch center; padding: 28px; }
+.city-screen { place-items: start center; padding: 20px; } /* pinned to the top, so its header stays put when a tab's height changes */
+/* The Overview window: a card floating over the map, no backdrop, so the map stays
+   in view and takes clicks around it. Its body scrolls if it's taller than the room. */
+.overview {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 48px));
+  max-height: calc(100vh - 16px - var(--dock-height) - 16px);
+  display: flex;
+}
+.overview[hidden] { display: none; }
+.overview-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: 18px 24px 22px;
+  background: rgb(25, 38, 46);
+  border: 1px solid rgba(224, 181, 79, 0.5);
+  border-radius: 3px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: modal-in 160ms ease-out;
+}
+.overview-header { display: flex; align-items: flex-end; gap: 24px; border-bottom: 1px solid rgba(224, 181, 79, 0.35); }
+.overview-header h2 { margin: 0 0 10px; font-family: var(--serif); font-size: 26px; font-weight: 600; }
+.overview-header .city-tabs { flex: 1; margin: 0; border-bottom: none; }
+.overview-header button.city-tab { padding: 9px 16px; font-size: 14px; }
+.overview-header button.city-tab[aria-selected="true"] { background: rgb(25, 38, 46); border-bottom-color: rgb(25, 38, 46); margin-bottom: -1px; }
+.overview-header button.city-screen-close { align-self: center; margin-bottom: 8px; }
+.overview-body { min-height: 0; overflow-y: auto; padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .overview-card { animation: none; } }
 .modal.city-screen { bottom: var(--dock-height); grid-template-rows: minmax(0, 1fr); }
+/* No dimmed backdrop: the map stays in view and takes clicks around the card. */
+.modal.city-screen { background: none; pointer-events: none; }
+.city-screen-card { pointer-events: auto; }
 .city-screen-card {
   display: flex;
   flex-direction: column;
-  width: min(1360px, 100%);
-  height: min(880px, 100%);
-  align-self: center;
-  padding: 20px 26px 22px;
+  width: min(720px, 100%);
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: 14px 20px 18px;
   background: rgb(25, 38, 46); /* solid: nothing of the map shows through */
   border: 1px solid rgba(224, 181, 79, 0.5);
   border-radius: 3px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   animation: modal-in 160ms ease-out;
 }
+/* ◀ Roma, Level 2, capital ▶   × */
 .city-screen-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 12px;
+  gap: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid rgba(224, 181, 79, 0.35);
 }
-.city-screen-header h2 { margin: 0 !important; font-size: 30px !important; }
-.city-screen-header .rank { font-size: 15px; }
-.city-screen-nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.city-screen-header h2 { justify-content: center; margin: 0 !important; font-size: 26px !important; }
+.city-screen-header .rank { font-size: 14px; }
+.city-screen-header button.tax-arrow { width: 30px; height: 30px; }
 button.city-screen-close {
-  width: 38px;
-  height: 38px;
-  margin-left: 10px;
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
   padding: 0;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
   color: var(--bone);
   background: rgba(236, 228, 208, 0.08);
   border: 1px solid rgba(224, 181, 79, 0.6);
 }
 button.city-screen-close:hover { background: rgba(224, 181, 79, 0.25); }
-.city-screen-body {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 28px;
-  min-height: 0;
-  padding-top: 16px;
+.city-screen-body { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.city-screen-section { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--brass); }
+/* Details two to a row: label, value, label, value. */
+#city-screen .city-screen-facts .settlement-details {
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 4px 14px;
+  font-size: 14px;
 }
-.city-screen-facts, .city-screen-main { min-height: 0; overflow-y: auto; }
-.city-screen-facts { font-size: 15px; }
-#city-screen .city-screen-facts .settlement-details { grid-template-columns: auto 1fr; gap: 6px 16px; }
-#city-screen .city-screen-facts .income-table { font-size: 14px; }
+#city-screen .settlement-details dd[title] { cursor: help; }
+.city-screen-advance { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid rgba(236, 228, 208, 0.12); font-size: 13px; color: var(--bone-dim); }
+.city-screen-facts .hint { margin: 6px 0 0 !important; }
+/* ◀ Normal tax rate ▶, centred, with Make capital to its right. */
+.city-screen-taxes { position: relative; display: flex; justify-content: center; margin: 10px 0 2px; }
+.city-screen-taxes .tax-toggle { margin: 0; padding: 0; gap: 12px; background: none; border: none; }
+.city-screen-taxes button.tax-arrow { width: 28px; height: 28px; font-size: 12px; }
+.city-screen-taxes .tax-label strong { font-size: 16px; cursor: help; }
+.city-screen-taxes button.make-capital { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: auto; margin: 0; padding: 4px 10px; font-size: 12px; }
+.city-screen-main { padding-top: 12px; }
 .city-screen-main .city-tabs { margin-top: 0; }
-.city-screen-main button.city-tab { padding: 10px 18px; font-size: 15px; }
-.city-screen-main .city-tab-panel { padding-top: 16px; }
+.city-screen-main button.city-tab { padding: 8px 16px; font-size: 14px; }
+.city-screen-main .city-tab-panel { padding-top: 10px; }
 
-/* Bigger boxes, as many to a row as fit */
-.city-screen .box-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-.city-screen .box-grid.units { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.city-screen .box-grid.buildings { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
-.city-screen .unit-box { padding: 12px 6px; gap: 3px; }
-.city-screen .unit-box .figure { width: 92px; }
-.city-screen .unit-name { font-size: 16px; }
-.city-screen .unit-stat { font-size: 13px; }
-.city-screen .reg-box { padding: 8px 4px; }
-.city-screen .reg-box .figure { max-width: 72px; }
-.city-screen .reg-count { font-size: 14px; }
-.city-screen .reg-status { font-size: 12px; }
-.city-screen .building-box { grid-template-columns: 72px 1fr; column-gap: 14px; padding: 12px 14px; }
-.city-screen .building-art { width: 72px; height: 72px; }
-.city-screen .building-box .unit-name { font-size: 16px; }
-.city-screen .building-next { font-size: 13.5px; }
-.city-screen .building-note, .city-screen .building-lock { font-size: 13px; }
-.city-screen .level-pips .pip { width: 9px; height: 9px; }
-.city-screen .queue-title { margin: 22px 0 8px !important; font-size: 15px !important; }
-.city-screen .queue-row { gap: 8px; min-height: 104px; padding: 8px; }
-.city-screen .queue-entry { padding: 8px 4px; gap: 3px; }
-.city-screen .queue-entry .figure { max-width: 56px; }
-.city-screen .queue-entry .building-art { width: 52px; height: 52px; }
-.city-screen .queue-entry-name { font-size: 13px; }
-#city-screen .queue-actions .action { width: auto; padding: 9px 18px; }
+/* Small tiles, as many to a row as fit: art, name, pips, price. Details are in the tooltips. */
+.city-screen .box-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.city-screen .box-grid.units,
+.city-screen .box-grid.buildings { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.city-screen .unit-box { padding: 8px 4px 6px; gap: 1px; }
+.city-screen .unit-box .figure { width: 52px; }
+.city-screen .unit-name { font-size: 13px; }
+.city-screen .unit-stat { font-size: 12px; }
+.city-screen .reg-box { padding: 6px 4px; }
+.city-screen .reg-box .figure { max-width: 48px; }
+.city-screen .reg-count { font-size: 13px; }
+.city-screen .reg-status { font-size: 11px; }
+.city-screen .building-box { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 8px 4px 6px; text-align: center; }
+.city-screen .building-box .building-art { grid-row: auto; width: 48px; height: 48px; margin: 0; }
+.city-screen .building-box .unit-name { font-size: 13px; }
+.city-screen .building-next { font-size: 11.5px; }
+.city-screen .level-pips { justify-content: center; }
+.city-screen .level-pips .pip { width: 7px; height: 7px; }
+.city-screen .queue-title { margin: 14px 0 6px !important; font-size: 13px !important; }
+.city-screen .queue-row { gap: 6px; min-height: 76px; padding: 6px; }
+.city-screen .queue-entry { padding: 6px 4px; gap: 2px; }
+.city-screen .queue-entry .figure { max-width: 40px; }
+.city-screen .queue-entry .building-art { width: 38px; height: 38px; }
+.city-screen .queue-entry-name { font-size: 12px; }
+#city-screen .queue-actions .action { width: auto; padding: 7px 14px; }
 @media (max-width: 760px) {
   .city-screen { padding: 8px; }
-  .city-screen-card { padding: 14px; }
-  .city-screen-body { grid-template-columns: 1fr; overflow-y: auto; }
-  .city-screen-facts, .city-screen-main { overflow: visible; }
+  .city-screen-card { padding: 12px; }
 }
 
 /* A short message near the bottom of the screen, e.g. why an order couldn't be carried out */
@@ -841,13 +828,15 @@ button.city-screen-close:hover { background: rgba(224, 181, 79, 0.25); }
 .start-factions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 18px; }
 .start-faction {
   display: grid;
-  grid-template-columns: 12px 1fr;
-  column-gap: 8px;
-  padding: 5px 10px;
+  grid-template-columns: 30px 1fr;
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
   text-align: left;
   line-height: 1.2;
 }
-.start-faction-swatch { grid-row: 1 / span 2; align-self: stretch; background: var(--faction); border-radius: 2px; }
+.start-faction-shield { grid-row: 1 / span 2; display: flex; }
+.start-faction-shield svg { width: 30px; height: auto; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4)); }
 .start-faction-name { font-weight: 600; font-size: 13px; }
 .start-faction-detail { font-size: 11px; opacity: 0.8; }
 .start-faction[aria-pressed="true"] { background: rgba(224, 181, 79, 0.28); border-color: var(--faction); box-shadow: inset 0 0 0 1px var(--faction); }
@@ -1042,39 +1031,6 @@ button.settle-card:focus-visible { background: rgba(224, 181, 79, 0.12); border-
 
 @media (max-width: 600px) {
   .title-plate h1 { font-size: 26px; }
-  #turn-panel { right: 12px; width: 200px; }
-  #turn-panel .treasury {
-  margin: 0 0 12px;
-  font-variant-numeric: tabular-nums;
-}
-.treasury strong {
-  font-family: var(--serif);
-  font-size: 20px;
-  color: var(--brass);
-}
-.treasury .income {
-  margin-left: 6px;
-  color: var(--bone-dim);
-}
-.treasury .income.negative,
-.treasury strong.negative { color: #f0806f; }
-.treasury button.breakdown {
-  display: block;
-  margin-top: 2px;
-  padding: 0;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--bone-dim);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-.treasury button.breakdown:hover:not(:disabled),
-.treasury button.breakdown:focus-visible { color: var(--bone); background: none; text-decoration: underline; }
-
-.faction-list,
-  .faction-list-header { display: none; }
 }
 
 /* Small buttons on the bottom bar's tab row: Merge, Cancel march */
@@ -1139,6 +1095,58 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 }
 .reg-box .reg-count { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
+/* Across the top while the others take their turns: shields in turn order, the
+   one playing now larger and named, those that have played dimmed. */
+.turn-bar {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.turn-bar[hidden] { display: none; }
+.turn-bar-list {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 18px 6px;
+  list-style: none;
+  background: linear-gradient(rgba(18, 28, 34, 0.92), rgba(18, 28, 34, 0.78));
+  border: 1px solid rgba(224, 181, 79, 0.45);
+  border-radius: 3px;
+  box-shadow: 0 6px 20px rgba(8, 16, 20, 0.35);
+}
+.turn-shield {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 36px;
+  padding-top: 8px;
+  transition: opacity 200ms ease-out;
+}
+.turn-shield svg { display: block; width: 32px; height: auto; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4)); }
+.turn-shield.done { opacity: 0.38; }
+.turn-shield.empty { visibility: hidden; }
+.turn-shield.next { opacity: 0.85; }
+.turn-shield.now { width: 64px; padding-top: 0; }
+.turn-shield.now svg { width: 52px; filter: drop-shadow(0 0 6px rgba(224, 181, 79, 0.55)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); animation: turn-shield-in 260ms ease-out; }
+.turn-shield-name {
+  margin-top: 3px;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brass);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+@keyframes turn-shield-in {
+  from { transform: scale(0.8); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .turn-shield.now svg { animation: none; } }
+
 /* While the enemy's moves play out */
 .playback-hint {
   position: fixed;
@@ -1156,7 +1164,7 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 .playback-banner {
   position: fixed;
   left: 50%;
-  top: 20px;
+  top: 112px; /* under the turn bar */
   transform: translateX(-50%);
   padding: 8px 20px;
   border: 1px solid rgba(224, 181, 79, 0.5);
@@ -1192,9 +1200,11 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 .box-grid.units.mercs + .action { margin-top: 6px; }
 
 /* ---- The bottom bar ----------------------------------------------------------
-   One solid band across the bottom: what's selected, its regiments or buildings
-   (Army / Town tabs over ten slots), four order slots, then the city selector and
-   End turn. The map stops above it. */
+   A band across the bottom whose two ends stand taller than its middle: on the
+   left what's selected, on the right the city selector and End turn; between
+   them, lower, its regiments or buildings (Army / Town tabs over ten slots) and
+   four order slots. The bar itself is see-through, so the map shows (and takes
+   clicks) above the lower middle; each part paints its own background. */
 .dock {
   position: fixed;
   left: 0;
@@ -1203,21 +1213,54 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
   z-index: 2;
   height: var(--dock-height);
   display: flex;
+  align-items: flex-end;
+  justify-content: flex-end; /* End turn stays on the right while the rest is empty (before a game starts) */
   box-sizing: border-box;
-  background: #121c22;
-  border-top: 2px solid #8a7337;
   overflow-x: auto;
+  pointer-events: none;
 }
 .dock-main { display: contents; }
 .dock-selection,
 .dock-middle,
 .dock-orders,
-.dock-turn { box-sizing: border-box; height: 100%; }
+.dock-turn { box-sizing: border-box; pointer-events: auto; }
+.dock-middle,
+.dock-orders { height: var(--dock-low); background: #121c22; border-top: 2px solid #8a7337; }
+/* The raised ends: a brass edge along the top that turns down the inner side to
+   meet the middle's top edge, cut back at the inner corner. Drawn as two clipped
+   layers behind the content (brass, then the dark face inset by the edge). */
+.dock-selection,
+.dock-turn { position: relative; isolation: isolate; height: 100%; }
+.dock-selection::before,
+.dock-turn::before,
+.dock-selection::after,
+.dock-turn::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.dock-selection::before,
+.dock-turn::before { inset: 0; background: #8a7337; }
+.dock-selection::after,
+.dock-turn::after { inset: 2px 0 0; background: #121c22; }
+.dock-selection::before {
+  clip-path: polygon(0 0, calc(100% - var(--dock-bevel)) 0, 100% var(--dock-bevel), 100% 100%, 0 100%);
+}
+.dock-selection::after {
+  clip-path: polygon(
+    0 0, calc(100% - 2px - var(--dock-bevel)) 0, calc(100% - 2px) var(--dock-bevel),
+    calc(100% - 2px) calc(var(--dock-height) - var(--dock-low)), 100% calc(var(--dock-height) - var(--dock-low)),
+    100% 100%, 0 100%);
+}
+.dock-turn::before {
+  clip-path: polygon(var(--dock-bevel) 0, 100% 0, 100% 100%, 0 100%, 0 var(--dock-bevel));
+}
+.dock-turn::after {
+  clip-path: polygon(
+    calc(2px + var(--dock-bevel)) 0, 100% 0, 100% 100%, 0 100%,
+    0 calc(var(--dock-height) - var(--dock-low)), 2px calc(var(--dock-height) - var(--dock-low)),
+    2px var(--dock-bevel));
+}
 .dock-selection {
   flex: none;
   width: 280px;
-  padding: 14px 20px;
-  border-right: 1px solid rgba(236, 228, 208, 0.14);
+  padding: 18px 24px 14px 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1256,7 +1299,7 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
 .dock-general-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 
 .dock-middle { flex: 1 1 auto; min-width: 360px; padding: 0 16px 12px; display: flex; flex-direction: column; }
-.dock-tabs { flex: none; display: flex; align-items: stretch; gap: 2px; height: 32px; border-bottom: 1px solid rgba(236, 228, 208, 0.14); }
+.dock-tabs { flex: none; width: 100%; max-width: calc(10 * var(--dock-slot) + 54px); margin: 0 auto; display: flex; align-items: stretch; gap: 2px; height: 32px; border-bottom: 1px solid rgba(236, 228, 208, 0.14); }
 button.dock-tab {
   padding: 0 16px;
   font-size: 13px;
@@ -1276,8 +1319,12 @@ button.dock-tab[aria-selected="true"] { color: var(--bone); background: rgba(224
   flex: 1;
   min-height: 0;
   display: grid;
-  /* Ten for an army's regiments; the Town tab sets one per building line. */
+  /* Ten for an army's regiments; the Town tab sets one per building line. Capped at ten
+     slots' width, under the tabs: with more lines, each slot is a little narrower. */
   grid-template-columns: repeat(var(--slots, 10), minmax(0, 1fr));
+  width: 100%;
+  max-width: calc(10 * var(--dock-slot) + 54px);
+  margin: 0 auto;
   gap: 6px;
   padding-top: 10px;
 }
@@ -1336,15 +1383,16 @@ button.dock-order[aria-pressed="true"] .dock-order-sub { color: #3a3220; }
 
 .dock-turn {
   flex: none;
-  width: 156px;
-  padding: 12px 14px;
-  border-left: 1px solid rgba(236, 228, 208, 0.14);
+  width: 200px;
+  padding: 14px 14px 12px 22px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
+button.overview-button { padding: 4px 0; font-size: 13px; }
+#overview-button[aria-pressed="true"] { color: #121c22; background: var(--brass); border-color: var(--brass); }
 .dock-turn .city-cycler { justify-content: space-between; }
-.dock-turn .city-cycler button { width: 36px; height: 36px; padding: 0; }
+.dock-turn .city-cycler button { width: 34px; height: 30px; padding: 0; }
 button.end-turn {
   flex: 1;
   display: flex;
@@ -1360,8 +1408,8 @@ button.end-turn {
 
 /* What an order button opened (mercenaries, or which city to besiege), just above the bar's orders. */
 .dock-popup {
-  right: 164px;
-  bottom: calc(var(--dock-height) + 8px);
+  right: 208px;
+  bottom: calc(var(--dock-low) + 8px);
   z-index: 3;
   width: min(440px, calc(100vw - 32px));
 }
@@ -1372,18 +1420,11 @@ button.end-turn {
 button.dock-popup-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; font-size: 18px; color: var(--bone-dim); background: none; }
 button.dock-popup-close:hover:not(:disabled) { color: var(--bone); background: none; }
 
-/* Saved games: the Game button and its menu by End turn, and the start screen's Continue and Load. */
-button.game-button { padding: 4px 0; font-size: 13px; }
-.game-menu {
-  right: 8px;
-  bottom: calc(var(--dock-height) + 8px);
-  z-index: 3;
-  width: 360px;
-}
-.game-menu[hidden] { display: none; }
-.game-menu-title { margin: 0 28px 10px 0; font-size: 15px; font-weight: 600; }
-.save-slots { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.save-slot { display: grid; grid-template-columns: 74px 1fr auto auto; align-items: center; gap: 6px; font-size: 13px; }
+/* Saved games: the Overview's Game tab, and the start screen's Continue and Load. */
+.overview-section { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--brass); }
+.game-tab { max-width: 520px; }
+.save-slots { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.save-slot { display: grid; grid-template-columns: 90px 1fr auto auto; align-items: center; gap: 8px; font-size: 14px; }
 .save-slot-name { color: var(--bone-dim); }
 .save-slot-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .save-slot button, .game-menu-files button { padding: 4px 10px; font-size: 13px; }
@@ -1396,7 +1437,7 @@ button.save-choice { display: flex; justify-content: space-between; gap: 12px; f
 .start-save-message { margin: 10px 0 0; color: #f0806f; font-size: 14px; }
 
 @media (max-width: 1360px) {
-  .dock-selection { width: 240px; padding: 12px 16px; }
+  .dock-selection { width: 248px; padding: 16px 22px 12px 16px; }
   .dock-orders { width: 272px; }
 }
 

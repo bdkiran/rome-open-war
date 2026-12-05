@@ -69,9 +69,9 @@ Every city can be reached from every other.
 | **Key cities** (the default) | it holds 4 of the 6 key cities at the end of 5 of its turns in a row, or it's the last standing | it falls, or another faction meets the key-city goal |
 
 The **key cities** are the six great capitals: Roma, Carthago, Pella,
-Corinthus, Antiochia and Alexandria, starred on the map. The scoreboard shows
-how many each faction holds. On the first turn a faction holds 4, everyone is
-told, and the status line counts down to its win; losing any one of them
+Corinthus, Antiochia and Alexandria, starred on the map. The Overview's Factions tab
+shows how many each faction holds. On the first turn a faction holds 4, everyone is
+told, and a strip over the bottom bar counts down to its win; losing any one of them
 starts the count again. Any faction can win this way, AI or not.
 
 There's no time limit: a game goes on until someone wins.
@@ -96,11 +96,14 @@ to look at the map, but no more orders go through, or play again.
   Orders that don't apply right now stay in place, disabled, with the reason
   in their tooltip (another faction's city or army shows them all disabled)
 - With one of your cities selected, **Build**, **Recruit** and **Retrain**
-  open the **city screen** on that tab: a large window over the map with its
-  details, the tax rate (the arrows lower or raise it) and the Construction
-  (what it can build next), Recruitment and Retraining tabs. Tab, Shift+Tab
-  or its ◀ ▶ buttons step through your cities without closing it; Escape, ×
-  or a click outside it goes back to the map. **Hire** opens the
+  open the **city screen** on that tab: a compact window over the map with its
+  details two to a row (hover Income for how it's made up), what its next level
+  needs, the tax rate (the arrows lower or raise it) and the Construction
+  (what it can build next), Recruitment and Retraining tabs as small tiles
+  (hover one for what it does, costs and needs). Tab, Shift+Tab
+  or its ◀ ▶ buttons step through your cities without closing it (so does
+  clicking another of your cities on the map); Escape, × or a click elsewhere
+  on the map goes back to the map. **Hire** opens the
   mercenaries for hire around the city
 - With one of your armies outside a city selected, the order buttons are
   **Hire** (mercenaries), **Watchtower** (built on the tile it stands on),
@@ -119,11 +122,14 @@ to look at the map, but no more orders go through, or play again.
 - Right-click a distant tile to send the selected army marching there over
   several turns; Cancel march in the bottom bar stops it
 - Tab and Shift+Tab (or the ◀ Cities ▶ buttons) step through your cities
-- The top-right panel lists every faction with its people, soldiers and gold;
-  click the income line under your treasury for a breakdown of where your
+- The bottom bar's right end shows your gold and its change per turn, and End turn
+  with the year (or whose turn it is while the others play). **Overview** (or O)
+  opens a window with tabs: Factions lists every faction
+  in turn order with its key cities, cities, people, soldiers and gold;
+  Treasury (also opened by clicking your gold) breaks down where your
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
-  army's upkeep)
+  army's upkeep); Game holds your saved games (see Saving)
 - **Reports** (top left, under the title): at the start of each turn, what happened since
   your last one arrives as notifications: battles, sieges and cities involving
   you, your finished buildings and recruits, and world news (cities changing
@@ -136,8 +142,8 @@ to look at the map, but no more orders go through, or play again.
   year, from 218 BC: the top-left panel, reports and battle results show the
   year (the turn number is in its tooltip)
 - **Saving.** The game saves itself at the start of each of your turns
-  (the autosave); **Continue** on the start screen picks it up. The **Game**
-  button above End turn saves to one of 3 slots (on your turn), loads the
+  (the autosave); **Continue** on the start screen picks it up. The Overview's
+  **Game** tab saves to one of 3 slots (on your turn), loads the
   autosave or a slot, and downloads or uploads the game as a `.json` file.
   Saves live in this browser; a download is your backup, or a way to move a
   game to another computer. A save from another version of the game can't be
@@ -197,7 +203,10 @@ what you can see, a move can run into an army hidden in the fog: your army
 goes as far as it can and halts where that army blocks it (in its zone of
 control, or just short of it), which brings it into sight.
 
-**Watching enemy turns.** Whatever the other factions do within your
+**Watching enemy turns.** A bar across the top shows whose turn it is: their
+shield (each faction has its emblem: Rome's eagle, Carthage's sign of Tanit,
+Macedon's sun…), larger and named, between the factions that have already played this
+round (dimmed) and those still to come. Whatever the other factions do within your
 sight plays out on the map, one move at a time: the camera glides to it,
 their armies march (faster than yours), and battles flash on the
 battlefield with a banner naming who fought and how it ended. A battle you
