@@ -360,8 +360,12 @@ so.
   a battle happened, and generals died young, mostly with their armies (a fallen
   general's median lifetime 8 turns). It falls back 3 tiles the way a rout flees, losing
   nothing, once until its owner's next turn (`Army.withdrew`, cleared with its movement).
-  Not a garrison in its own city, nor a defence a garrison joins; besiegers who withdraw
-  give up the siege. The attacker keeps its movement and may follow. When the AI attacks
+  Not a garrison in its own city, nor a defence a garrison joins, nor besiegers
+  (`holdsSiege`): at first besiegers could withdraw, which broke the siege, and the AI
+  marched straight back and laid it again with supplies and works reset, every round. A
+  garrison that sallied kept a siege from ever ending (the Britons laid siege to Eburacum
+  about 50 times in one game, and 14–18 cities a game were besieged 10+ times by one
+  faction). The attacker keeps its movement and may follow. When the AI attacks
   the player, its turn pauses on a Fight / Withdraw prompt (`GameState.pendingAttack`,
   the `answerAttack` action, the one action from a faction whose turn it isn't); the
   AI withdraws when its chance of holding is under 40% (`AI.withdrawBelow`). Rebels attack
@@ -377,10 +381,14 @@ so.
     garrisons can't withdraw. AI income moved within its seed ranges. No invalid orders
     or stuck turns. The simulation's passive player keeps only garrisons, so how often a
     player sees the prompt isn't measured. The AI's 40% wasn't swept.
-  - **Known knock-on:** armies that used to die now come home, and the AI can't disband.
-    In the garrisoned `npm test` game the Britons kept 10 regiments on one city and stayed
-    in debt from turn 61, which fails the test. Disbanding is proposed
-    (`docs/proposals/disbanding.md`).
+  - **After besiegers lost the right to withdraw** (same runs): withdrawals 369 / 337 a
+    game (about 900 before: most had been besiegers leaving and coming back), caught
+    26 / 30%, battles 836 → 675 / 818 → 689, armies destroyed outright −12 / −13%, a
+    fallen general's lifetime 8 → 10 / 8 → 11 turns, AI treasury +22 / +49%. Factions
+    fallen 6 → 7 / 4 → 7: in the garrisoned games that's past master's spread (2–5), so
+    wars end sooner there. Sieges laid and cities besieged 10+ times by one faction
+    went back to master's level. The garrisoned `npm test` game, where the Britons had
+    stayed in debt from turn 61 besieging Eburacum, passes again.
 - **Marching into your own army to attack keeps that army in the fight.** The
   march merged them, and only the chosen regiments fought, so a relief army
   routed through a besieged city left its garrison out. Attacks now avoid a
