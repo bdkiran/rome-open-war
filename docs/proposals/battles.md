@@ -1,58 +1,54 @@
-# Decision: battles — morale, frontage and army stances
+# Decision: battles — morale, frontage and battle stances
 
 - **Status:** Proposed. Not implemented yet.
 - **Decides:** how battles get deeper while staying auto-resolved: morale separate from
-  soldiers, frontage by terrain with reserves, and **army stances** set on the map (Normal,
-  March, Fortify) that decide how an army moves and how it fights when caught.
+  soldiers, frontage by terrain with reserves, and a **battle stance** (Steady, Aggressive
+  or Skirmish) that each side picks when a battle starts.
 - **Replaces:** the *battle stances* and *morale and frontage* proposals, and this
   proposal's earlier layers of formation, doctrine, automatically picked tactics and
-  standing orders. Stances do their job with one setting per army. The measured findings
-  from the battle stances work are kept below.
-- **Where it goes once agreed:** new entries under Combat and Movement in
-  `docs/DECISIONS.md` with the measured numbers, and the Battles and Movement sections of
-  `README.md`.
-- **Related:** [Withdrawing](withdraw.md) (its Hold / Withdraw setting folds into the
-  stance; see Stances and withdrawing), [Ambushes](ambushes.md) (could become a fourth
-  stance later), generals (a general's traits could make a stance cheaper or stronger),
-  [Culture traits](culture-traits.md) (the culture flavour doctrine was meant to give).
-  Supply and attrition was rejected (`docs/DECISIONS.md`, Movement), so nothing here
-  depends on supply.
+  standing orders. One choice per battle does their job, and it's measured below.
+- **Where it goes once agreed:** new entries under Combat in `docs/DECISIONS.md` with the
+  measured numbers, and the Battles section of `README.md`.
+- **Related:** [Withdrawing](withdraw.md) (the defender's prompt here is where Withdraw
+  would go; see Open questions), generals (a general's traits could favour a stance),
+  [Culture traits](culture-traits.md). Supply and attrition was rejected
+  (`docs/DECISIONS.md`, Movement), so nothing here depends on supply.
 
 ## Context
 
 The player wants more interesting battles, **without a battle map**: battles stay
-simulated (`resolveBattle` in `systems/combat.ts`), with a preview and a result. Two ideas
-from frontline models of land combat carry most of the depth:
+simulated (`resolveBattle` in `systems/combat.ts`), with a preview and a result. Three
+ideas carry the depth:
 
 - **Two bars:** will to fight (morale) is separate from men. Running out of morale means
   retreat; running out of men means destruction.
 - **Limited frontage:** the ground decides how many units fight at once. The rest wait in
   reserve, and attacking from more sides widens the front.
+- **A stance per battle:** how the army fights this battle (hold the line, close fast, or
+  keep its distance). Each stance makes one kind of soldier stronger, so the right pick
+  depends on both armies, and each stance counters another.
 
-The rest of the depth comes from **what an army was doing when the battle found it**. An
-earlier version of this proposal got there with formation, a faction doctrine, standing
-orders and tactics worked out from all of them. That's four layers to build, balance and
-explain, for choices the player makes once and then rarely sees. A **stance** is one
-setting on each army, chosen on the map, with a plain trade: move fast and be caught weak,
-or stand still and dig in.
+An earlier version of this proposal worked the tactics out automatically from formation,
+a faction doctrine and standing orders. That's four layers to build and explain, and the
+player never chose anything in the battle itself. A stance is one choice, made where the
+odds are shown.
 
 Today:
 
 - A side breaks when it has lost half its soldiers, so morale *is* casualties.
 - Every regiment in a stack fights from the first round.
 - A beaten army fights as well as ever the next turn.
-- An army fights the same whether it just marched in or has waited on a hill for five
-  turns.
 - Once you click Fight, nothing you did beforehand changes how the battle is fought, apart
-  from which regiments you sent and where.
+  from which regiments you sent.
 
 ## Choices already made
 
 | Question | Chosen |
 |---|---|
 | Battle map? | **No.** Battles stay simulated, with the preview and the result screen. |
-| A choice before each battle? | **No click before each battle.** The choice is the army's stance, set on the map beforehand. |
-| Formation, doctrine, automatic tactics | **Dropped** in favour of stances. Formation stays automatic (see Frontage). |
+| How battles are shaped | **A stance picked when the battle starts.** No formation, doctrine or automatic tactics. Formation stays automatic (see Frontage). |
+| Which stances | **Steady, Aggressive, Skirmish.** |
+| Who picks, when | **The attacker in the battle panel. When an AI attacks the player, the AI's turn pauses and the player picks** (see The defender's prompt). |
 | Supply, air | Out (supply was rejected; there's no air). |
 
 ## Baseline (current code, seed 1, 100 turns, passive Rome)
@@ -75,29 +71,29 @@ What this tells us:
 - Archers are common and a fifth of battles end in the volleys, so tactics for the opening
   phase matter.
 - The AI wins nearly every battle it picks. Morale that carries over adds "how fresh is that
-  army?" to "how big is it?", and stances add "was it caught on the march, or dug in?".
+  army?" to "how big is it?", and stances add "did you read the enemy's army?".
 
 ## Choices to make
 
 | Question | Options | Recommended |
 |---|---|---|
-| Morale | Break at half the soldiers, as now. Morale inside a battle only. **Morale that carries over** and recovers with rest. | **Carries over.** It makes pursuit, rest and worn armies matter, and gives March and Fortify something to act on. One number per regiment. |
+| Morale | Break at half the soldiers, as now. Morale inside a battle only. **Morale that carries over** and recovers with rest. | **Carries over.** It makes pursuit, rest and worn armies matter. One number per regiment. |
 | When a side loses | When its average morale hits 0. When **no regiment is left** on the line or in reserve. | **No regiment left.** Regiments drop out one by one and reserves step in. |
 | Frontage | None. **A hard cap per tile.** A soft cap with a penalty. | **A hard cap.** It reads plainly ("hills: 4 on the line"). |
 | Reserves joining | A dice roll each round. **As soon as a place frees up**, in order. | **In order.** Luck is already ±90% a round. |
-| Which stances | Normal, March, Fortify. Those plus battle stances (Aggressive, Skirmish) from the earlier work. Those plus Raid and Ambush. | **Normal, March, Fortify.** Each is a clear trade every army can use. Battle stances can be added later on the measured findings below. Raiding was built once for the AI and found almost no chances (`docs/DECISIONS.md`, Movement); ambushes have their own proposal. |
-| How fast March is | ×1.25. ×1.5. | **×1.5** (infantry 18, cavalry 24), with **no attacking**. Cavalry was cut from 18 to 16 so it couldn't strike from anywhere; a marching army can't strike at all, so that still holds. |
-| What being caught on the march costs | Deals ×0.85. Starts with less morale. Fights alone. Can't withdraw. | **Starts at −30 morale, fights alone, and can't withdraw.** Before morale exists (step 3 built first), deals ×0.85 instead. |
-| What Fortify costs | Half the turn's movement. All of it. | **Half**, and the army can't move again that turn. Moving later drops the stance and the digging in. |
-| Can garrisons fortify | Yes. No. | **No.** Walls are a garrison's fortification. Storming should stay the main way to take a city (DECISIONS, Sieges), and frontage plus reserves already make it harder. |
+| What a stance acts on | The whole battle (volleys, a first-round shock, the melee). **One unit special each**: charge, anti-cavalry, volleys. | **One special each.** Measured: with whole-battle effects attackers picked Skirmish in only 5% of even fights and Steady in 69%; tied to units, every stance is a real pick (see Benchmarks). |
+| How strong | The measured set (Aggressive ×1.15 / ×1.25, Skirmish ×0.85). A milder set (×1.1 / ×1.15, ×0.9, anti-cavalry ×1.33). | **The measured set.** Stances swing an even fight by 31 points on average; the milder set cuts that to 23 but leaves Skirmish picked by attackers in only 12% of fights. The milder set is the fallback if picks feel like guesswork. |
+| Seeing the other side's stance | Visible. **Hidden until the battle.** | **Hidden.** Whoever sees the other's pick just counters it. The panel shows each stance's odds as a range over the enemy's three replies instead. |
+| Aggressive: no escape | None. While either side is Aggressive, the loser's rout losses ×1.25. | **None at first.** Measured: it changes only casualties (a beaten army loses 79% instead of 73%), never who wins. Add it if Aggressive needs a cost. |
+| Garrisons | Prompted like any army. Always Steady. | **Prompted, any stance.** A garrison can't flee, so Skirmish only buys its archers' extra volley. |
+| Joint battles | One stance per side. Each army its own. | **One per side**: the attacker's pick, and the defender's answer for every defending army. |
 | Separate attack and defense block stats | Yes. **Not yet.** | **Not yet.** It would disturb the unit triangle (DECISIONS, Combat). |
 | Battles over several turns | **No, one go.** Yes. | **One go.** Morale that carries over gives the "long fight" feel. |
 
 ## Proposal
 
-These are starting numbers, to be tuned. With morale at full and every army in Normal,
-steps 1 and 2 should come close to today's results, so each step can be measured on its
-own.
+These are starting numbers, to be tuned. With morale at full and both sides Steady, steps
+1 and 2 should come close to today's results, so each step can be measured on its own.
 
 ### 1. Morale
 
@@ -128,58 +124,100 @@ That's close to today's average, but one regiment at a time.
   place frees up.
 - **Formation is automatic:** melee regiments on the line, strongest first; archers and
   skirmishers in reserve. There's no override and nothing stored on the army. The battle
-  panel shows who will stand on the line and who waits.
+  panel shows who stands on the line and who waits.
 - Archers in reserve still shoot in the volleys, over the line.
 
-### 3. Army stances
+### 3. Battle stances
 
-Each field army has one stance, shown on the Army card and as a mark on its banner.
-Garrisons are always Normal.
+Each side picks one stance per battle. **Steady is today's rules, unchanged.**
 
-| Stance | How to enter | Movement | In battle | Withdrawing |
+| Stance | Strengthens | Volleys | Melee | If beaten |
 |---|---|---|---|---|
-| **Normal** (default) | Any time | As now (infantry 12, cavalry 16) | As now | Withdraws from stronger armies (withdraw proposal) |
-| **March** | Only before the army moves that turn; lasts until changed | ×1.5 (infantry 18, cavalry 24) | **Can't attack**, lay siege or join a battle as a helper. If attacked: starts at −30 morale and fights alone (nearby armies on its side don't join) | **Can't withdraw** |
-| **Fortify** | Costs half the turn's movement; no more moving that turn | 0 while fortified | Digs in: +5% defense for each of its owner's turns that it starts fortified, up to +15%. Recovers morale as in its own city (+35, not +20) | **Holds:** never withdraws |
+| **Steady**: hold the line (default) | **Anti-cavalry ×1.5** (spearmen 60 → 90). Its spearmen blunt the enemy's Aggressive charge bonus, fully at 25% spearmen or more | as now | as now | as now |
+| **Aggressive**: close fast | **Charge ×1.5** (cavalry 20 → 30, bodyguard 30 → 45; attacking, open ground, first melee round, as now) | the second volley counts ×0.75, for both sides | deals ×1.15, takes ×1.25 | as now |
+| **Skirmish**: keep your distance | **Archers shoot a third volley, at half strength**, unless the enemy is Aggressive | its archers only | deals ×0.85, takes ×0.85 | rout losses and cavalry pursuit ×0.5 |
 
-- **Leaving a stance:** back to Normal any time. Leaving March caps each regiment's
-  movement at its normal maximum; leaving Fortify loses the digging in.
-- **Entering a city** (to garrison it or merge with its garrison) returns an army to
-  Normal. A marching army can't merge into another army.
-- **Marches over several turns** (right-click a distant tile) use the stance's movement,
-  so a marching army's end-of-turn march goes 1.5 times as far.
-- **No hiring mercenaries** while marching.
-- Fortify's +5% stacks with terrain, as defense bonuses do (DECISIONS, Combat).
+- Multipliers act on losses dealt, like the defense bonus. The break point, luck and the
+  defense bonus are untouched.
+- Skirmishers keep their single javelin throw in every stance: a second throw let a
+  skirmisher regiment beat spearmen (24% → 72%) and swordsmen (22% → 65%).
+- Who each stance is for: cavalry attacking archers or militia wants **Aggressive**;
+  spearmen facing cavalry want **Steady**; archers facing slow infantry want **Skirmish**;
+  an army expecting to lose wants **Skirmish** for the cheaper defeat.
 
-**Stances and withdrawing.** The withdraw proposal gives each army its own Hold / Withdraw
-setting. With stances it isn't needed: **Normal** withdraws from stronger armies (chance
-of victory under 40%), **Fortify** holds its ground, and **March** can't withdraw. That
-makes March a real gamble (the withdraw proposal's chase table shows a close enemy, above
-all cavalry, can catch an army that runs) and keeps one setting per army. If both are
-agreed, the withdraw proposal is updated to match.
+**The attacker** picks in the battle panel. Each stance button shows its win chance as a
+range, worst to best, over the defender's three possible answers ("Aggressive 58–61%").
+
+**The defender's prompt.** When an AI attacks one of the player's armies, the AI's turn
+pauses and the battle panel opens from the defender's side: the attacker's army as far as
+it can be seen, each stance's odds as a range, and Fight. It can't be dismissed; the AI's
+turn carries on once the player answers. To keep AI turns quick:
+
+- Steady is pre-selected, so one click answers.
+- "Same for the rest of this turn" answers any further attack this AI turn with the same
+  stance.
+- A setting lets the AI rule answer for the player, for those who'd rather not be asked.
+- The camera centres on the battle first, after the attacker's march is played back.
+- A game saved while the prompt is open (the autosave included) reopens on it.
+
+**The AI** picks the stance with the best worst case, from calm battles (no luck) against
+each of the other side's three stances: the same rule attacking and defending, from what
+it can see. It never sees the player's pick. An AI defender answers at once, so AI-vs-AI
+battles never wait.
 
 ### 4. Small terrain rule
 
 - Attacking across a sea crossing: the attacker deals ×0.75.
 - Walls are unchanged; they already act like forts.
 
-## Findings kept from the per-battle stances work
+## Benchmarks
 
-These were measured for per-battle stances (Steady, Aggressive, Skirmish) under today's rule
-that a side breaks at half its soldiers. They matter if battle stances are added later (see
-Choices to make), and must be measured again once morale is in.
+Measured with the game's own battle code plus the stances (a scratch harness that matches
+`resolveBattle` exactly, 4,900 of 4,900 battles, when both sides are Steady). Seven
+4-regiment armies of basic troops (militia and spearmen, mostly spearmen, swordsmen,
+archer-heavy, mixed, cavalry, skirmishers), each attacking each other on plains, with the
+defender sized so Steady against Steady is an even fight; 1,000 battles per stance pairing.
+No generals, morale or frontage. "Pick" is each side's best worst case.
+
+| Version | Unit triangle kept (regiment against regiment, plains and forest) | Attacker's pick: Steady / Aggressive / Skirmish | Defender's pick | Average swing in odds |
+|---|---|---|---|---|
+| Whole-battle effects (the earlier design) | 333 of 342 | 69% / 26% / 5% | 64% / 26% / 10% | 33 points |
+| One special each, extra volley for all ranged units | 334 of 342 | 36% / 33% / 31% | 19% / 33% / 48% | 41 points |
+| **As proposed** (archers only, third volley at half) | **340 of 342** | **57% / 24% / 19%** | **26% / 24% / 50%** | **31 points** |
+| Milder (×1.1 / ×1.15, ×0.9, anti-cavalry ×1.33) | 340 of 342 | 62% / 26% / 12% | 43% / 24% / 33% | 23 points |
+
+As proposed, in key matchups (attacker's win %, rows the attacker's stance, columns the
+defender's):
+
+| Matchup | | Steady | Aggressive | Skirmish |
+|---|---|---|---|---|
+| Cavalry attacks archer-heavy | Steady | 51 | 68 | 34 |
+| | Aggressive | 58 | 65 | 56 |
+| | Skirmish | 52 | 69 | 34 |
+| Cavalry attacks mostly spearmen | Steady | 36 | 67 | 54 |
+| | Aggressive | 31 | 58 | 47 |
+| | Skirmish | 32 | 65 | 52 |
+
+What it shows:
+
+- **Each stance is picked somewhere**, within the 10–70% target on both sides.
+- **The one triangle break left:** skirmishers against archers in forest, 66% → 47% when
+  the archers are Skirmish.
+- **Spearmen are the defensive stance:** a mostly-spearmen army on Steady holds cavalry to
+  36% (51% today).
+- **Aggressive cavalry against archers** is the attacker's best pick (at least 56% whatever
+  the archers answer), but it comes from the melee trade and the thinner second volley, not
+  the charge. **The charge is a weak lever:** ×2 instead of ×1.5 adds about 3 points,
+  since it's 20 attack for one round.
+- **Skirmish makes a defeat cheaper:** an outnumbered army beaten by cavalry loses 61% of
+  its soldiers, against 72% on Steady.
+
+Earlier findings that still hold:
 
 - **Moving the break point dominates.** A stance with a 0.55 break point won 58–67% against
-  every other stance, so morale rules must be watched for the same thing.
+  every other stance, so no stance changes when an army breaks.
 - **Skipping a whole volley broke the unit triangle.** A lone spearmen or militia regiment
-  then beat archers. At ×0.75 for the second volley the triangle held in every matchup.
-- **Counters (2,000 battles with luck, open ground):**
-  - Steady beat Aggressive (61% against 36%).
-  - Aggressive beat Skirmish against an archer-heavy army (55% against 12%).
-  - Skirmish beat Steady when it had the archers (89% against 55%).
-  - Even mixed armies came out at 41–57% in every pairing.
-- **Pure melee wars got no new choice from those stances.** March and Fortify give every
-  army a choice, whatever it's made of.
+  then beat archers. At ×0.75 for the second volley the triangle holds.
 
 ## How it would be built, in steps
 
@@ -197,86 +235,99 @@ Each step is merged and measured on its own.
      nothing new is stored.
    - `battleSides` counts distinct attacker tiles for flanking.
    - UI: line and reserve shown in the battle panel.
-3. **Stances.**
-   - `data/stances.ts`: March ×1.5 movement and −30 morale (×0.85 before morale), Fortify
-     +5% a turn up to +15% and +35 recovery.
-   - `Army.stance: "normal" | "march" | "fortify"` and `Army.fortifiedTurns: number`.
-     **`SAVE_VERSION` goes up.**
-   - A `setStance` action, checked against the entry rules above. Movement: at the start
-     of its owner's turn a marching army's regiments refill to ×1.5; `attack`, sieges,
-     merges and mercenary hiring refuse a marching army; `battleSides` leaves a marching
-     army out as a helper and gives it none when attacked.
-   - `estimateBattle` and `battleStrength` read the stance, so the preview and the AI see
-     the same battle. The battle panel names it ("caught on the march", "dug in, +10%").
-   - UI: a three-way stance switch on the Army card and a banner mark.
-   - AI: **March** only when no enemy army it can see could reach the army next round and
-     its target is more than a turn away; **Fortify** a field army that will wait where it
-     is (holding a pass, or resting below 40 morale); otherwise Normal. It issues
-     `setStance` only when the stance would change, so it can't loop.
+3. **Battle stances.**
+   - `data/combat.ts`: `STANCES` (anti-cavalry, charge, melee dealt and taken, the
+     volley rules, rout factor). `Stance` is a string union in `core/state.ts`.
+   - `resolveBattle`, `routLosses`, `estimateBattle` and `battleStrength` take both
+     sides' stances, defaulting to Steady, so every existing combat test stays exact.
+     `BattleReport` gets both stances.
+   - `attack` gains a `stance`. If the defender is a human player's army, it doesn't
+     fight: it sets `GameState.pendingBattle` (the attack and the attacker's stance) and
+     stops. A new `answerBattle { stance }` resolves it. It's the one action from a
+     faction whose turn it isn't: only the defender, only while a battle is pending, and
+     every other action is refused meanwhile. **`SAVE_VERSION` goes up.**
+   - `game/controller.ts`: after each AI action, if a battle is pending, the AI loop
+     stops and waits; the player's `dispatch` of `answerBattle` starts it again. A loaded
+     save with a pending battle waits the same way. `tools/simulation.ts` and the tests'
+     game loop hand a pending battle to the defender's AI.
+   - `ai/ai.ts`: `answerBattle` first in `nextAction` when it's the defender (like
+     `settleAction`), and a stance in every attack, both by the best-worst-case rule.
+     That's 9 calm battles per option instead of 1: measure the AI's time.
+   - UI: three stance buttons with odds ranges in the battle panel (9 × 200 preview
+     battles; cut to 100 each if it's slow), the defender's view of the panel opened by
+     `main.ts` whenever a battle is pending for the player, the "same for the rest of this
+     turn" box and the setting, and both stances in the battle result.
 4. **The terrain rule:** the sea-crossing penalty.
 
 Throughout:
 
 - All numbers go in `src/data/`.
-- `tests/invariants.ts` gains checks that morale is within 0–100, that a garrison is
-  always Normal, that `fortifiedTurns` is 0 unless fortified, and that no regiment of a
-  non-marching army has more movement than its maximum.
-- `tests/combat.test.ts` checks that the triangle holds regiment against regiment with
-  each stance on either side.
+- `tests/invariants.ts` gains checks that morale is within 0–100, that every
+  `BattleReport` stance is valid, and that a pending battle names live armies on adjacent
+  tiles.
+- `tests/combat.test.ts` checks that the triangle holds regiment against regiment in every
+  stance pairing (the known forest exception aside), and each "who it's for" line above.
+- `tests/controller.test.ts` checks that the AI turn waits for the player's answer and
+  resumes, and `tests/save.test.ts` that a save made mid-prompt loads back into it.
 
 ## Consequences and risks
 
 - **This is the largest change to combat since rounds**, which is why it's built in steps.
-  Stances are the smallest of the three steps: one field, one action, a few checks.
-- **Snowballing:** winners keep fighting while losers recover slowly. Recovery is the lever;
-  Fortify gives a worn army a way to recover in the field, at the cost of standing still.
-- **The AI on the march:** an AI that marches next to enemies is easy prey. The "no enemy
-  could reach it next round" rule is there from the start, and `npm run compare` should
-  count armies caught marching.
-- **Faster wars:** March lets armies cross the map half as fast again. Watch cities taken
-  and factions fallen.
+- **The game stops during AI turns.** That's new, and it could be often. Pre-selected
+  Steady, "same for the rest of this turn" and the setting are there for it; count
+  prompts per game in the simulation.
+- **Hidden picks are guesses.** With a 31-point average swing, a wrong guess costs a lot.
+  The ranges in the panel show how much is at stake; the milder set is the fallback.
+- **Snowballing:** winners keep fighting while losers recover slowly. Recovery is the lever,
+  and the AI should rest armies below 40 morale.
 - **Storming gets harder:** a city's frontage plus reserves lets a garrison hold out longer.
-  Garrisons can't fortify, so this comes from frontage alone. Watch cities taken.
-- **Chases get more one-sided,** since fled armies have 10 morale.
-- **Reading the battle:** the preview and result must say what the stance did ("caught on
-  the march: −30 morale").
-- **Cost:** the preview's 200 battles carry more state. Measure the AI's time per action.
+  Storming should stay the main way to take a city (DECISIONS, Sieges), so watch cities
+  taken.
+- **Chases get more one-sided,** since fled armies have 10 morale; Skirmish softens it.
+- **The AI's 1.2 margin now includes its best stance**, so it may attack a little more
+  often.
+- **Cost:** stances multiply the preview's and the AI's battles by up to 9.
 
 ## How we'll know it works
 
 - `npm run build` clean, and `npm test` passes after each step.
+- `npm run units` with each stance pairing: the triangle holds.
 - `npm run compare -- --base master --seeds 8`, with and without `--garrison`, after each
   step. Add these rows to `tools/compare.ts`:
   - median field-army morale
   - battles with reserves
   - battles won by the smaller side
-  - share of AI field-army turns in each stance
-  - armies caught marching, and fortified armies attacked
+  - how often each stance is used, attacking and defending
+  - prompts the player would have seen (AI attacks on the player faction's armies)
 
 **Targets:**
 
 - Cities not with their first owner and factions fallen stay within ±20% of the baseline.
 - The smaller side wins measurably more often.
 - Fewer than 30% of battles are chases.
-- AI armies use each stance (March and Fortify each in at least 10% of field-army turns),
-  and fewer than 1 in 10 of AI marching turns end with the army attacked.
+- Each stance is used in at least 10% of AI battles that aren't chases, and none in more
+  than 70%.
 - AI time per action no more than 25% higher.
 
 Playing checks:
 
 - A 10-stack in mountains fights 3 at a time.
-- An army that just fled is cheap to finish off, but after 3 turns in a city, or fortified
-  in the field, it's back to full.
-- An army caught on the march is shown at −30 morale in the preview and can't withdraw.
-- An army fortified for 3 turns shows +15% in the preview.
+- An army that just fled is cheap to finish off, but after 3 turns in a city it's back to
+  full.
+- The panel's ranges change with the armies: cavalry against archers shows Aggressive
+  best; spearmen against cavalry show Steady best.
+- When attacked, the prompt appears once, and "same for the rest of this turn" stops it
+  for that turn.
 
 ## Open questions for review
 
-- Are three stances enough, or should Aggressive and Skirmish battle stances come in a
-  later step, on the findings above?
-- March ×1.5 and −30 morale when caught: are these right?
-- Should Fortify be open to garrisons after all (cities harder to storm)?
-- Should the withdraw proposal's Hold / Withdraw setting fold into the stance, as proposed?
+- **Withdrawing:** if the withdraw rule is built, Withdraw goes in this prompt, and its own
+  Hold / Withdraw stance setting isn't needed. Should the withdraw proposal be changed to
+  match?
+- Is a 31-point swing right with hidden picks, or should the milder set be the start?
+- Should Aggressive cavalry get a stronger, longer-lasting edge (the charge alone barely
+  moves the odds)?
+- Aggressive's "no escape" rout cost: in from the start, or only if Aggressive needs a cost?
 - Frontage 6 / 4 / 3 and a city at 4 + walls: are these right?
 - Is the sea-crossing penalty wanted? Sea crossings are the only way into Sicily, Africa
   and Britain.
