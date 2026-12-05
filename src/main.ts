@@ -44,6 +44,7 @@ import { previewBattle, type BattlePreview } from "@/systems/combat.js";
 import { concerns, renderReports } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
 import { renderOverview, type OverviewTab } from "@/ui/overview.js";
+import { renderTurnBar } from "@/ui/turnBar.js";
 import { updateTurnPanel } from "@/ui/turnPanel.js";
 import { chooseVictoryPreset, RANDOM_FACTION, showFactionPicker } from "@/ui/startScreen.js";
 import { randomSeed } from "@/core/rng.js";
@@ -109,6 +110,7 @@ const dockPopup = byId<HTMLElement>("dock-popup");
 const cityScreen = byId<HTMLElement>("city-screen");
 const overview = byId<HTMLElement>("overview");
 const overviewButton = byId<HTMLButtonElement>("overview-button");
+const turnBar = byId<HTMLElement>("turn-bar");
 const reportElements = {
   root: byId<HTMLElement>("reports"),
   count: byId<HTMLElement>("reports-count"),
@@ -687,6 +689,18 @@ window.addEventListener("keydown", (e) => {
   selectCity(e.shiftKey ? -1 : 1);
 });
 
+// ---- Turn bar ---------------------------------------------------------------
+
+/** Shows whose turn it is across the top while the others play (the real state: turn order is public); hidden on the player's turn or once the game is over. */
+function drawTurnBar(state: GameState): void {
+  const html = isGameOver() ? "" : renderTurnBar(state, humanId);
+  if (html !== turnBar.dataset.html) {
+    patchHtml(turnBar, html);
+    turnBar.dataset.html = html;
+  }
+  turnBar.hidden = html === "";
+}
+
 // ---- Overview window ------------------------------------------------------
 
 /** The Game tab's saved games as last drawn, and whether they offered Save (on the player's turn, or once the game is over). */
@@ -1048,6 +1062,7 @@ function refreshAll(state: GameState): void {
   syncChosen(state);
   refreshHighlights(state);
   updateTurnPanel(turnElements, ctx, state, humanId);
+  drawTurnBar(state);
   drawOverview(state);
   collectReports(state);
   drawReports();

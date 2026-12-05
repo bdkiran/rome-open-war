@@ -93,7 +93,8 @@ src/
                siegePanel, settlementPanel, reports (notifications), gameOver,
                startScreen (how the game is won), saveMenu (the
                autosave, slots and files: Continue, Load, the Overview's Game tab),
-               overview (the Overview window: Factions, Treasury, Game tabs)
+               overview (the Overview window: Factions, Treasury, Game tabs),
+               turnBar (whose turn it is, across the top during AI turns)
   main.ts      wires it all together; view state; player input
 tests/         simulation.test.ts (whole games: invalid orders, debt, state
                never mutated, JSON round trip, determinism), invariants.ts

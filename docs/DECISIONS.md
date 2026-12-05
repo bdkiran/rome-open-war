@@ -1333,6 +1333,11 @@ in detail, and `npm run levers` covers the economy.
   home for settings as they come; the separate Game menu went into it).
   No dimmed backdrop (the player found it unnecessary): the map stays in view
   and clickable, End turn still works, and it updates live during AI turns.
+- **A turn bar across the top during the others' turns.** Once the top-right
+  scoreboard went, nothing showed whose turn it was. Shields in turn order,
+  the current one larger and named, three either side (dimmed once they've
+  played); empty places keep the current shield centred. Event banners moved
+  down under it.
 - **The bottom bar's ends stand taller than its middle**, and its slot cards
   keep a fixed size, centred, instead of stretching across wide screens.
 
