@@ -15,7 +15,7 @@
 
 Every faction is at war with every other, all game, and nothing changes it. Each faction's
 AI picks the cheapest enemy city to take (`chooseTarget` in `ai/assess.ts`), whoever owns
-it. The game is called *Unlimited War*, so making peace the default is a big shift: wars
+it. The game is called *Open War: Rome*, so making peace the default is a big shift: wars
 have to be started by someone, and the AI's rule for that decides how the game plays.
 
 ## Baseline (current code: who actually fights whom)

@@ -886,6 +886,29 @@ so.
         +3 / +3%, level-3 cities 31 / 29 (31 / 29), factions fallen 6 / 4 (5 / 5), cities
         not with their first owner 34 / 34 (36 / 34). Levers: no tax policy dominates (all
         normal overtakes all high at turn 96); the conquest balance test passes.
+    - **Squalor and temples** (`ORDER.squalor`, the `temple` building line;
+      `docs/proposals/order-pressure.md`). Nothing in order grew with a city, so a few
+      regiments held any city for ever. **Squalor** is set by the city's level, the
+      player's call over the proposal's flat size: it starts once a city has the people
+      for its next level (6,000 at level 1, 15,000 at level 2) and worsens evenly to −10 /
+      −15 at the level's limit (8,000 / 20,000), so raising the government clears it and
+      a city left to fill its level pays. Level 3 has no limit: −1 per 1,500 beyond 30,000,
+      at most −20. Order only, not growth (Uneasy costs nothing, by the player's call).
+      **Temples** +5 / +10 / +15 (150 / 350 / 600 gold, no upkeep): paid once, against a
+      garrison's upkeep every turn. The AI builds one, ahead of the market, where order
+      without the garrison is under Content. `cityOrder`'s total is now the sum of one
+      `parts` object, which the tooltip reads too.
+      - **Measured** (8 seeds, 100 turns, open / garrisoned, against master): Unrest 0 /
+        0%, riots 0 / 0 (one game with 1), revolts 0; Uneasy 21 / 24% (24 / 22%); high
+        taxes 26 / 22% (28 / 22%); garrisons 3 regiments as before; temple levels 28 / 27
+        across 57 cities; level-3 cities 30 / 29 (31 / 29); factions fallen 6 / 4 (6 / 4);
+        AI income −23 / −11%, inside the spread between seeds. Squalor alone, temples alone
+        and squalor halved changed nothing beyond noise; squalor doubled gave 1 riot and
+        put an AI faction in debt. The AI never ends a turn in Unrest whatever the numbers
+        (`aiTaxRate` holds every city at `AI.orderFloor`, the Unrest line), so squalor
+        shows in its taxes, garrisons and temples, not in riots; the bite is on the
+        player. Levers: the conquest balance test passes; all normal no longer overtakes
+        all high within 100 turns (677k against 686k at turn 100; turn 96 before).
 
 - **Events** (`data/events.ts`, `systems/events.ts`): the only luck used to be in battles,
   so long games settled into a pattern. From turn 5, good and poor harvests (1% per city

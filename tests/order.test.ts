@@ -22,8 +22,11 @@ import {
   revolt,
   riot,
   soldiersForOrder,
+  squalorMalus,
   unrestThreat,
 } from "@/systems/order.js";
+import { aiBuildOrder } from "@/ai/ai.js";
+import { BUILDING_EFFECTS, LEVEL_POPULATION, LEVEL_POPULATION_LIMIT } from "@/data/buildings.js";
 
 function newGame(): { ctx: GameContext; state: GameState } {
   const map = ROMAN_WORLD.mapEngine.createMap();
@@ -90,7 +93,7 @@ describe("a city's order", () => {
     assert.equal(t.distance, 0, "the capital pays no distance");
     assert.equal(t.conquered, 0);
     assert.equal(t.cowed, 0);
-    assert.equal(t.total, Math.round(Math.min(100, t.base + t.taxes + t.capital + t.garrison)));
+    assert.equal(t.total, Math.round(Math.min(100, t.base + t.taxes + t.capital + t.garrison + t.squalor + t.temples)));
     const high = cityOrder(ctx, state, roma, { taxRate: "high", soldiers: 0 });
     assert.equal(t.total - high.total, -ORDER.taxes.high, "high taxes lower it");
   });
@@ -153,6 +156,67 @@ describe("a city's order", () => {
     assert.equal(orderBand(ORDER.bands.content - 1), "uneasy");
     assert.equal(orderBand(ORDER.bands.unrest), "uneasy");
     assert.equal(orderBand(ORDER.bands.unrest - 1), "unrest");
+  });
+});
+
+describe("squalor", () => {
+  it("starts once a city has the people for its next level and is at its worst at the level's limit", () => {
+    for (const level of [1, 2]) {
+      const start = LEVEL_POPULATION[level + 1];
+      const limit = LEVEL_POPULATION_LIMIT[level];
+      const worst = ORDER.squalor.worst[level];
+      assert.equal(squalorMalus(level, start), 0, `none at ${start} people, level ${level}`);
+      assert.equal(squalorMalus(level, (start + limit) / 2), worst / 2, "half way, half the malus");
+      assert.equal(squalorMalus(level, limit), worst, "its worst at the limit");
+    }
+    assert.equal(squalorMalus(3, ORDER.squalor.start[3]), 0);
+    assert.equal(squalorMalus(3, ORDER.squalor.start[3] + 1500), -1, "−1 per 1,500 people at level 3");
+    assert.equal(squalorMalus(3, 200_000), ORDER.squalor.worst[3], "and no worse than its cap");
+  });
+
+  it("is cleared by raising the government", () => {
+    const full = LEVEL_POPULATION_LIMIT[1];
+    assert.equal(squalorMalus(1, full), ORDER.squalor.worst[1]);
+    assert.equal(squalorMalus(2, full), 0);
+  });
+
+  it("is a cause in the city's order, and a temple offsets it", () => {
+    const { ctx, state: start } = newGame();
+    const capua = byName(start, "Capua");
+    const full = LEVEL_POPULATION_LIMIT[2];
+    const state = withCity(emptied(start, capua), capua, { population: full, buildings: { ...capua.buildings, government: 2, temple: 0 } });
+    const t = cityOrder(ctx, state, state.cities[capua.id]);
+    assert.equal(t.squalor, ORDER.squalor.worst[2]);
+    assert.equal(t.temples, 0);
+    assert.equal(t.total, Math.round(Math.max(0, Math.min(100, t.sum))));
+    assert.equal(t.sum, t.base + t.taxes + t.capital + t.conquered + t.cowed + t.harvest + t.siege + t.distance + t.garrison + t.squalor + t.temples);
+    const templed = withCity(state, capua, { buildings: { ...state.cities[capua.id].buildings, temple: 2 } });
+    const after = cityOrder(ctx, templed, templed.cities[capua.id]);
+    assert.equal(after.temples, BUILDING_EFFECTS.templeOrder[2]);
+    assert.equal(after.sum - t.sum, BUILDING_EFFECTS.templeOrder[2]);
+  });
+
+  it("puts a full level-2 city on high taxes in Unrest, unless it has a temple", () => {
+    const { ctx, state: start } = newGame();
+    const capua = byName(start, "Capua");
+    const buildings = { ...capua.buildings, government: 2, temple: 0 };
+    const state = withCity(emptied(start, capua), capua, { population: LEVEL_POPULATION_LIMIT[2], taxRate: "high", buildings });
+    assert.equal(orderBand(cityOrder(ctx, state, state.cities[capua.id]).total), "unrest");
+    const templed = withCity(state, capua, { buildings: { ...buildings, temple: 2 } });
+    assert.equal(orderBand(cityOrder(ctx, templed, templed.cities[capua.id]).total), "uneasy");
+  });
+});
+
+describe("the AI and temples", () => {
+  it("builds a temple where order without the garrison is under Content, and not where it's calm", () => {
+    const { ctx, state: start } = newGame();
+    const capua = byName(start, "Capua");
+    const calm = withCity(start, capua, { taxRate: "low", population: 5000, conqueredOn: null });
+    assert.ok(!aiBuildOrder(ctx, calm, capua.id, false).includes("temple"));
+    const restless = withCity(start, capua, { taxRate: "high" });
+    const order = aiBuildOrder(ctx, restless, capua.id, false);
+    assert.ok(order.includes("temple"));
+    if (order.includes("market")) assert.ok(order.indexOf("temple") < order.indexOf("market"), "ahead of the market");
   });
 });
 

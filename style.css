@@ -1276,7 +1276,8 @@ button.dock-tab[aria-selected="true"] { color: var(--bone); background: rgba(224
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  /* Ten for an army's regiments; the Town tab sets one per building line. */
+  grid-template-columns: repeat(var(--slots, 10), minmax(0, 1fr));
   gap: 6px;
   padding-top: 10px;
 }
