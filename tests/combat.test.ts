@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createRng } from "@/core/rng.js";
 import { COMBAT } from "@/data/combat.js";
-import { LINE_UNITS, morale, regimentSize, UNITS, type Tier, type UnitType } from "@/data/units.js";
-import { battleStrength, breakingLosses, estimateBattle, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
+import { LINE_UNITS, morale, regimentSize, UNITS, unitStats, type Tier, type UnitType } from "@/data/units.js";
+import { battleStrength, breakingLosses, estimateBattle, meleeBlow, missileBlow, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const OPEN: Battlefield = { defenseBonus: 0, openGround: true };
 const ROUGH: Battlefield = { defenseBonus: 0, openGround: false };
@@ -34,17 +34,17 @@ function soldiersToBeat(unit: UnitType, defenders: Troops[], field = OPEN, tier:
   return hi;
 }
 
-describe("the triangle, regiment against regiment", () => {
+describe("the counters, regiment against regiment", () => {
+  // Three power units counter each other and the cheap lines; each cheap counter stops one power unit.
   const counters: [UnitType, UnitType][] = [
-    ["spearmen", "cavalry"],
+    ["swordsmen", "spearmen"],
+    ["swordsmen", "skirmishers"],
+    ["archers", "swordsmen"],
     ["archers", "spearmen"],
     ["cavalry", "archers"],
-    ["swordsmen", "spearmen"],
-    ["cavalry", "swordsmen"],
-    ["skirmishers", "archers"],
-    ["spearmen", "skirmishers"],
-    ["swordsmen", "skirmishers"],
     ["cavalry", "skirmishers"],
+    ["spearmen", "cavalry"],
+    ["skirmishers", "archers"],
   ];
   for (const [counter, victim] of counters) {
     it(`${counter} beat ${victim}, attacking or defending, on open or rough ground`, () => {
@@ -69,20 +69,22 @@ describe("skirmishers", () => {
     assert.equal(wins(regiment("militia"), regiment("skirmishers")), false, "defending");
   });
 
-  it("throw their javelins in the first volley only", () => {
+  it("throw their javelins for their range only (one round)", () => {
     // Against a crowd that breaks them in the first melee round, all they deal is
-    // one volley of javelins and at most one round of melee: a second volley
+    // one round of javelins and at most one round of melee: a second round
     // would double the javelins.
     const s = regimentSize("skirmishers");
-    const javelins = s * COMBAT.killRate * (UNITS.skirmishers.ranged / COMBAT.arrowDivisor);
+    const javelins = s * COMBAT.killRate * (UNITS.skirmishers.missiles / COMBAT.piercingArmor);
     const melee = s * COMBAT.killRate * (UNITS.skirmishers.attack / UNITS.militia.armor);
     const r = resolveBattle(regiment("skirmishers"), regiments("militia", 100000), ROUGH, null);
     assert.ok(r.defenderLosses >= javelins * 0.99, `${r.defenderLosses} against ${javelins}`);
     assert.ok(r.defenderLosses <= javelins + melee, `${r.defenderLosses} against ${javelins + melee}`);
   });
 
-  it("carry shields that halve arrows", () => {
-    assert.equal(UNITS.skirmishers.arrowsTaken, 0.5);
+  it("carry shields that block their share of arrows", () => {
+    const archers = unitStats("archers", 1);
+    const arrows = (target: UnitType) => missileBlow(archers, unitStats(target, 1), 0);
+    assert.ok(Math.abs(arrows("skirmishers") / arrows("spearmen") - (1 - UNITS.skirmishers.shield)) < 1e-9);
   });
 });
 
@@ -103,30 +105,38 @@ describe("stats", () => {
   });
 
   it("lets cavalry charge only when attacking on open ground", () => {
-    const open = soldiersToBeat("cavalry", regiment("militia"), OPEN);
-    const rough = soldiersToBeat("cavalry", regiment("militia"), ROUGH);
+    // Against spearmen: militia break so early that the charge makes no difference to the cavalry needed.
+    const open = soldiersToBeat("cavalry", regiment("spearmen"), OPEN);
+    const rough = soldiersToBeat("cavalry", regiment("spearmen"), ROUGH);
     assert.ok(open < rough, `${open} on open ground, ${rough} on rough`);
     // Defending cavalry never charge: the ground doesn't matter to them.
     assert.equal(soldiersToBeat("militia", regiment("cavalry"), OPEN), soldiersToBeat("militia", regiment("cavalry"), ROUGH));
   });
 
-  it("gives swordsmen their bonus only against spearmen, and cavalry theirs only against swordsmen", () => {
-    // Swordsmen beat spearmen, but take more soldiers than that ratio to beat militia.
-    const vsSpear = soldiersToBeat("swordsmen", regiment("spearmen")) / soldiersToBeat("militia", regiment("spearmen"));
-    const vsMilitia = soldiersToBeat("swordsmen", regiment("militia")) / soldiersToBeat("militia", regiment("militia"));
-    assert.ok(vsSpear < vsMilitia, `${vsSpear} vs ${vsMilitia}`);
-    const cavVsSword = soldiersToBeat("cavalry", regiment("swordsmen")) / soldiersToBeat("militia", regiment("swordsmen"));
-    const cavVsMilitia = soldiersToBeat("cavalry", regiment("militia")) / soldiersToBeat("militia", regiment("militia"));
-    assert.ok(cavVsSword < cavVsMilitia, `${cavVsSword} vs ${cavVsMilitia}`);
+  it("makes armor-piercing worth more against heavier armor", () => {
+    const swordsmen = unitStats("swordsmen", 1);
+    const gain = (armor: number) => meleeBlow(swordsmen, { ...unitStats("militia", 1), armor }) / (swordsmen.attack / armor);
+    assert.ok(gain(10) === 1, "nothing to pierce at the lightest armor");
+    assert.ok(gain(30) > gain(20) && gain(20) > 1, `${gain(20)} at 20, ${gain(30)} at 30`);
   });
 
-  it("halves arrows against swordsmen's shields", () => {
-    // In the volleys alone, archers kill half as many swordsmen as spearmen (per soldier, same armour aside).
-    const volleys = (target: UnitType) => {
-      const r = resolveBattle([{ unit: "archers", soldiers: 160 }], [{ unit: target, soldiers: 10000 }], ROUGH, null);
-      return r.defenderLosses;
-    };
-    assert.ok(Math.abs(volleys("swordsmen") / volleys("spearmen") - 0.5) < 0.05);
+  it("gives a bonus against mounted units or units on foot, never both", () => {
+    const spearmen = unitStats("spearmen", 1);
+    const cavalry = unitStats("cavalry", 1);
+    const foot = unitStats("militia", 1);
+    assert.equal(meleeBlow(spearmen, cavalry), (spearmen.attack + spearmen.bonusVsMounted) / cavalry.armor);
+    assert.equal(meleeBlow(spearmen, foot), spearmen.attack / foot.armor);
+    assert.equal(meleeBlow(cavalry, foot), (cavalry.attack + cavalry.bonusVsInfantry) / foot.armor);
+    assert.equal(meleeBlow(cavalry, cavalry), cavalry.attack / cavalry.armor);
+  });
+
+  it("lasts as many rounds of missiles as the longest range, and none without missile troops", () => {
+    // Against a crowd that breaks them as soon as it strikes: the crowd strikes once the missiles are done.
+    const crowd = regiments("militia", 100000);
+    const roundsAgainstCrowd = (unit: UnitType) => resolveBattle(regiment(unit), crowd, ROUGH, null).rounds;
+    assert.equal(roundsAgainstCrowd("spearmen"), 1, "no missiles: melee from the first round");
+    assert.equal(roundsAgainstCrowd("skirmishers"), 1 + UNITS.skirmishers.range);
+    assert.equal(roundsAgainstCrowd("archers"), 1 + UNITS.archers.range);
   });
 
   it("gives spearmen their anti-cavalry only against horsemen", () => {

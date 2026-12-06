@@ -55,7 +55,7 @@ describe("experience levels", () => {
     const veteran = unitStats("spearmen", 1, 6);
     assert.equal(veteran.attack, basic.attack + 30);
     assert.equal(veteran.armor, basic.armor + 30);
-    assert.equal(veteran.ranged, basic.ranged);
+    assert.equal(veteran.missiles, basic.missiles);
     const elite = unitStats("spearmen", 3);
     assert.equal(unitStats("spearmen", 3, 2).attack, elite.attack + 10);
   });
@@ -77,7 +77,7 @@ describe("earning experience", () => {
     const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(sum(result.attackerKills) - result.defenderLosses) < 1e-6);
     assert.ok(Math.abs(sum(result.defenderKills) - result.attackerLosses) < 1e-6);
-    // Archers loose volleys before the melee: per soldier they kill more than militia.
+    // Archers shoot before the melee: per soldier they kill more than militia.
     assert.ok(result.attackerKills[1] / mine[1].soldiers > result.attackerKills[2] / mine[2].soldiers);
   });
 

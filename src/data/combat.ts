@@ -2,19 +2,18 @@
 export const COMBAT = {
   /**
    * Soldiers each soldier kills per round, times its attack over the target's
-   * armor (or its ranged over arrowDivisor). Sets how many rounds a battle
+   * armor (or its missiles over piercingArmor). Sets how many rounds a battle
    * lasts, not who wins.
    */
   killRate: 0.06,
   /**
-   * Ranged is divided by this, since arrows ignore armor and so have no armor
-   * to be measured against: it's about what a line soldier's armor is worth.
+   * What armor-piercing blows and missiles strike against, whatever the
+   * target wears: the lightest armor in the game, so piercing is never worse
+   * than a plain blow and is worth more the heavier the target's armor.
    */
-  arrowDivisor: 10,
-  /** Rounds of volleys before the lines meet, when only ranged troops fight. */
-  volleys: 2,
-  /** Arrows count this much against mounted troops, and only in the first volley: horsemen close fast. */
-  rangedVsMounted: 0.5,
+  piercingArmor: 10,
+  /** Missiles count this much against mounted troops, and only in the first round: horsemen close fast. */
+  missilesVsMounted: 0.5,
   /** Movement each regiment that attacks spends on the battle. With less left, it spends what it has. */
   attackMovementCost: 6,
   /** How far a routed army flees, in tiles. With nowhere to go, it fights to the death. */
@@ -43,7 +42,7 @@ export const COMBAT = {
   roundRandomness: 0.9,
   /**
    * How many rounds a battle usually lasts, for the quick strength estimate
-   * (battleStrength): volleys and the charge count for their share of it.
+   * (battleStrength): missiles and the charge count for their share of it.
    */
   typicalRounds: 8,
   /** Battles fought out, with the dice, to estimate the odds shown before an attack. */

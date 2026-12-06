@@ -234,6 +234,40 @@ so.
 
 ## Combat
 
+- **The stat tree and a two-tier roster** (replacing the named-unit bonuses
+  below). The old matchup table grew out of the first three-unit triangle,
+  with a bonus against one named unit wedging in each new unit (swordsmen +30
+  against spearmen, cavalry +30 against swordsmen and skirmishers), and
+  balancing kept fighting it. The player asked for a stat tree like other
+  strategy games', where counters fall out of a few general stats:
+  `armorPiercing` (a share of attack that strikes as if the target wore armor
+  10, so worth more the heavier the target's armor), `bonusVsMounted` /
+  `bonusVsInfantry` (against a class, never a named unit), `charge`,
+  `missiles` + `range` (more range, more shots: the missile phase lasts as
+  long as the longest range in the battle, so a battle with no missile troops
+  starts in melee) and `shield` (the share of missiles blocked). The old
+  values carried over couldn't reproduce the old table: piercing can't single
+  out spearmen when they and swordsmen share armor 30. So the player chose a
+  new roster, modelled on the gold-unit / cheap-counter split: three **power
+  units** (swordsmen break the cheap lines, archers shoot down infantry,
+  cavalry run down shooters) and two **cheap counters**, poor at everything
+  but their target (spearmen stop cavalry, skirmishers stop archers). Values,
+  swept against "must beat" (≥ 70% one against one, attacking) and "must lose
+  to" (≤ 30%): swordsmen 40/30, piercing 0.3, no shields (so archers beat
+  them); spearmen 20/25, +70 against mounted; skirmishers 15/15, javelins 30,
+  range 1, shields 0.7, 160 gold; archers missiles 60, range 2; cavalry armor
+  25, +30 against infantry. Cheap counters first had all-round stats (spearmen
+  30/30, skirmishers 20/20) and won as pure armies at equal gold (86% / 74%);
+  making them specialists fixed it. Result: every target met; worth per 100
+  gold at 1,500 gold 0.59–0.68 for every line unit; in full stacks the power
+  units lead per regiment slot (0.69–0.74) and skirmishers trail (0.48), as a
+  cheap counter should. In whole games (8 seeds, both modes) no invalid
+  orders, stuck turns or debt; battles are shorter (median 5 → 3 rounds: the
+  two empty volley rounds are gone); the AI's mix spreads out (cavalry 3 → 8%,
+  skirmishers 6 → 9%, spearmen 28 → 21%). Not settled: AI income came out
+  lower (median 534 → 396, ranges overlapping), as in every run on this branch
+  so far; and at elite tier, militia beside a few elite swordsmen still make
+  the best armies the search finds.
 - **Units are stats; battles are fought in rounds.** This replaced a
   rock-paper-scissors table (×1.5 for the advantaged side, one roll decides),
   because the player wanted units to be a combination of attack, armor and
