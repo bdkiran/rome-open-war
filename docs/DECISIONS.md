@@ -806,7 +806,19 @@ so.
   `npm run compare` matched the old scale, ranges included. A flat bonus still
   favours the weak, as the ratio makes it: level 6 is ×2.5 for militia, ×2 for
   spearmen.
-- **Formations: only a regiment's front strikes** (`UnitDef.front`). Militia were
+- **Formations removed; militia 10/10** (replaces the entry below). With the
+  stat tree, militia (20/20, front 40 of 220) came back as filler: at elite
+  tier the best 1,500-gold armies were 3–7 militia beside 2–3 elite swordsmen
+  (86–88%). The player asked to drop the front and try weaker stats. Measured
+  (army report, worth per 100 gold; others 0.52–0.74): full front at 20/20,
+  militia were the best unit (8 militia alone won 91% at 800 gold); at 5/5
+  they were worth nothing or less (adding them made armies worse); at 10/10
+  with the front kept, never chosen. At 10/10 with every soldier fighting
+  they're worth 0.39 at 1,500 gold and 0.32 at elite tier, still as good as
+  before at 800 gold (0.81), and the elite search no longer picks them. The
+  front was the only per-unit formation, so the rule went with it: every
+  soldier strikes, and losses spread by soldiers.
+- **Formations: only a regiment's front strikes** (`UnitDef.front`, since removed). Militia were
   too good for their gold: at equal gold they beat every other unit 99–100% of the
   time, and the player's best plan was militia and high taxes. The cause was the
   battle rule: every soldier struck every round, so twice the soldiers dealt twice
