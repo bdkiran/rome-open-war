@@ -15,7 +15,7 @@ const ROUGH: Battlefield = { defenseBonus: 0, openGround: false };
 const regiment = (unit: UnitType, tier: Tier = 1): Troops[] => [{ unit, soldiers: regimentSize(unit), tier }];
 const wins = (attackers: Troops[], defenders: Troops[], field = OPEN) => resolveBattle(attackers, defenders, field, null).attackerWins;
 
-/** Soldiers of a unit in full regiments and one smaller one for the rest: each fights with its own front. */
+/** Soldiers of a unit in full regiments and one smaller one for the rest. */
 function regiments(unit: UnitType, soldiers: number, tier: Tier = 1): Troops[] {
   const out: Troops[] = [];
   for (let left = soldiers; left > 0; left -= regimentSize(unit)) out.push({ unit, soldiers: Math.min(regimentSize(unit), left), tier });
@@ -141,32 +141,13 @@ describe("stats", () => {
 
   it("gives spearmen their anti-cavalry only against horsemen", () => {
     // Against militia, spearmen do better than militia would; against cavalry, far better.
-    // (Militia's narrow front makes them a blurry yardstick, hence 0.7.)
     const vsMilitia = soldiersToBeat("spearmen", regiment("militia")) / soldiersToBeat("militia", regiment("militia"));
     const vsCavalry = soldiersToBeat("spearmen", regiment("cavalry")) / soldiersToBeat("militia", regiment("cavalry"));
     assert.ok(vsCavalry < vsMilitia * 0.7, `${vsCavalry.toFixed(2)} against cavalry, ${vsMilitia.toFixed(2)} against militia`);
   });
 });
 
-describe("formations", () => {
-  it("lets only a regiment's front strike: two half regiments outfight one full one", () => {
-    const half = UNITS.militia.regimentSize / 2;
-    assert.ok(half > UNITS.militia.front, "each half regiment is wider than the front");
-    const halves: Troops[] = [{ unit: "militia", soldiers: half }, { unit: "militia", soldiers: half }];
-    assert.equal(wins(halves, regiment("militia")), true, "the halves attacking");
-    assert.equal(wins(regiment("militia"), halves), false, "the full regiment attacking");
-  });
-
-  it("lets a regiment no wider than its front fight with every soldier", () => {
-    // Spearmen fight with their whole regiment: two halves are one regiment split.
-    const half = UNITS.spearmen.regimentSize / 2;
-    const halves: Troops[] = [{ unit: "spearmen", soldiers: half }, { unit: "spearmen", soldiers: half }];
-    const whole = resolveBattle(regiment("spearmen"), regiment("militia"), OPEN, null);
-    const split = resolveBattle(halves, regiment("militia"), OPEN, null);
-    assert.equal(split.defenderLosses, whole.defenderLosses);
-    assert.equal(split.rounds, whole.rounds);
-  });
-
+describe("regiments in battle", () => {
   it("breaks a side by its regiments' morale: militia quickly, elites slowly", () => {
     assert.ok(morale("militia") < morale("spearmen") && morale("spearmen") < morale("spearmen", 3));
     const mixed = [...regiment("militia"), ...regiment("spearmen", 3)];
@@ -181,14 +162,6 @@ describe("formations", () => {
     assert.ok(Math.abs(lostBy("militia") - morale("militia")) < 0.01, `militia lost ${lostBy("militia")}`);
     assert.ok(Math.abs(lostBy("spearmen") - morale("spearmen")) < 0.01);
     assert.ok(Math.abs(lostBy("spearmen", 3) - morale("spearmen", 3)) < 0.01);
-  });
-
-  it("lands melee blows on the front, so a mob's rear ranks shield no one", () => {
-    const attackers = regiments("spearmen", 2 * regimentSize("spearmen"));
-    const defenders: Troops[] = [regiment("militia")[0], regiment("spearmen")[0]];
-    const r = resolveBattle(attackers, defenders, ROUGH, null);
-    const lost = (i: number) => 1 - r.defenderSoldiers[i] / defenders[i].soldiers;
-    assert.ok(lost(0) < lost(1), `militia lost ${lost(0).toFixed(2)}, spearmen ${lost(1).toFixed(2)}`);
   });
 
   it("spreads arrows over everyone, by soldiers", () => {

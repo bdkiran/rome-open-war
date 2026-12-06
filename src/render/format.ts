@@ -45,7 +45,7 @@ export function describeAttackArmor(unit: UnitType, tier: Tier, level = 0): stri
 
 /**
  * A unit's special abilities at a tier, e.g. "+60 against mounted", or "" if
- * it has none. A front narrower than the regiment (UnitDef.front) counts as one.
+ * it has none.
  */
 export function describeSpecials(unit: UnitType, tier: Tier): string {
   const s = unitStats(unit, tier);
@@ -56,7 +56,6 @@ export function describeSpecials(unit: UnitType, tier: Tier): string {
     s.bonusVsMounted > 0 ? `+${stat(s.bonusVsMounted)} against mounted` : "",
     s.bonusVsInfantry > 0 ? `+${stat(s.bonusVsInfantry)} against infantry` : "",
     s.shield > 0 ? `Shields block ${Math.round(s.shield * 100)}% of missiles` : "",
-    UNITS[unit].front < UNITS[unit].regimentSize ? `Front: ${UNITS[unit].front} of ${UNITS[unit].regimentSize} fight` : "",
   ].filter(Boolean).join(" · ");
 }
 

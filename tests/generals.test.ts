@@ -209,7 +209,7 @@ describe("gaining and losing generals", () => {
   });
 
   it("he dies with his bodyguard, and both sides hear of it", () => {
-    const { state, attacker, target } = standoff([general(["fierce"], 10), regiment("militia", 30)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
+    const { state, attacker, target } = standoff([general(["fierce"], 10), regiment("militia", 10)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
     const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
     assert.ok(result.ok);
     assert.equal(generalCount(result.state, "rome"), 0);
