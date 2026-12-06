@@ -31,7 +31,7 @@ export interface SimulationOptions {
   from?: GameState;
   /** Changes the starting state before play begins (for tests that need a particular situation). */
   prepare?: (ctx: GameContext, state: GameState) => GameState;
-  /** Called at the start of every round (each time the player's turn comes up). */
+  /** Called at the start of every round, whether or not the player is still alive. */
   onRound?: (state: GameState) => void;
   /** Called after each AI action that went through, with the state before and after it. */
   onAction?: (before: GameState, action: Action, factionId: string, after: GameState) => void;
@@ -80,10 +80,16 @@ export function simulate(options: SimulationOptions): SimulationResult {
   };
   const started = performance.now();
 
+  // Once a round, at its start, whoever is still alive: in an open game the
+  // player is often conquered early, and the round must still be counted.
+  let lastRound = 0;
   while (state.turn <= options.turns && !winner(state)) {
+    if (state.turn !== lastRound) {
+      lastRound = state.turn;
+      options.onRound?.(state);
+    }
     const faction = currentFaction(state);
     if (faction.controller === "human") {
-      options.onRound?.(state);
       for (const city of citiesOf(state, faction.id).filter((c) => c.unsettled)) {
         state = keep(mustApply(ctx, state, faction.id, { type: "settleCity", cityId: city.id, choice: "occupy" }));
       }
