@@ -17,6 +17,13 @@ export const AI = {
   baseGarrison: 2,
   capitalGarrison: 3,
   /**
+   * ...and a city with no foreign city (Rebels' included) within threatRadius
+   * tiles: nothing near it to fear. Half of the AI's cities are such, and the
+   * flat minimum kept 61% of its regiments at home. Never 0: an empty city
+   * counts as an emergency and hires at once. A capital keeps capitalGarrison.
+   */
+  interiorGarrison: 1,
+  /**
    * The AI moves its capital (free, at any time) to the city that would raise
    * the order of all its cities, added up, by at least this much.
    */

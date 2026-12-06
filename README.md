@@ -917,7 +917,8 @@ to expect from them:
   army to it. The garrison sallies at even odds, attacks at poor odds once
   surrender is two turns away, and makes a **last stand** at any odds on its
   final turn of supplies.
-- They garrison cities against nearby enemies (a city under 2,000 people
+- They keep 2 regiments in each city (3 in the capital, 1 in a city with no
+  foreign city within 6 tiles), and garrison cities against nearby enemies (a city under 2,000 people
   trains only when it's empty or threatened, and an empty or threatened city
   that can't train hires mercenaries, and a damaged mercenary regiment is
   topped up where it stands), build walls near their
@@ -930,6 +931,7 @@ to expect from them:
   they have no unit building or in an emergency. Armies gather in the nearest
   city with a unit building and the people to train, counting a better building
   as a shorter march, and any city with 4 regiments to spare sends them out.
+  Fewer spare regiments march, city by city, to the muster city.
   With gold to spare and upkeep a small part of their income, field regiments
   come before other buildings. Once a border city's
   buildings are seen to, they keep two scouts (one more per 5 cities) a few
@@ -940,7 +942,8 @@ to expect from them:
   Senate, buying no other buildings, watchtowers or new scouts, and training
   no new regiments once they have 3 per city. Armies still march and fight,
   regiments still retrain, and a besieged city ends the saving.
-- They raise taxes when in debt and lower them once recovered, and tax a
+- They raise taxes when in debt and lower them once recovered (and if upkeep
+  still outruns income, disband their costliest regiment, spare ones first), and tax a
   city high once it's full (it can't grow anyway), but never so high that
   its order would fall into unrest: a city that would sink into unrest even
   on normal taxes gets low taxes. They keep enough soldiers in a city to

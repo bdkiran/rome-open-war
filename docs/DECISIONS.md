@@ -688,6 +688,47 @@ so.
   won before the last turn in at least half the games (median turn 31), where before
   it won in under half, so battles there fell 268 → 96: a strong player who sees
   from turn 1 snowballs sooner.
+- **Spare regiments march to the muster city; inland cities keep 1 regiment**
+  (`AI.interiorGarrison` 1). Still 90% of AI regiments sat in cities. Not for order:
+  over 8 seeds (open / garrisoned / runaway alike), garrison regiments were 61% the
+  flat minimum (2 a city, 3 in the capital), 21% stranded (1-3 beyond a city's need,
+  outside the muster city, too few to launch), 10-11% a field army being raised at
+  the muster city, 7% against enemy armies near and 0.2% for order: soldiers for
+  order are needed only below 30, which takes a fresh conquest. Half of AI
+  city-rounds were in cities with no foreign city within 6 tiles, holding 3.0
+  regiments. Over half the stranded regiments came from the muster city moving
+  (16% of rounds; the target moves in 31%). Now spare regiments too few to launch
+  march to the muster city, hopping only between our own cities they reach in a
+  turn (a small group in the open is a field army, which marches at the target),
+  and a city with no foreign city within `AI.threatRadius` keeps 1 regiment
+  (capitals keep 3; never 0, since an empty city hires at once). Each alone did
+  little: marching had few spares to move, and with thinner garrisons alone the
+  freed regiments just stayed (stranded 22% to 30%). An inland capital at 2 added
+  nothing clear.
+
+  | Open / garrisoned / runaway | Before | Spares march | Inland 1 | Both (chosen) |
+  |---|---|---|---|---|
+  | AI regiments in the field, % | 9 / 11 / 10 | 11 / 13 / 11 | 13 / 14 / 13 | 14 / 17 / 15 |
+  | Garrison regiments per city | 3.5 | 3.2 | 3.1 | 2.8 |
+  | Player's cities at the end, garrisoned / runaway | 3 / 13 | 1 / 12 | 1 / 14 | 0 / 2 |
+  | Battles | 251 / 238 / 96 | 242 / 233 / 239 | 281 / 249 / 206 | 318 / 282 / 296 |
+  | Cities not with first owner, end | 34 / 34 / 26 | 38 / 37 / 31 | 37 / 37 / 33 | 40 / 39 / 36 |
+  | Factions fallen | 4 / 3 / 4 | 6 / 6 / 4 | 6 / 4 / 6 | 8 / 8 / 7 |
+  | Largest faction's cities, end | 11 / 12 / 14 | 14 / 13 / 13 | 12 / 12 / 16 | 15 / 16 / 16 |
+  | AI net income | 471 / 398 / 94 | 527 / 452 / 356 | 501 / 400 / 285 | 494 / 467 / 336 |
+
+  No revolts or Unrest, low taxes in 1% of city-turns, rebels unchanged, no debt,
+  invalid orders or stuck turns. The runaway player no longer wins early in most
+  games, and usually collapses (its median end is 2 cities, range 0-16). AI soldiers
+  fall about 20% (more fighting), and the map consolidates faster: more factions
+  fall and the biggest ends bigger. A quarter of garrison regiments are still
+  stranded, in cities too far from the muster city to hop.
+  - **An AI in debt with upkeep above income disbands** its costliest regiment, one
+    at a time, those beyond its cities' needs first (never a general, not while
+    relieving a besieged city). With this change the `npm test` game's Thrace, down
+    to one city, hired a mercenary while besieged and then stayed in debt from turn
+    30: raising taxes was all the AI could do, and nothing cut upkeep. It now
+    disbands the mercenary and is out of debt in 3 turns.
 - **The AI occupies.** The three fates are balanced for gold, each winning over its
   own horizon, but occupy was out of the AI's reach by rule and it exterminated under
   300 gold, so it razed most of what it took. Allowing for how long cities are really

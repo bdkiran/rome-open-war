@@ -32,10 +32,12 @@ import {
 import {
   attackOptions,
   canMerge,
+  canDisband,
   canMove,
   factionUpkeep,
   mercenaryCost,
   reachableTiles,
+  regimentUpkeep,
   upkeepFor,
 } from "@/systems/armies.js";
 import { canHire, canTopUp, topUpPlan } from "@/systems/mercenaries.js";
@@ -75,7 +77,8 @@ import { costToTarget } from "@/systems/pathfinding.js";
  *      Pull field armies back when an adjacent enemy outmatches them, and
  *      send battered ones (under AI.regroupBelow of full strength) home to refill.
  *   3. Send surplus regiments from the muster city toward the target once
- *      they're big enough to survive a sally by its defenders.
+ *      they're big enough to survive a sally by its defenders. Spare
+ *      regiments too few to launch march, city by city, to the muster city.
  *   4. March field armies toward the target and besiege it when they arrive,
  *      or bring them home when there's no target.
  *
@@ -106,11 +109,13 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
     settleAction(ctx, seen, factionId) ??
     capitalAction(ctx, seen, factionId) ??
     taxAction(ctx, seen, factionId, plan) ??
+    disbandAction(ctx, seen, factionId, plan) ??
     mergeAction(seen, factionId) ??
     attackAction(ctx, real, seen, factionId, plan, visible) ??
     gatherAction(ctx, real, seen, factionId) ??
     retreatAction(ctx, real, seen, factionId) ??
     launchAction(ctx, real, seen, factionId, plan) ??
+    reinforceAction(ctx, real, seen, factionId, plan) ??
     joinAction(ctx, real, seen, factionId, plan) ??
     advanceAction(ctx, real, seen, factionId, plan) ??
     trainingAction(ctx, seen, factionId, plan, "defense") ??
@@ -196,6 +201,28 @@ function taxAction(ctx: GameContext, state: GameState, factionId: FactionId, pla
   return null;
 }
 
+
+/**
+ * In debt with upkeep above income (taxes already raised by taxAction), the
+ * AI disbands its costliest regiment, one at a time, choosing first among the
+ * regiments beyond what its cities need. Without it, a one-city faction that
+ * hired a mercenary while besieged stayed in debt for ever: nothing else cuts
+ * upkeep. Not while relieving a besieged city, and never a general.
+ */
+function disbandAction(ctx: GameContext, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
+  if (plan.relief || (getFaction(state, factionId)?.gold ?? 0) >= 0) return null;
+  if (factionIncome(ctx, state, factionId) >= factionUpkeep(state, factionId)) return null;
+  const options = armiesOf(state, factionId).flatMap((army) => {
+    const city = cityAt(state, army.tile);
+    const keep = city?.owner === factionId ? plan.garrisonNeed.get(city.id) ?? 0 : 0;
+    const spare = army.regiments.length - keep;
+    return army.regiments
+      .filter((r) => !r.general && canDisband(state, factionId, army.id, [r.id]).ok)
+      .map((r) => ({ army, r, spare: spare > 0 }));
+  });
+  const best = options.sort((a, b) => Number(b.spare) - Number(a.spare) || regimentUpkeep(b.r) - regimentUpkeep(a.r))[0];
+  return best ? { type: "disbandRegiments", armyId: best.army.id, regimentIds: [best.r.id] } : null;
+}
 
 /** Merge damaged regiments of the same type into fuller ones. It's free. */
 function mergeAction(state: GameState, factionId: FactionId): Action | null {
@@ -419,6 +446,40 @@ function launchAction(ctx: GameContext, real: GameState, state: GameState, facti
     const regimentIds = group.map((r) => r.id);
     const step = stepToward(ctx, real, state, army, regimentIds, target.tile);
     if (step) return { type: "moveArmy", armyId: army.id, regimentIds, to: step };
+  }
+  return null;
+}
+
+/**
+ * Gathers spare regiments in the muster city: a city's regiments beyond its
+ * garrison need, too few to launch on their own, march to the muster city,
+ * or to one of our cities on the way that they reach this turn, so they're
+ * never left in the open, where they'd be a small field army marching at the
+ * target. Without it a fifth of the AI's regiments sat stranded in cities that
+ * didn't need them, mostly left behind when the muster city moved. Generals
+ * are left to joinAction. Not while relieving a besieged city.
+ */
+function reinforceAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
+  const { muster } = plan;
+  if (plan.relief || !muster) return null;
+  const own = citiesOf(state, factionId).filter((c) => !c.besiegedBy);
+  const room = (tile: TileId) => ARMY_RULES.maxRegiments - (armyAt(state, tile)?.regiments.length ?? 0);
+  const toMuster = (tile: TileId) => ctx.topology.distance(tile, muster.tile);
+  for (const city of own) {
+    if (city.id === muster.id) continue;
+    const army = armyAt(state, city.tile);
+    if (!army || army.owner !== factionId) continue;
+    const spare = army.regiments.length - (plan.garrisonNeed.get(city.id) ?? 0);
+    if (spare <= 0 || spare >= AI.minLaunchRegiments) continue;
+    const group = army.regiments.filter((r) => r.movementLeft > 0 && !r.general && !battered([r])).slice(0, spare);
+    if (group.length === 0) continue;
+    const regimentIds = group.map((r) => r.id);
+    const reach = reachableTiles(ctx, real, army, regimentIds);
+    const stop = own
+      .filter((c) => c.id !== city.id && reach.has(c.tile) && toMuster(c.tile) < toMuster(city.tile) && room(c.tile) >= group.length)
+      .sort((a, b) => toMuster(a.tile) - toMuster(b.tile))[0];
+    if (!stop || !canMove(ctx, real, factionId, army.id, regimentIds, stop.tile).ok) continue;
+    return { type: "moveArmy", armyId: army.id, regimentIds, to: stop.tile };
   }
   return null;
 }
