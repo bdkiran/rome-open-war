@@ -904,7 +904,9 @@ to expect from them:
   storming it, retreat from stronger armies, gather armies that can reach
   each other into one, bring battered armies (under half strength) home to
   refill, and march on the enemy
-  city that's cheapest to take, whoever owns it. They besiege it and wait for
+  city that's cheapest to take. **They gang up on the leader:** the faction
+  holding the most cities (6 or more, strictly the most), you included,
+  has its cities count as half as hard to take. They besiege it and wait for
   it to surrender or for good odds to storm it once their siege works allow,
   and once they're camped outside a city they stick with it.
 - **They defend their cities hard.** When one is besieged, they raise taxes,

@@ -12,7 +12,9 @@
  * worktree, built there and removed afterwards; uncommitted changes count as
  * the current code. Games run in parallel, one Node process each (--jobs to
  * limit them). --garrison gives the passive player strong garrisons, as in
- * `npm run simulate`.
+ * `npm run simulate`. --runaway has the AI play the player's faction from a
+ * head start, as a stand-in for a strong human (versions before it ignore it,
+ * so compare it between runs of the current code).
  *
  * Each game runs in a worker process started with the register hook of the
  * version it plays, so the `@/` imports below the worker resolve to that
@@ -39,6 +41,13 @@ interface GameMetrics {
   battleRounds: number;
   maxRoundsShare: number;
   earlyConquests: number;
+  leaderTargeted: number;
+  playerTargeted: number;
+  leaderRounds: number;
+  largest30: number;
+  largest60: number;
+  largestEnd: number;
+  largestLead: number;
   earlyTreasury: number;
   earlyBuildings: number;
   merges: number;
@@ -143,6 +152,13 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "battleRounds", label: "...rounds each, median ×10" },
   { key: "maxRoundsShare", label: "...fought to the round limit, %" },
   { key: "earlyConquests", label: "Cities not with first owner, turn 30" },
+  { key: "leaderTargeted", label: "AI attacks and sieges on the faction with most cities, %" },
+  { key: "playerTargeted", label: "AI attacks and sieges on the player, %" },
+  { key: "leaderRounds", label: "Rounds with a leader (most cities, strictly, 6+)" },
+  { key: "largest30", label: "Largest faction's cities, turn 30" },
+  { key: "largest60", label: "...turn 60" },
+  { key: "largestEnd", label: "...at the end" },
+  { key: "largestLead", label: "...its lead over the second, at the end" },
   { key: "earlyTreasury", label: "Median AI treasury, turn 10" },
   { key: "earlyBuildings", label: "AI building levels by turn 20" },
   { key: "merges", label: "AI merges" },
@@ -335,6 +351,18 @@ async function runWorker(): Promise<void> {
   const fighting = { rounds: [] as number[], atLimit: 0, early: 0, merges: 0 };
   // The opening: how much gold the AI holds, and how much it has built.
   const opening = { treasury: 0, buildings: 0 };
+  // Who the AI goes after: the faction with the most cities, and the player.
+  const targets = { all: 0, leader: 0, player: 0, leaderRounds: 0, largest: {} as Record<number, number> };
+  const cityCounts = (s: GameState) => {
+    const held = new Map<string, number>();
+    for (const c of Object.values(s.cities)) if (c.owner !== "rebels") held.set(c.owner, (held.get(c.owner) ?? 0) + 1);
+    return [...held.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  /** The faction holding strictly the most cities, of any number; null on a tie. */
+  const mostCities = (s: GameState): string | null => {
+    const [first, second] = cityCounts(s);
+    return first && (!second || second[1] < first[1]) ? first[0] : null;
+  };
   // Chases: battles against remnants, battered armies lingering abroad, and where beaten armies run.
   const regimentSizeOf: (unit: string) => number = await load("src/data/units.js").then((m) => m.regimentSize ?? (() => 100), () => () => 100);
   const chase = { remnant: 0, battered: 0, stragglers: 0, flights: 0, farther: 0 };
@@ -353,6 +381,7 @@ async function runWorker(): Promise<void> {
     turns: Number(option("turns")),
     seed,
     garrison: flag("garrison"),
+    runaway: flag("runaway"),
     prepare: (c: unknown, s: GameState) => {
       ctx = c;
       return s;
@@ -365,6 +394,11 @@ async function runWorker(): Promise<void> {
       const aiNow = s.factions.filter((f) => f.alive && f.controller === "ai" && f.id !== "rebels");
       if (s.turn === 10) opening.treasury = median(aiNow.map((f) => f.gold));
       if ((s.turn === 10 || s.turn === 30 || s.turn === 60) && !upkeepAt[s.turn]) upkeepAt[s.turn] = upkeepNow(s);
+      {
+        const ranked = cityCounts(s);
+        if (ranked[0] && ranked[0][1] >= 6 && (!ranked[1] || ranked[1][1] < ranked[0][1])) targets.leaderRounds++;
+        if (s.turn === 30 || s.turn === 60) targets.largest[s.turn] = ranked[0]?.[1] ?? 0;
+      }
       if (s.turn === 20) {
         const aiIdsNow = new Set(aiNow.map((f) => f.id));
         opening.buildings = Object.values(s.cities)
@@ -477,6 +511,15 @@ async function runWorker(): Promise<void> {
         const soldiers = (s: GameState) => Object.values(s.armies).reduce((n, a) => n + a.regiments.reduce((m, r) => m + r.soldiers, 0), 0);
         mercenaries.toppedUp += soldiers(after) - soldiers(before);
       }
+      if ((action.type === "attack" || action.type === "besiege") && before.factions.find((f) => f.id === factionId)?.controller === "ai") {
+        const city = Object.values(before.cities).find((c) => c.tile === action.target);
+        const owner = city?.owner ?? Object.values(before.armies).find((a) => a.tile === action.target)?.owner;
+        if (owner) {
+          targets.all++;
+          if (owner === mostCities(before)) targets.leader++;
+          if (before.factions.find((f) => f.id === owner)?.controller === "human") targets.player++;
+        }
+      }
       if (action.type === "besiege") {
         const city = Object.values(before.cities).find((c) => c.tile === action.target);
         if (city && city.buildings.walls > 0) sieges.laid++;
@@ -531,6 +574,13 @@ async function runWorker(): Promise<void> {
     battleRounds: Math.round(median(fighting.rounds) * 10),
     maxRoundsShare: percent(fighting.atLimit, fighting.rounds.length),
     earlyConquests: fighting.early,
+    leaderTargeted: percent(targets.leader, targets.all),
+    playerTargeted: percent(targets.player, targets.all),
+    leaderRounds: targets.leaderRounds,
+    largest30: targets.largest[30] ?? 0,
+    largest60: targets.largest[60] ?? 0,
+    largestEnd: cityCounts(state)[0]?.[1] ?? 0,
+    largestLead: (cityCounts(state)[0]?.[1] ?? 0) - (cityCounts(state)[1]?.[1] ?? 0),
     earlyTreasury: opening.treasury,
     earlyBuildings: opening.buildings,
     merges: fighting.merges,
@@ -715,6 +765,7 @@ function playGame(script: string, root: string, seed: number, turns: number): Pr
     "--import", pathToFileURL(join(root, "tests", "register.mjs")).href,
     script, "--worker", "--root", root, "--seed", String(seed), "--turns", String(turns),
     ...(flag("garrison") ? ["--garrison"] : []),
+    ...(flag("runaway") ? ["--runaway"] : []),
   ];
   return new Promise((done, fail) => {
     const child = spawn(process.execPath, workerArgs, { stdio: ["ignore", "pipe", "pipe"] });

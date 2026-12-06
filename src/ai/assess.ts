@@ -9,6 +9,7 @@ import {
   type GameState,
 } from "@/core/state.js";
 import { AI } from "@/data/ai.js";
+import { isRebels } from "@/data/rebels.js";
 import { ARMY_RULES, LINE_UNITS, regimentSize, UNIT_TYPES, type UnitType, UNITS } from "@/data/units.js";
 import { sideStrength, type Troops } from "@/systems/combat.js";
 import { bestTier, trainableUnits } from "@/systems/recruitment.js";
@@ -102,6 +103,7 @@ function chooseTarget(ctx: GameContext, state: GameState, factionId: FactionId):
   const own = citiesOf(state, factionId);
   const land = landmasses(ctx, state.tiles);
   const committed = committedTargets(ctx, state, factionId);
+  const leader = leaderOf(state);
   let best: { target: City; muster: City; score: number; committed: boolean } | null = null;
 
   for (const city of Object.values(state.cities)) {
@@ -135,11 +137,39 @@ function chooseTarget(ctx: GameContext, state: GameState, factionId: FactionId):
     if (city.besiegedBy && city.besiegedBy !== factionId) continue;
 
     const isCommitted = committed.has(city.id);
-    const score = defenderStrength(state, city) + distance * AI.distanceWeight;
+    const score = targetCost(state, city, distance, leader);
     const better = !best || (isCommitted && !best.committed) || (isCommitted === best.committed && score < best.score);
     if (better) best = { target: city, muster, score, committed: isCommitted };
   }
   return { target: best?.target ?? null, muster: best?.muster ?? null };
+}
+
+/**
+ * How costly a city looks as a target, `distance` tiles from our nearest city:
+ * its defenders, plus AI.distanceWeight a tile, times AI.leaderTargetWeight if
+ * `leader` (see leaderOf) holds it. The AI goes for the lowest.
+ */
+export function targetCost(state: GameState, city: City, distance: number, leader: FactionId | null): number {
+  const weight = city.owner === leader ? AI.leaderTargetWeight : 1;
+  return (defenderStrength(state, city) + distance * AI.distanceWeight) * weight;
+}
+
+/**
+ * The faction running away with the game, whom the AI gangs up on: the one
+ * holding the most cities, if strictly more than any other and at least
+ * AI.leaderCities. Null if there's none. The Rebels never count. City owners
+ * are known to everyone, so the AI's fogged view sees the same leader.
+ */
+export function leaderOf(state: GameState): FactionId | null {
+  const held = new Map<FactionId, number>();
+  for (const city of Object.values(state.cities)) {
+    if (isRebels(city.owner)) continue;
+    held.set(city.owner, (held.get(city.owner) ?? 0) + 1);
+  }
+  const ranked = [...held.entries()].sort((a, b) => b[1] - a[1]);
+  const [first, second] = ranked;
+  if (!first || first[1] < AI.leaderCities || (second && second[1] === first[1])) return null;
+  return first[0];
 }
 
 /** Enemy cities this faction has committed to: ones it's besieging, and ones its field armies stand next to. */

@@ -614,6 +614,38 @@ so.
   net income -29% (upkeep 11% to 16% of income, and more war), level-3 cities 15
   to 11 (one more than the 3 we meant to allow), watchtowers 13 to 24 (they stay
   ahead of the army, and got more gold). Regiments remained 98% basic tier.
+- **The AI gangs up on the leader** (`AI.leaderTargetWeight` 0.5,
+  `AI.leaderCities` 6; the AI half of `docs/proposals/late-game-pressure.md`).
+  The playtest found games decided early: the AI took the cheapest city
+  whoever owned it, and only 5–8% of its attacks and sieges hit the faction
+  with the most cities. Now a city of the leader (strictly the most cities,
+  6+) scores half its cost in `chooseTarget`; committed targets still come
+  first. The proposal's leader was "3+ key cities", but no faction held more
+  than 2 in any run, so it would never fire.
+  - **Measured in normal games** (8 seeds, open / garrisoned, the leader always
+    an AI): attacks on the faction with most cities 7 / 6% → 9 / 8% at ×0.5
+    (and at ×0.75 and ×0.25), the largest faction at the end 12 / 14 → 13 / 12
+    cities, within the spread between seeds; cities changing hands and factions
+    fallen within the spread, no debt. Most factions can't reach a far-off
+    leader, so in AI-only games the rule barely shows.
+  - **Measured with a runaway player** (`compare --runaway`: the AI plays Rome
+    from full 10-regiment armies and 3× gold, a stand-in for a strong human; the
+    simulation's passive player can never lead), 8 seeds:
+
+    | | No rule | ×0.5 (chosen) | ×0.25 |
+    |---|---|---|---|
+    | AI attacks and sieges on the player | 14% | 24% | 21% |
+    | Largest faction's cities, turn 30 / end | 16 / 19 | 12 / 13 | 13 / 13 |
+    | Its lead over the second, end | 7 | 3 | 3 |
+    | Games won early | at least half (median turn 53) | under half | under half |
+
+    Without it a runaway player wins outright in at least half the games; at
+    ×0.5 it stays on top (95 of 100 rounds as leader) but is held to about 13
+    cities. ×0.25 did no better. With upkeep ×1.5 merged in, the conquest balance
+    test read exterminating best for 26% of cities after 100 turns (limit 25%); the
+    player finds those limits arbitrary, so both are now "under half": exterminating
+    mustn't become the usual choice. The player wanted pressure that makes an army
+    worth paying for (see upkeep): this is it, aimed at whoever is ahead.
 - **The AI occupies.** The three fates are balanced for gold, each winning over its
   own horizon, but occupy was out of the AI's reach by rule and it exterminated under
   300 gold, so it razed most of what it took. Allowing for how long cities are really
@@ -1732,8 +1764,8 @@ in detail, and `npm run levers` covers the economy.
 
 ## Backlog and known issues
 
-- The AI doesn't single out the player; it targets whoever is cheapest to
-  take.
+- The AI doesn't single out the player as such; it targets whoever is
+  cheapest to take, and gangs up on the leader (most cities), player or not.
 - Territory can straddle a sea crossing (cosmetic).
 - The test suite plays whole games and checks invariants; there are no unit
   tests of single rules yet, and no automated browser checks.
