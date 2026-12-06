@@ -483,7 +483,7 @@ Militia are big, cheap regiments of poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
-| Militia  | 12       | 20     | 20    | front of 40 (see Battles) | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
+| Militia  | 12       | 10     | 10    | —                        | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
 | Spearmen | 12       | 20     | 25    | +70 against mounted      | 180 soldiers | 180 gold                  | about 3 gold a turn         | a Barracks       |
 | Swordsmen | 12      | 40     | 30    | Armor-piercing 30%       | 140 soldiers | 189 gold | about 3 gold a turn | a Barracks |
 | Skirmishers | 12    | 15     | 15    | Missiles 30, range 1 (javelins); shields block 70% of missiles | 160 soldiers | 160 gold | about 3 gold a turn | an Archery range |
@@ -709,12 +709,6 @@ A battle is fought in **rounds**:
    against a city.
 3. Each regiment's blows are spread over the enemy's regiments by size, and
    each round has a large element of luck.
-   Only a regiment's **front** strikes in a round: Militia fight 40 of their
-   220, every other unit its whole regiment. The rest stand behind, take
-   their share of the losses and step up as the front falls, so a big
-   regiment lasts longer but doesn't hit harder. In melee the blows land
-   on the front too, so a mob's rear ranks shield no one; arrows and
-   javelins fall on anyone.
 4. A side **breaks** when its morale gives out. Each regiment's **morale** is
    the share of its soldiers it will lose before it runs: Militia 25%, line
    units 50%, advanced 60%, elite 70%, a general's bodyguard 70%. A side

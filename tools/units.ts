@@ -49,7 +49,7 @@ function army(spec: [UnitType, number][]): Troops[] {
 
 /**
  * As many soldiers of a unit as `gold` buys, in full regiments and one
- * smaller one for the rest: each regiment fights with its own front.
+ * smaller one for the rest.
  */
 function bought(unit: UnitType, gold: number): Troops[] {
   let soldiers = Math.round(gold / goldPerSoldier(unit));
@@ -132,6 +132,5 @@ header("", 34);
 row("Gold a regiment", UNIT_TYPES.map((u) => wholeGold(goldPerSoldier(u) * UNITS[u].regimentSize)));
 row(`Upkeep a turn per ${BUDGET} gold`, UNIT_TYPES.map((u) => ((UNITS[u].upkeep * TIERS[tierOf(u)].cost * BUDGET) / goldPerSoldier(u)).toFixed(1)));
 row("Movement", UNIT_TYPES.map((u) => UNITS[u].movement));
-row("Front (soldiers striking a round)", UNIT_TYPES.map((u) => `${UNITS[u].front} of ${UNITS[u].regimentSize}`));
 const fleeing = 600;
 row(`Rout of ${fleeing}, ${BUDGET} gold chasing`, UNIT_TYPES.map((u) => routLosses(fleeing, bought(u, BUDGET))));

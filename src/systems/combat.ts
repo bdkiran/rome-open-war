@@ -54,12 +54,8 @@ import { isGeneral, leadershipOf, reportFallen, rewardVictors, strikeGenerals } 
 // its attack over the target's armor. Its armor-piercing share strikes as if
 // the target wore only COMBAT.piercingArmor; a unit adds its bonus against
 // mounted units (spearmen) or units on foot (cavalry), and attackers add
-// their charge in the first melee round on open ground. Only a regiment's front strikes
-// (UnitDef.front, its formation): the soldiers behind share the losses and
-// step up as the front falls, so numbers buy staying power, not more blows.
-// Losses dealt are spread over the enemy's kinds: in the missile rounds by soldiers
-// (missiles fall on anyone), in melee by their fronts (the blows land on the
-// ranks that fight), so a mob's rear ranks shield no one.
+// their charge in the first melee round on open ground. Losses dealt are
+// spread over the enemy's kinds by their soldiers.
 //
 // The defender deals (1 + defense bonus) times the losses and takes that much
 // less. Each side's general, if it has one, adds his traits (systems/generals.ts).
@@ -97,24 +93,10 @@ interface Kind {
   /** The tier's multiplier: better-drilled troops also weather arrows better. */
   drill: number;
   soldiers: number;
-  /** Soldiers each of its regiments brought to the battle: they shrink together, in proportion. */
-  sizes: number[];
   /** Soldiers it brought to the battle, all regiments together. */
   start: number;
   /** Its morale: the share of its soldiers it loses before it runs (data/units.ts). */
   morale: number;
-}
-
-/**
- * Soldiers of a kind who strike this round: each regiment's front at most
- * (UnitDef.front), the rest waiting behind it. Losses are spread over a
- * kind's regiments by size, so each has shrunk by the same share.
- */
-function strikers(kind: Kind): number {
-  if (kind.start <= 0 || kind.soldiers <= 0) return 0;
-  const front = UNITS[kind.unit].front;
-  const share = kind.soldiers / kind.start;
-  return kind.sizes.reduce((sum, size) => sum + Math.min(size * share, front), 0);
 }
 
 /** Pools a side's troops into kinds, and which kind each troop belongs to. */
@@ -128,11 +110,10 @@ function kindsOf(side: readonly Troops[]): { kinds: Kind[]; kindOf: number[] } {
     let i = keys.indexOf(key);
     if (i < 0) {
       i = keys.push(key) - 1;
-      kinds.push({ unit: t.unit, stats: unitStats(t.unit, tier, level), drill: TIERS[tier].stats, soldiers: 0, sizes: [], start: 0, morale: morale(t.unit, tier) });
+      kinds.push({ unit: t.unit, stats: unitStats(t.unit, tier, level), drill: TIERS[tier].stats, soldiers: 0, start: 0, morale: morale(t.unit, tier) });
     }
     kinds[i].soldiers += t.soldiers;
     kinds[i].start += t.soldiers;
-    kinds[i].sizes.push(t.soldiers);
     return i;
   });
   return { kinds, kindOf };
@@ -192,27 +173,20 @@ export function meleeBlow(from: UnitStats, to: UnitStats, charging = false): num
   return (attack * (1 - piercing)) / to.armor + (attack * piercing) / Math.min(to.armor, COMBAT.piercingArmor);
 }
 
-/**
- * The share of a side's losses each of its kinds takes in a round. Missiles
- * fall on anyone, so in the missile rounds by soldiers; in melee the blows land on
- * the front, so by strikers (UnitDef.front): a loose mob's ranks behind its
- * front don't shield the troops beside it.
- */
-function targetShares(to: readonly Kind[], round: number, phase: number): number[] {
-  const weight = (k: Kind) => (round < phase ? k.soldiers : strikers(k));
-  const total = to.reduce((sum, k) => sum + weight(k), 0);
-  return to.map((k) => (total > 0 ? weight(k) / total : 0));
+/** The share of a side's losses each of its kinds takes in a round: by soldiers. */
+function targetShares(to: readonly Kind[]): number[] {
+  const total = to.reduce((sum, k) => sum + k.soldiers, 0);
+  return to.map((k) => (total > 0 ? k.soldiers / total : 0));
 }
 
 /** Losses a side deals to each of the enemy's kinds in one round, spread over them by targetShares. */
 function dealt(from: readonly Kind[], to: readonly Kind[], round: number, phase: number, charging: boolean): number[] {
-  const shares = targetShares(to, round, phase);
+  const shares = targetShares(to);
   const losses = to.map(() => 0);
   for (const f of from) {
     if (f.soldiers <= 0) continue;
-    const striking = strikers(f);
     to.forEach((t, j) => {
-      if (t.soldiers > 0) losses[j] += striking * COMBAT.killRate * shares[j] * blow(f, t, round, phase, charging);
+      if (t.soldiers > 0) losses[j] += f.soldiers * COMBAT.killRate * shares[j] * blow(f, t, round, phase, charging);
     });
   }
   return losses;
@@ -220,9 +194,9 @@ function dealt(from: readonly Kind[], to: readonly Kind[], round: number, phase:
 
 /** What each of a side's kinds deals to the enemy as a whole in one round, before the kill rate's side-wide factors. */
 function dealtBy(from: readonly Kind[], to: readonly Kind[], round: number, phase: number, charging: boolean): number[] {
-  const shares = targetShares(to, round, phase);
+  const shares = targetShares(to);
   return from.map((f) =>
-    f.soldiers <= 0 ? 0 : to.reduce((sum, t, j) => (t.soldiers > 0 ? sum + strikers(f) * COMBAT.killRate * shares[j] * blow(f, t, round, phase, charging) : sum), 0),
+    f.soldiers <= 0 ? 0 : to.reduce((sum, t, j) => (t.soldiers > 0 ? sum + f.soldiers * COMBAT.killRate * shares[j] * blow(f, t, round, phase, charging) : sum), 0),
   );
 }
 
@@ -381,10 +355,9 @@ function spreadLosses(soldiers: readonly number[], losses: number): number[] {
  * A quick measure of a side's strength against another, without fighting the
  * battle (the AI uses it to choose what to train): its soldiers times the square root of the losses each deals per
  * round against the enemy's mix, averaged over a typical battle
- * (COMBAT.typicalRounds, missiles and charge included). Only the front strikes
- * (UnitDef.front), so the losses dealt count its strikers while staying power
- * counts every soldier. Two sides of equal strength are an even fight. Scaled
- * so that militia within their front, against militia, are just their soldiers.
+ * (COMBAT.typicalRounds, missiles and charge included). Two sides of equal
+ * strength are an even fight. Scaled so that militia against militia are just
+ * their soldiers.
  */
 export function sideStrength(side: readonly Troops[], enemy: readonly Troops[], charging: boolean): number {
   const own = kindsOf(side).kinds;
@@ -396,8 +369,8 @@ export function sideStrength(side: readonly Troops[], enemy: readonly Troops[], 
   const phase = missilePhase(own, theirs);
   let power = 0;
   for (let round = 0; round < COMBAT.typicalRounds; round++) {
-    const shares = targetShares(theirs, round, phase);
-    for (const f of own) theirs.forEach((t, j) => (power += (strikers(f) / soldiers) * shares[j] * blow(f, t, round, phase, charging)));
+    const shares = targetShares(theirs);
+    for (const f of own) theirs.forEach((t, j) => (power += (f.soldiers / soldiers) * shares[j] * blow(f, t, round, phase, charging)));
   }
   const meleeRounds = COMBAT.typicalRounds - phase;
   return soldiers * Math.sqrt(power / meleeRounds);
