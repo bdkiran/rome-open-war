@@ -1,6 +1,9 @@
 # Decision: late-game pressure
 
-- **Status:** Proposed. Not implemented yet.
+- **Status:** The AI turning on the leader is done (see DECISIONS, "The AI gangs up on
+  the leader"), with the leader as the faction holding the most cities (6+), not 3+
+  key cities: no faction ever held more than 2. The fallen capital and the AI chasing
+  key cities are still proposed.
 - **Decides:** three small rules that keep the late game moving: the AI turns on whoever
   is about to win, a fallen capital can break up its empire, and the AI goes after key
   cities once it's strong.

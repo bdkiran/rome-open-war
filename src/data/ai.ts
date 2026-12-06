@@ -50,6 +50,17 @@ export const AI = {
 
   /** When picking a target city, each tile of distance counts like this many defending soldiers. */
   distanceWeight: 40,
+  /**
+   * The leader: the faction holding the most cities, strictly, if it holds at
+   * least this many (about a tenth of the map). AI factions gang up on it.
+   */
+  leaderCities: 6,
+  /**
+   * When picking a target, a city of the leader's scores this times its usual
+   * cost (defenders and distance), so it looks that much easier to take and
+   * nobody runs away with the game unchallenged. The player can be the leader.
+   */
+  leaderTargetWeight: 0.5,
   /** Keep at least this share of income free after upkeep; only emergencies ignore it. */
   upkeepHeadroom: 0.25,
 

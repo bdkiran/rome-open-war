@@ -1,6 +1,7 @@
 /**
  * Plays a whole game with the AI controlling every faction except the
- * player, who just ends their turns (occupying any city that falls to them).
+ * player, who just ends their turns (occupying any city that falls to them),
+ * or, with `runaway`, is played by the AI too, from a head start.
  * Runs the real game code in Node, with no browser. Used by the test suite
  * (tests/) and the balance report (tools/simulate.ts).
  */
@@ -25,13 +26,20 @@ export interface SimulationOptions {
   seed?: number;
   /** Give the passive player a strong garrison in each city, so the AIs fight each other. */
   garrison?: boolean;
+  /**
+   * Stand in for a strong human: the player's faction is played by the AI,
+   * with a head start (RUNAWAY below), so it expands the way a good player
+   * would and the AI's answer to a runaway player can be measured. Not with
+   * `garrison`.
+   */
+  runaway?: boolean;
   /** Freeze every state, so any rule that mutates state instead of copying it throws. */
   freeze?: boolean;
   /** Plays on from this state (a loaded save) instead of starting a new game; `garrison` and `victory` then don't apply. */
   from?: GameState;
   /** Changes the starting state before play begins (for tests that need a particular situation). */
   prepare?: (ctx: GameContext, state: GameState) => GameState;
-  /** Called at the start of every round (each time the player's turn comes up). */
+  /** Called at the start of every round, whether or not the player is still alive. */
   onRound?: (state: GameState) => void;
   /** Called after each AI action that went through, with the state before and after it. */
   onAction?: (before: GameState, action: Action, factionId: string, after: GameState) => void;
@@ -66,6 +74,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
   let state = options.from ?? createGame(ctx, map, scenario, { victory: options.victory, playerFaction: options.playerFaction });
   const player = state.factions.find((f) => f.controller === "human")!.id;
   if (options.garrison && !options.from) state = garrisonCities(state, player);
+  if (options.runaway && !options.from) state = headStart(state, player);
   if (options.prepare) state = options.prepare(ctx, state);
   state = keep(state);
 
@@ -80,10 +89,16 @@ export function simulate(options: SimulationOptions): SimulationResult {
   };
   const started = performance.now();
 
+  // Once a round, at its start, whoever is still alive: in an open game the
+  // player is often conquered early, and the round must still be counted.
+  let lastRound = 0;
   while (state.turn <= options.turns && !winner(state)) {
-    const faction = currentFaction(state);
-    if (faction.controller === "human") {
+    if (state.turn !== lastRound) {
+      lastRound = state.turn;
       options.onRound?.(state);
+    }
+    const faction = currentFaction(state);
+    if (faction.controller === "human" && !options.runaway) {
       for (const city of citiesOf(state, faction.id).filter((c) => c.unsettled)) {
         state = keep(mustApply(ctx, state, faction.id, { type: "settleCity", cityId: city.id, choice: "occupy" }));
       }
@@ -113,7 +128,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
       // An attack waiting on its defender: the AI answers for itself, the passive player always fights.
       while (state.pendingAttack) {
         const defender = state.pendingAttack.defender;
-        const human = defender === player;
+        const human = defender === player && !options.runaway;
         if (human) result.prompts++;
         const answer: Action = human ? { type: "answerAttack", choice: "fight" } : nextAction(ctx, state, defender);
         result.actionsByType[answer.type] = (result.actionsByType[answer.type] ?? 0) + 1;
@@ -143,6 +158,26 @@ function mustApply(ctx: GameContext, state: GameState, factionId: string, action
   const applied = applyAction(ctx, state, factionId, action);
   if (!applied.ok) throw new Error(`${factionId} couldn't ${action.type}: ${applied.reason}`);
   return applied.state;
+}
+
+/**
+ * The runaway player's head start: its gold times RUNAWAY.gold, and every
+ * army it starts with filled to the 10-regiment limit with copies of its own
+ * regiments (the general aside).
+ */
+const RUNAWAY = { gold: 3 };
+
+function headStart(state: GameState, player: string): GameState {
+  const armies = { ...state.armies };
+  let next = state.nextRegimentNumber;
+  for (const army of Object.values(state.armies)) {
+    if (army.owner !== player) continue;
+    const own = army.regiments.filter((r) => !r.general);
+    const copies = Array.from({ length: Math.max(0, 10 - army.regiments.length) }, (_, i) => ({ ...own[i % own.length], id: `reg${next++}` }));
+    armies[army.id] = { ...army, regiments: [...army.regiments, ...copies] };
+  }
+  const factions = state.factions.map((f) => (f.id === player ? { ...f, gold: f.gold * RUNAWAY.gold } : f));
+  return { ...state, armies, factions, nextRegimentNumber: next };
 }
 
 /** Replaces the army in each of the player's cities with six full regiments. */
