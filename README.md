@@ -477,7 +477,7 @@ poor fighters.
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
 | Militia  | 12       | 20     | 20    | front of 40 (see Battles) | 220 soldiers | 99 gold                   | about 2 gold a turn         | any city         |
-| Spearmen | 12       | 30     | 30    | Anti-cavalry +60         | 180 soldiers | 162 gold                  | about 3 gold a turn         | a Barracks       |
+| Spearmen | 12       | 30     | 30    | Anti-cavalry +60         | 180 soldiers | 180 gold                  | about 3 gold a turn         | a Barracks       |
 | Swordsmen | 12      | 35     | 30    | +30 against spearmen; shields halve arrows | 140 soldiers | 189 gold | about 3 gold a turn | a Barracks |
 | Skirmishers | 12    | 25     | 20    | Javelins 35 (1 volley); shields halve arrows and javelins | 160 soldiers | 216 gold | about 3 gold a turn | an Archery range |
 | Archers  | 12       | 10     | 10    | Ranged 60                | 160 soldiers | 216 gold                  | about 3 gold a turn         | an Archery range |
@@ -493,7 +493,7 @@ Each level of the building unlocks a better **tier** of its units:
 | Advanced | 2 (level-2 city) | ×1.3 | ×1.5           | same   |
 | Elite    | 3 (level-3 city) | ×1.6 | ×2.1           | same   |
 
-Every stat is multiplied, so a regiment of elite spearmen (180 soldiers, 341
+Every stat is multiplied, so a regiment of elite spearmen (180 soldiers, 378
 gold, about 6 gold a turn) fights like 288 basic spearmen: a little dearer
 per gold, much cheaper per person. A regiment keeps the tier it was trained
 at, and is marked II or III in its box. Militia come in one tier. A regiment
@@ -537,7 +537,7 @@ marked with a gold dot:
 
 | Mercenaries | Hire     | Upkeep             |
 |-------------|----------|--------------------|
-| Spearmen    | 324 gold | about 6 gold a turn |
+| Spearmen    | 360 gold | about 6 gold a turn |
 | Swordsmen   | 378 gold | about 6 gold a turn |
 | Skirmishers | 432 gold | about 6 gold a turn |
 | Archers     | 432 gold | about 6 gold a turn |

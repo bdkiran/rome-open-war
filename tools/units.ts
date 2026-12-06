@@ -19,6 +19,7 @@ import { createRng } from "@/core/rng.js";
 import { COMBAT } from "@/data/combat.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { TIERS, UNIT_TYPES, UNITS, type Tier, type UnitType } from "@/data/units.js";
+import { wholeGold } from "@/systems/armies.js";
 import { resolveBattle, routLosses, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const args = process.argv.slice(2);
@@ -128,7 +129,7 @@ table("Regiments (stack room)", (g, u) => (g / goldPerSoldier(u) / UNITS[u].regi
 
 console.log("\n4) What battles don't show");
 header("", 34);
-row("Gold a regiment", UNIT_TYPES.map((u) => Math.ceil(goldPerSoldier(u) * UNITS[u].regimentSize)));
+row("Gold a regiment", UNIT_TYPES.map((u) => wholeGold(goldPerSoldier(u) * UNITS[u].regimentSize)));
 row(`Upkeep a turn per ${BUDGET} gold`, UNIT_TYPES.map((u) => ((UNITS[u].upkeep * TIERS[tierOf(u)].cost * BUDGET) / goldPerSoldier(u)).toFixed(1)));
 row("Movement", UNIT_TYPES.map((u) => UNITS[u].movement));
 row("Front (soldiers striking a round)", UNIT_TYPES.map((u) => `${UNITS[u].front} of ${UNITS[u].regimentSize}`));

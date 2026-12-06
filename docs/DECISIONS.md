@@ -827,12 +827,22 @@ so.
     a clear gap between tiers.
   - **Militia aren't for hire** (the player's call). The AI's emergency hire falls back
     to the cheapest unit for hire instead of militia.
-  - **Spearmen are the next to look at (not fixed).** They kept their price from the
-    first three-unit roster (1 / 2 / 3 gold a soldier for spearmen, archers,
-    cavalry), two-thirds of every other line unit's, so at equal gold they beat
-    swordsmen, their own counter (54%), skirmishers (99%) and cavalry (100%). A
-    deep phalanx front of 120 of 180 would make swordsmen beat them 68% on gold
-    with the triangle intact; left for a pass on the other units.
+  - **Spearmen cost 180 gold, not 162** (gold per soldier 0.9 → 1.0). With the army
+    report no longer turning leftover gold into militia (each random army has its own
+    budget, ±25%, and stops at the first regiment it can't afford), spearmen led every
+    setting: 0.96 log-odds per 100 gold at 1,500 gold against 0.62–0.76 for the other
+    line units, and a pure spearmen army won 90% against the field. Narrowing their
+    front was swept first (150 / 120 / 100 of 180) and barely moved them (0.96 / 0.95 /
+    0.91): since melee blows land on the front, a narrow line deals fewer blows but
+    takes fewer too, and only lost harder to swordsmen (16% → 1%). Price did it: 1.1
+    (198 gold) brought them to 0.77 against swordsmen 0.72, but the player kept them a
+    cheap counter at 1.0: 0.85 against 0.73, the pure army 85%, every one-regiment
+    matchup unchanged. The rest (archers, skirmishers, cavalry at 0.60–0.62) is for a
+    stats pass across the board. Full stacks (gold ignored) don't move: ten swordsmen
+    or archers beat ten spearmen (80% / 82%). In whole games (8 seeds, both modes) no
+    invalid orders, stuck turns or debt; AI income and factions fallen came out lower
+    but within the seed spread. Gold is now rounded up with `wholeGold`, so prices like
+    180 × 1.1 don't pick up floating-point dust (199 instead of 198).
 - **One army per tile, up to 10 regiments**; stacks move at the pace of the
   slowest chosen regiment; moving part of a stack splits it.
 - **Recruitment queue** per city (6 orders), shared by training and
