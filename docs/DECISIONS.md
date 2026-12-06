@@ -505,6 +505,14 @@ so.
 - **Besieged garrisons are shut in**: they can't move, march or lay siege,
   can only attack their besiegers (from their own walls), and only join
   battles against them. Letting them walk out left the city empty for free.
+- **Besieged cities are sealed: no army marches in, its own side's included.**
+  The player saw an army standing beside its besieged city walk in and merge.
+  The AI did it about 6 times a game (8 seeds): relief forces walking in
+  instead of fighting (46 of 54), and outmatched or battered armies retreating
+  into the nearest city. Shut in, they could only sally. Sealing is the plain
+  rule (the player's choice over an AI-only fix): relief must beat the
+  besiegers from outside, as a siege means. Retreats and flight skip besieged
+  cities (flight already did), and attacks no longer route through one.
 
 ## Sieges
 

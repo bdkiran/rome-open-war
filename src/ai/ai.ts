@@ -398,6 +398,7 @@ function nearestCityWithRoom(ctx: GameContext, state: GameState, factionId: Fact
   let best: TileId | null = null;
   let bestDistance = Infinity;
   for (const city of citiesOf(state, factionId)) {
+    if (city.besiegedBy) continue; // sealed: no one gets in
     const there = armyAt(state, city.tile);
     if (there && there.regiments.length + army.regiments.length > ARMY_RULES.maxRegiments) continue;
     const d = ctx.topology.distance(city.tile, army.tile);

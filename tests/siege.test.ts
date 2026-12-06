@@ -90,7 +90,7 @@ describe("a besieged garrison", () => {
     assert.deepEqual(march, { ok: false, reason: SHUT_IN });
   });
 
-  it("can't be used to stage an attack on anyone else by marching in", () => {
+  it("can't be marched into, so it can't be used to stage an attack on anyone else", () => {
     const { ctx, state: besieged, besiegerTile } = romaBesieged();
     const roma = Object.values(besieged.cities).find((c) => c.name === "Roma")!;
     const around = ctx.topology.neighbors(roma.tile).filter((t) => t !== besiegerTile && !ctx.topology.neighbors(t).includes(besiegerTile));
@@ -111,7 +111,7 @@ describe("a besieged garrison", () => {
         field: { id: "field", owner: "rome", tile: far, destination: null, regiments: [reg("f1")] },
       },
     };
-    assert.ok(reachableTiles(ctx, state, state.armies.field, ["f1"]).has(roma.tile), "the field army can march into Roma");
+    assert.ok(!reachableTiles(ctx, state, state.armies.field, ["f1"]).has(roma.tile), "besieged Roma is sealed");
     assert.equal(attackOptions(ctx, state, state.armies.field, ["f1"]).has(outsider), false, "attacked the Macedonians from inside besieged Roma");
   });
 
