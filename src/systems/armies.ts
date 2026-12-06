@@ -172,7 +172,8 @@ export function pickRegiments(army: Army, regimentIds: readonly RegimentId[]): R
  *
  * They can take one step at the start of the turn however costly the terrain,
  * pass through friendly armies, and stop on one if the combined stack stays
- * within the regiment limit. They can't pass enemy armies or enemy cities,
+ * within the regiment limit. They can't pass enemy armies, enemy cities or
+ * any besieged city (sealed, even to its own side),
  * and can't go on past any tile next to an enemy army (its zone of control):
  * they can step into one, but must stop there. Regiments already stopped
  * that way this turn can't move at all, and nor can a besieged garrison: it
@@ -214,8 +215,9 @@ function explore(
       friendlyRoom.set(other.tile, ARMY_RULES.maxRegiments - other.regiments.length);
     }
   }
+  // A city under siege is sealed: no one marches in, its own side included.
   for (const city of Object.values(state.cities)) {
-    if (city.owner !== army.owner) enemyTiles.add(city.tile);
+    if (city.owner !== army.owner || city.besiegedBy) enemyTiles.add(city.tile);
   }
 
   const best = new Map<TileId, number>([[army.tile, budget]]);
@@ -312,6 +314,8 @@ export function canMove(
   if (!moving) return { ok: false, reason: "Choose which regiments to move." };
   if (besiegedCity(state, army)) return { ok: false, reason: SHUT_IN };
   if (moving.some((r) => r.movementLeft <= 0)) return { ok: false, reason: "Some chosen regiments have no movement left." };
+  const sealed = cityAt(state, to);
+  if (sealed?.besiegedBy && sealed.owner === factionId) return { ok: false, reason: SEALED(sealed.name) };
   if (!moveEnd(ctx, state, army, regimentIds, to)) {
     return { ok: false, reason: "Those regiments can't reach that tile this turn." };
   }
@@ -431,6 +435,8 @@ export function canMarch(
   if (!pickRegiments(army, regimentIds)) return { ok: false, reason: "Choose which regiments to send." };
   if (besiegedCity(state, army)) return { ok: false, reason: SHUT_IN };
   if (destination === army.tile) return { ok: false, reason: "The army is already there." };
+  const sealed = cityAt(state, destination);
+  if (sealed?.besiegedBy && sealed.owner === factionId) return { ok: false, reason: SEALED(sealed.name) };
   if (!costToTarget(ctx, state, destination, factionId).has(army.tile)) {
     return { ok: false, reason: "There's no route there over land." };
   }
@@ -642,6 +648,9 @@ export function stormBlocked(ctx: GameContext, state: GameState, factionId: Fact
   return `${points}: ${turns} more turn${turns === 1 ? "" : "s"}.`;
 }
 
+/** Why no army can march into a city under siege. */
+export const SEALED = (city: string) => `${city} is under siege: no army can get in.`;
+
 /** Why a besieged garrison can't be ordered out. */
 export const SHUT_IN = "A besieged garrison can't leave its walls. It can only attack the besiegers.";
 
@@ -668,8 +677,7 @@ export function mayFightAt(state: GameState, army: Army, target: TileId): boolea
  * they'd have to march up to first. Each target maps to the tile they'd
  * attack from: where they stand if it's adjacent, otherwise the reachable
  * tile next to it that leaves them the most movement (they need some left to
- * attack). They go through one of their own besieged cities only if there's no
- * other way: inside, they'd be shut in, and couldn't flee if beaten.
+ * attack).
  */
 export function attackOptions(
   ctx: GameContext,
@@ -680,17 +688,11 @@ export function attackOptions(
   const attackers = pickRegiments(army, regimentIds);
   if (!attackers || attackers.some((r) => r.movementLeft <= 0)) return new Map();
 
-  const best = new Map<TileId, { via: TileId; left: number; shutIn: boolean }>();
+  const best = new Map<TileId, { via: TileId; left: number }>();
   const consider = (via: TileId, left: number) => {
-    // Marching into one of our own cities under siege shuts the regiments in:
-    // from there they can only fight its besiegers.
-    const home = via === army.tile ? undefined : cityAt(state, via);
-    const shutIn = home && home.owner === army.owner && home.besiegedBy ? home.besiegedBy : null;
     for (const target of attackableFrom(ctx, state, army.owner, via)) {
-      if (shutIn && armyAt(state, target)?.owner !== shutIn) continue;
       const current = best.get(target);
-      const better = !current || (current.shutIn && !shutIn) || (current.shutIn === Boolean(shutIn) && left > current.left);
-      if (better) best.set(target, { via, left, shutIn: Boolean(shutIn) });
+      if (!current || left > current.left) best.set(target, { via, left });
     }
   };
 

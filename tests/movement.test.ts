@@ -11,7 +11,7 @@ import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { ROAD_MOVE_COST, TERRAIN, type TerrainType } from "@/data/terrain.js";
 import { regimentSize } from "@/data/units.js";
 import { cityTiles } from "@/systems/cities.js";
-import { attackOptions, reachableTiles } from "@/systems/armies.js";
+import { attackOptions, canMarch, canMove, reachableTiles, SEALED } from "@/systems/armies.js";
 import { previewBattle } from "@/systems/combat.js";
 import { costToTarget, enterCost, isRoadTile } from "@/systems/pathfinding.js";
 import { visibleTiles } from "@/systems/vision.js";
@@ -148,8 +148,23 @@ describe("marching up to attack", () => {
     assert.equal(preview?.attackers.length, 2 + garrison.regiments.length);
   });
 
+  it("can't march into the besieged city: it's sealed, even to its own side", () => {
+    const { state, city } = reliefOfAriminum();
+    const relief = state.armies.relief;
+    assert.ok(!reachableTiles(ctx, state, relief, ["r1", "r2"]).has(city.tile));
+    const move = canMove(ctx, state, "rome", "relief", ["r1", "r2"], city.tile);
+    assert.ok(!move.ok && move.reason === SEALED(city.name));
+    const march = canMarch(ctx, state, "rome", "relief", ["r1", "r2"], city.tile);
+    assert.ok(!march.ok && march.reason === SEALED(city.name));
+    const free = { ...state, cities: { ...state.cities, [city.id]: { ...city, besiegedBy: null } } };
+    assert.ok(canMove(ctx, free, "rome", "relief", ["r1", "r2"], city.tile).ok, "once the siege is lifted it can");
+  });
+
   it("keeps the army it marches into in the battle", () => {
-    const { state, city, besiegerTile, garrison } = reliefOfAriminum();
+    // Through Ariminum's garrison with the siege lifted (a besieged city can't be marched through).
+    const besieged = reliefOfAriminum();
+    const { city, besiegerTile, garrison } = besieged;
+    const state = { ...besieged.state, cities: { ...besieged.state.cities, [city.id]: { ...city, besiegedBy: null } } };
     const all = 2 + garrison.regiments.length;
     const preview = previewBattle(ctx, state, "relief", ["r1", "r2"], besiegerTile, city.tile);
     assert.equal(preview?.attackers.length, all, "the panel counts the garrison");

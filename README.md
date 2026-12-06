@@ -745,8 +745,7 @@ their regiments that can still move, the defender's bring all of theirs. A
 beaten side's armies each flee (or fight to the death). **Attacking costs 6
 movement** for every regiment that attacks, so a winner can move on or attack
 again with what's left, while taking a city or fleeing ends its move. An army that marches through one of your own on its way
-to attack fights alongside it, and it only goes through a besieged city of
-yours if there's no other way. If the attackers win a battle for a city, the leading army marches
+to attack fights alongside it. If the attackers win a battle for a city, the leading army marches
 in and captures it.
 
 **Withdrawing.** An army that's attacked may **withdraw** instead of
@@ -832,7 +831,9 @@ All works are lost when the siege ends for any reason.
 | 1,900 soldiers | 1.9 | 1 | 2 | 2 | 3 |
 
 A besieged garrison is shut in: it can't leave the city, and can only attack
-the besiegers next to it and join battles against them. The defenders can break a siege by attacking the
+the besiegers next to it and join battles against them. The city is sealed
+the other way too: no army can march in, yours included, so a relief army
+must beat the besiegers from outside. The defenders can break a siege by attacking the
 besiegers, and a relief army can do the same from outside.
 
 ## Taking cities
@@ -931,7 +932,8 @@ to expect from them:
   they have no unit building or in an emergency. Armies gather in the nearest
   city with a unit building and the people to train, counting a better building
   as a shorter march, and any city with 4 regiments to spare sends them out.
-  Fewer spare regiments march, city by city, to the muster city.
+  Fewer spare regiments march to the muster city, however far, and a field
+  army too small to launch regroups there rather than march on alone.
   With gold to spare and upkeep a small part of their income, field regiments
   come before other buildings. Once a border city's
   buildings are seen to, they keep two scouts (one more per 5 cities) a few

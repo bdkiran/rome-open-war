@@ -11,9 +11,10 @@ import { assess, interior } from "@/ai/assess.js";
 import { applyAction } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
-import { currentFaction, type Army, type City, type GameState } from "@/core/state.js";
+import { cityAt, currentFaction, type Army, type City, type GameState } from "@/core/state.js";
 import { AI } from "@/data/ai.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, regimentSize } from "@/data/units.js";
 import { factionUpkeep, reachableTiles } from "@/systems/armies.js";
 import { factionIncome } from "@/systems/cities.js";
@@ -70,10 +71,11 @@ describe("the AI's garrisons", () => {
 
 /**
  * A Carthaginian city other than the muster city whose spare regiments can
- * reach the muster city this turn, with its garrison and the muster city's
- * set up: the muster city holding `atMuster` regiments, the other city two beyond its need.
+ * (`near`) or can't reach the muster city this turn, with its garrison and the
+ * muster city's set up: the muster city holding `atMuster` regiments, the
+ * other city two beyond its need.
  */
-function spareNearMuster(atMuster: number) {
+function spareNearMuster(atMuster: number, near = true) {
   const base = carthageToMove();
   const muster = assess(ctx, base, "carthage").muster;
   assert.ok(muster, "Carthage has a muster city");
@@ -84,7 +86,7 @@ function spareNearMuster(atMuster: number) {
     const state: GameState = { ...base, armies: { [home.id]: home, [there.id]: there } };
     if (assess(ctx, state, "carthage").muster?.id !== muster.id) continue;
     const spare = home.regiments.slice(-2).map((r) => r.id);
-    if (!reachableTiles(ctx, state, home, spare).has(muster.tile)) continue;
+    if (reachableTiles(ctx, state, home, spare).has(muster.tile) !== near) continue;
     return { state, city, muster };
   }
   return null;
@@ -111,6 +113,14 @@ describe("spare regiments too few to launch", () => {
     assert.deepEqual(movesFromHome(found.state), [found.muster.tile]);
   });
 
+  it("march toward a muster city too far to reach this turn, across open ground", () => {
+    const found = spareNearMuster(AI.capitalGarrison, false);
+    assert.ok(found, "a Carthaginian city more than a turn's march from the muster city");
+    const moves = movesFromHome(found.state);
+    assert.equal(moves.length, 1);
+    assert.ok(topo.distance(moves[0], found.muster.tile) < topo.distance(found.city.tile, found.muster.tile), "closer to the muster city");
+  });
+
   it("stay home when the muster city has no room", () => {
     const found = spareNearMuster(AI.capitalGarrison);
     assert.ok(found, "a Carthaginian city within a turn's march of the muster city");
@@ -118,6 +128,35 @@ describe("spare regiments too few to launch", () => {
     const stuck = garrison("muster", found.muster, ARMY_RULES.maxRegiments);
     const full = { ...stuck, regiments: stuck.regiments.map((r) => ({ ...r, movementLeft: 0 })) };
     assert.deepEqual(movesFromHome({ ...found.state, armies: { ...found.state.armies, [full.id]: full } }), []);
+  });
+});
+
+describe("a field army too small to launch", () => {
+  it("marches to the muster city, not at the target", () => {
+    const base = carthageToMove();
+    const plan = assess(ctx, base, "carthage");
+    const muster = plan.muster!;
+    assert.ok(muster && plan.target, "Carthage has a muster city and a target");
+    // Open ground in the muster city's land, toward the target but not next to it, so marching on the target leads away from the muster city.
+    const target = plan.target!.tile;
+    const tile = Object.keys(base.regions).find((t) =>
+      base.regions[t] === muster.id && TERRAIN[base.tiles[t].terrain].passable && !cityAt(base, t) && topo.distance(t, muster.tile) >= 2 &&
+      topo.distance(t, target) >= 2 && topo.distance(t, target) < topo.distance(muster.tile, target));
+    assert.ok(tile, "open ground between the muster city and the target");
+    const small = { ...garrison("small", muster, 2), tile };
+    const state: GameState = { ...base, armies: { [small.id]: small } };
+    let moved: string | undefined;
+    let s = state;
+    for (let i = 0; i < 150 && !moved; i++) {
+      const action = nextAction(ctx, s, "carthage");
+      if (action.type === "endTurn") break;
+      const result = applyAction(ctx, s, "carthage", action);
+      assert.ok(result.ok, result.ok ? "" : result.reason);
+      if (action.type === "moveArmy" && action.armyId === "small") moved = action.to;
+      s = result.state;
+    }
+    assert.ok(moved, "it moved");
+    assert.ok(topo.distance(moved, muster.tile) < topo.distance(tile, muster.tile), "closer to the muster city");
   });
 });
 

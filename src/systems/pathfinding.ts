@@ -112,7 +112,7 @@ export class MinHeap<T> {
 
 /**
  * Movement cost from every tile to `target` for a faction's armies, walking
- * around enemy armies and enemy cities (the target itself excepted) and over
+ * around enemy armies, enemy cities and besieged cities (the target itself excepted) and over
  * friendly ones. Tiles with no route are missing from the result.
  *
  * Built by searching outward from the target, so one call answers "which way
@@ -121,7 +121,7 @@ export class MinHeap<T> {
 export function costToTarget(ctx: GameContext, state: GameState, target: TileId, owner: FactionId): Map<TileId, number> {
   const blocked = new Set<TileId>();
   for (const army of Object.values(state.armies)) if (army.owner !== owner) blocked.add(army.tile);
-  for (const city of Object.values(state.cities)) if (city.owner !== owner) blocked.add(city.tile);
+  for (const city of Object.values(state.cities)) if (city.owner !== owner || city.besiegedBy) blocked.add(city.tile);
   blocked.delete(target);
 
   const dist = new Map<TileId, number>([[target, 0]]);

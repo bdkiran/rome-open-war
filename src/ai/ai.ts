@@ -271,9 +271,10 @@ function attackAction(
         // Only a field army does: a garrison's few spare regiments marched out to look
         // about 350 times a game, then besieged with 1-3 regiments, and those small
         // sieges decided where the AI went to war. Scouts look instead, and spare
-        // regiments stay home until they make up an army worth launching.
+        // regiments stay home until they make up an army worth launching. Spares
+        // on their way to the muster city don't look either.
         if (cityAt(state, target) && via !== army.tile && !visible.has(target)) {
-          if (isHome(state, army, factionId)) continue;
+          if (isHome(state, army, factionId) || army.regiments.length < AI.minLaunchRegiments) continue;
           return { type: "moveArmy", armyId: army.id, regimentIds, to: via };
         }
         return { type: "attack", armyId: army.id, regimentIds, target, via };
@@ -397,6 +398,7 @@ function nearestCityWithRoom(ctx: GameContext, state: GameState, factionId: Fact
   let best: TileId | null = null;
   let bestDistance = Infinity;
   for (const city of citiesOf(state, factionId)) {
+    if (city.besiegedBy) continue; // sealed: no one gets in
     const there = armyAt(state, city.tile);
     if (there && there.regiments.length + army.regiments.length > ARMY_RULES.maxRegiments) continue;
     const d = ctx.topology.distance(city.tile, army.tile);
@@ -452,34 +454,29 @@ function launchAction(ctx: GameContext, real: GameState, state: GameState, facti
 
 /**
  * Gathers spare regiments in the muster city: a city's regiments beyond its
- * garrison need, too few to launch on their own, march to the muster city,
- * or to one of our cities on the way that they reach this turn, so they're
- * never left in the open, where they'd be a small field army marching at the
- * target. Without it a fifth of the AI's regiments sat stranded in cities that
- * didn't need them, mostly left behind when the muster city moved. Generals
+ * garrison need, too few to launch on their own, march there however far it
+ * is, across open ground if need be (advanceAction keeps a small field army
+ * heading there, not at the target). Without it a fifth of the AI's regiments
+ * sat stranded in cities that didn't need them, mostly left behind when the
+ * muster city moved; letting them stop only in our own cities still stranded
+ * a quarter. They leave only if the muster city has room for them. Generals
  * are left to joinAction. Not while relieving a besieged city.
  */
 function reinforceAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
   const { muster } = plan;
   if (plan.relief || !muster) return null;
-  const own = citiesOf(state, factionId).filter((c) => !c.besiegedBy);
-  const room = (tile: TileId) => ARMY_RULES.maxRegiments - (armyAt(state, tile)?.regiments.length ?? 0);
-  const toMuster = (tile: TileId) => ctx.topology.distance(tile, muster.tile);
-  for (const city of own) {
-    if (city.id === muster.id) continue;
+  const room = ARMY_RULES.maxRegiments - (armyAt(state, muster.tile)?.regiments.length ?? 0);
+  for (const city of citiesOf(state, factionId)) {
+    if (city.id === muster.id || city.besiegedBy) continue;
     const army = armyAt(state, city.tile);
     if (!army || army.owner !== factionId) continue;
     const spare = army.regiments.length - (plan.garrisonNeed.get(city.id) ?? 0);
     if (spare <= 0 || spare >= AI.minLaunchRegiments) continue;
     const group = army.regiments.filter((r) => r.movementLeft > 0 && !r.general && !battered([r])).slice(0, spare);
-    if (group.length === 0) continue;
+    if (group.length === 0 || group.length > room) continue;
     const regimentIds = group.map((r) => r.id);
-    const reach = reachableTiles(ctx, real, army, regimentIds);
-    const stop = own
-      .filter((c) => c.id !== city.id && reach.has(c.tile) && toMuster(c.tile) < toMuster(city.tile) && room(c.tile) >= group.length)
-      .sort((a, b) => toMuster(a.tile) - toMuster(b.tile))[0];
-    if (!stop || !canMove(ctx, real, factionId, army.id, regimentIds, stop.tile).ok) continue;
-    return { type: "moveArmy", armyId: army.id, regimentIds, to: stop.tile };
+    const step = stepToward(ctx, real, state, army, regimentIds, muster.tile);
+    if (step) return { type: "moveArmy", armyId: army.id, regimentIds, to: step };
   }
   return null;
 }
@@ -530,6 +527,11 @@ function joinAction(ctx: GameContext, real: GameState, state: GameState, faction
 
 // ---- 4. Advance ---------------------------------------------------------
 
+/**
+ * Moves field armies: all to a besieged city of ours; otherwise armies too
+ * small to launch regroup in the muster city, the rest besiege or march on
+ * the target, or come home if there's none.
+ */
 function advanceAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
   if (plan.relief) {
     // Every field army marches to the besieged city; attacks on the besiegers come from attackAction.
@@ -544,6 +546,16 @@ function advanceAction(ctx: GameContext, real: GameState, state: GameState, fact
   }
 
   for (const army of fieldArmies(state, factionId)) {
+    // Too small to campaign alone (spares on their way, or what's left of a
+    // beaten army): it regroups in the muster city and goes out with the next
+    // launch, rather than trickle at the target. A siege it holds, it keeps.
+    if (plan.muster && army.regiments.length < AI.minLaunchRegiments && !holdsSiege(ctx, state, army)) {
+      if (!stackCanMove(army)) continue;
+      const regimentIds = army.regiments.map((r) => r.id);
+      const step = stepToward(ctx, real, state, army, regimentIds, plan.muster.tile);
+      if (step) return { type: "moveArmy", armyId: army.id, regimentIds, to: step };
+      continue;
+    }
     // Declaring a siege doesn't need movement, so check that first.
     if (plan.target && canBesiege(ctx, real, factionId, army.id, plan.target.tile).ok) {
       return { type: "besiege", armyId: army.id, target: plan.target.tile };
