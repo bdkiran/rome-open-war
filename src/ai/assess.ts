@@ -43,7 +43,7 @@ export function assess(ctx: GameContext, state: GameState, factionId: FactionId)
   const garrisonNeed = new Map<CityId, number>();
   for (const city of citiesOf(state, factionId)) {
     const threat = enemyRegimentsNear(ctx, state, factionId, city.tile);
-    const base = city.isCapital ? AI.capitalGarrison : AI.baseGarrison;
+    const base = city.isCapital ? AI.capitalGarrison : interior(ctx, state, city) ? AI.interiorGarrison : AI.baseGarrison;
     // Enough soldiers to keep it out of unrest on normal taxes, up to a few regiments: past that, low taxes do the rest.
     const forOrder = Math.min(
       AI.orderGarrisonMax,
@@ -54,6 +54,11 @@ export function assess(ctx: GameContext, state: GameState, factionId: FactionId)
   }
   const { target, muster } = chooseTarget(ctx, state, factionId);
   return { garrisonNeed, target, muster, relief: findRelief(ctx, state, factionId) };
+}
+
+/** Whether no city but its owner's lies within AI.threatRadius tiles of a city: it keeps a smaller garrison. */
+export function interior(ctx: GameContext, state: GameState, city: City): boolean {
+  return Object.values(state.cities).every((c) => c.owner === city.owner || ctx.topology.distance(c.tile, city.tile) > AI.threatRadius);
 }
 
 /** Our besieged city closest to surrendering, the armies around it, and where to raise a relief force. */
