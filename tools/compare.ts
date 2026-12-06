@@ -64,6 +64,13 @@ interface GameMetrics {
   regiments: number;
   regimentsPerCity: number;
   upkeepShare: number;
+  upkeepShare10: number;
+  upkeepShare30: number;
+  upkeepShare60: number;
+  regimentCost10: number;
+  regimentCost30: number;
+  regimentCost60: number;
+  regimentCostEnd: number;
   fieldArmies: number;
   fieldArmySize: number;
   basicShare: number;
@@ -162,7 +169,14 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "scouts", label: "Scouts" },
   { key: "regiments", label: "Regiments alive" },
   { key: "regimentsPerCity", label: "AI regiments per city, median ×10" },
-  { key: "upkeepShare", label: "AI upkeep, % of income (median)" },
+  { key: "upkeepShare10", label: "AI upkeep, % of income, turn 10" },
+  { key: "upkeepShare30", label: "...turn 30" },
+  { key: "upkeepShare60", label: "...turn 60" },
+  { key: "upkeepShare", label: "...at the end (median)" },
+  { key: "regimentCost10", label: "Spearmen regiment's upkeep, % of AI income per city ×10, turn 10" },
+  { key: "regimentCost30", label: "...turn 30" },
+  { key: "regimentCost60", label: "...turn 60" },
+  { key: "regimentCostEnd", label: "...at the end" },
   { key: "fieldArmies", label: "AI field armies" },
   { key: "fieldArmySize", label: "Regiments per field army, largest" },
   { key: "basicShare", label: "AI regiments of basic tier, %" },
@@ -271,7 +285,20 @@ async function runWorker(): Promise<void> {
   const contentFrom = ORDER_DATA?.bands?.content ?? 50;
   const orderOf = (s: GameState, city: object): number | undefined =>
     orderModule.cityOrder ? orderModule.cityOrder(ctx, s, city).total : (city as { order?: number }).order;
-  const { factionUpkeep } = await load("src/systems/armies.js");
+  const armies_ = await load("src/systems/armies.js");
+  const { factionUpkeep } = armies_;
+  // A regiment's price against what a city earns: the fade of upkeep, whatever the AI fields.
+  const spearmenUpkeep = (): number => armies_.upkeepFor("spearmen", regimentSizeOf("spearmen"), 1);
+  const upkeepAt: Record<number, { share: number; cost: number }> = {};
+  const upkeepNow = (s: GameState) => {
+    const alive = s.factions.filter((f) => f.alive && f.controller === "ai" && f.id !== "rebels");
+    const share = median(alive.map((f) => Math.round((factionUpkeep(s, f.id) / Math.max(1, factionIncome(s, f.id))) * 100)));
+    const cost = median(alive.map((f) => {
+      const cities = Object.values(s.cities).filter((c) => c.owner === f.id).length;
+      return Math.round((spearmenUpkeep() / Math.max(1, factionIncome(s, f.id) / Math.max(1, cities))) * 1000);
+    }));
+    return { share, cost };
+  };
   // Versions before trade have no routes: every trade row shows 0.
   type Route = { by: string; cut?: boolean };
   const tradeRoutes: (s: GameState, city: object) => Route[] = (await load("src/systems/cities.js")).tradeRoutes ?? (() => []);
@@ -366,6 +393,7 @@ async function runWorker(): Promise<void> {
       if (s.turn === 30) fighting.early = Object.values(s.cities).filter((c) => firstOwners![c.id] !== c.owner).length;
       const aiNow = s.factions.filter((f) => f.alive && f.controller === "ai" && f.id !== "rebels");
       if (s.turn === 10) opening.treasury = median(aiNow.map((f) => f.gold));
+      if ((s.turn === 10 || s.turn === 30 || s.turn === 60) && !upkeepAt[s.turn]) upkeepAt[s.turn] = upkeepNow(s);
       {
         const ranked = cityCounts(s);
         if (ranked[0] && ranked[0][1] >= 6 && (!ranked[1] || ranked[1][1] < ranked[0][1])) targets.leaderRounds++;
@@ -539,7 +567,7 @@ async function runWorker(): Promise<void> {
     seed,
     invalid: result.invalid.length,
     stuck: result.stuck.length,
-    aiInDebt: ai.filter((f) => f.gold < 0).length,
+    aiInDebt: aliveAi.filter((f) => f.gold < 0).length,
     factionsFallen: state.factions.filter((f) => !f.alive && f.id !== "rebels").length,
     citiesChangedHands: cities.filter((c) => firstOwners && firstOwners[c.id] !== c.owner).length,
     battles: state.nextBattleNumber - 1,
@@ -575,6 +603,13 @@ async function runWorker(): Promise<void> {
       return Math.round((regiments / Math.max(1, held)) * 10);
     })),
     upkeepShare: median(aliveAi.map((f) => percent(factionUpkeep(state, f.id), factionIncome(state, f.id)))),
+    upkeepShare10: upkeepAt[10]?.share ?? 0,
+    upkeepShare30: upkeepAt[30]?.share ?? 0,
+    upkeepShare60: upkeepAt[60]?.share ?? 0,
+    regimentCost10: upkeepAt[10]?.cost ?? 0,
+    regimentCost30: upkeepAt[30]?.cost ?? 0,
+    regimentCost60: upkeepAt[60]?.cost ?? 0,
+    regimentCostEnd: upkeepNow(state).cost,
     fieldArmies: fieldArmies.length,
     fieldArmySize: Math.max(0, ...fieldArmies.map((a) => a.regiments.length)),
     basicShare: percent(aiRegiments.filter((r) => r.tier === 1).length, aiRegiments.length),
