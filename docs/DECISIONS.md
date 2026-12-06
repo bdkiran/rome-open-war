@@ -1346,6 +1346,40 @@ so.
   gold. Upkeep cuts and more starting gold did little. Those were measured with the
   old rounding.
 
+- **Upkeep ×1.5 for every unit** (per soldier, so tiers and mercenaries keep
+  their ratios; training prices unchanged). The playtest found upkeep stopped
+  shaping decisions by mid-game. Measured with two new compare rows (AI upkeep as
+  a share of income, and a basic spearmen regiment's upkeep against AI income per
+  city, at turns 10 / 30 / 60 / 100): a regiment's price fell to about a quarter by
+  turn 100 (9.2% → 2.4% of a city's income), since income per city grows about 4×.
+  Swept, 8 seeds, open / garrisoned, against master:
+
+  | Variant | Regiment's price, turn 10 → 100 (garrisoned) | AI upkeep % of income, turn 10 / 60 / 100 | Buildings by turn 20 | AI net income, end |
+  |---|---|---|---|---|
+  | Master | 9.2% → 2.4% | 31 / 16 / 12 | 158 / 157 | 734 / 789 |
+  | Upkeep ×1.5 (chosen) | 13.9% → 3.8% | 41 / 22 / 16 | 148 / 145 | 558 / 548 |
+  | Upkeep ×2, training ×0.8 | 18.2% → 5.8% | 55 / 32 / 19 | 145 / 143 | 541 / 597 |
+  | +5% upkeep per city held past the first | 10.5% → 2.9% | 35 / 18 / 14 | 156 / 156 | 466 / 388 |
+  | +10% per city | 11.6% → 3.4% | 35 / 20 / 15 | 150 / 150 | 517 / 642 |
+  | ×1.5 and +5% per city | 15.3% → 5.3% | 47 / 27 / 17 | 142 / 140 | 420 / 473 |
+
+  None stops the fade (turn 100 against turn 10: 0.26 on master, 0.27–0.35 for
+  the variants); they raise upkeep all game. The per-city rule barely moved the
+  price, since the fade is about what each city earns, not how many a faction
+  holds; the player rejected it. ×1.5 makes armies cost a third more of income
+  all game. With it: cities changing hands within the spread between seeds,
+  factions fallen 7 / 7 → 6 / 4, AI regiments per city −7 / −11%, buildings by
+  turn 20 −6 / −8%, AI net income −24 / −31%, no AI debt; taxes and conquest
+  choices (`npm run levers`) unchanged. Upkeep that grows with each city's wealth
+  (soldiers' pay following average city size) would track the fade itself, but
+  the player closed the item there: stopping the fade would take mechanics they
+  don't want. What should keep armies worth paying for is pressure from the AI
+  (see the leader item).
+  - Tool fixes found on the way: the simulation's per-round hook ran only on the
+    player's turn, so in open games every per-round measure stopped when Rome
+    fell (often by turn 30–55); it now runs once a round. The compare report
+    counted a fallen faction's negative gold as AI debt; it now counts living
+    factions only.
 - **Cheaper start: level-1 buildings, training and upkeep.** The early game still
   felt slow: Rome netted ~50 gold a turn, and a Market square took 35 turns to pay
   back in a 3,000-people town. The player chose a split package over the earlier
