@@ -70,6 +70,7 @@ import { costToTarget } from "@/systems/pathfinding.js";
  *   1. Attack wherever the odds are good, marching up to the target first if
  *      it's in reach this turn, and counting every army that would join in.
  *      That includes sieges it expects to win and sallies from besieged cities.
+ *      Only field armies march up to a city they can't see; garrisons don't.
  *   2. Gather field armies that can reach each other this turn into one.
  *      Pull field armies back when an adjacent enemy outmatches them, and
  *      send battered ones (under AI.regroupBelow of full strength) home to refill.
@@ -240,7 +241,12 @@ function attackAction(
       if (!defender && armyAt(real, target) && !cityAt(state, target)) continue;
       if (!defender) {
         // A city out of sight may hide a garrison: march up and look before storming it.
+        // Only a field army does: a garrison's few spare regiments marched out to look
+        // about 350 times a game, then besieged with 1-3 regiments, and those small
+        // sieges decided where the AI went to war. Scouts look instead, and spare
+        // regiments stay home until they make up an army worth launching.
         if (cityAt(state, target) && via !== army.tile && !visible.has(target)) {
+          if (isHome(state, army, factionId)) continue;
           return { type: "moveArmy", armyId: army.id, regimentIds, to: via };
         }
         return { type: "attack", armyId: army.id, regimentIds, target, via };

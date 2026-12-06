@@ -116,8 +116,12 @@ export const AI = {
    * another faction's land. Its own limit: the game has none.
    */
   watchtowersPerBorderCity: 1,
-  /** Scouts the AI keeps: this many, plus one for every citiesPerExtraScout cities. */
-  baseScouts: 1,
+  /**
+   * Scouts the AI keeps: this many, plus one for every citiesPerExtraScout cities.
+   * Its garrisons no longer march out to look at a city they can't see (see
+   * attackAction), so scouts do the looking: two, not one.
+   */
+  baseScouts: 2,
   citiesPerExtraScout: 5,
   /** How close to its target city a scout rides, in tiles: close enough to see the garrison. */
   scoutStandoff: 3,

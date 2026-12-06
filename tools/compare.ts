@@ -43,6 +43,10 @@ interface GameMetrics {
   earlyConquests: number;
   leaderTargeted: number;
   playerTargeted: number;
+  playerCities30: number;
+  playerCities60: number;
+  playerCitiesEnd: number;
+  firstPlayerAttack: number;
   leaderRounds: number;
   largest30: number;
   largest60: number;
@@ -73,6 +77,7 @@ interface GameMetrics {
   regimentCostEnd: number;
   fieldArmies: number;
   fieldArmySize: number;
+  fieldArmyMedian: number;
   basicShare: number;
   militiaShare: number;
   spearmenShare: number;
@@ -154,6 +159,10 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "earlyConquests", label: "Cities not with first owner, turn 30" },
   { key: "leaderTargeted", label: "AI attacks and sieges on the faction with most cities, %" },
   { key: "playerTargeted", label: "AI attacks and sieges on the player, %" },
+  { key: "firstPlayerAttack", label: "...first one, turn (none: the last turn)" },
+  { key: "playerCities30", label: "Player's cities, turn 30" },
+  { key: "playerCities60", label: "...turn 60" },
+  { key: "playerCitiesEnd", label: "...at the end" },
   { key: "leaderRounds", label: "Rounds with a leader (most cities, strictly, 6+)" },
   { key: "largest30", label: "Largest faction's cities, turn 30" },
   { key: "largest60", label: "...turn 60" },
@@ -179,6 +188,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "regimentCostEnd", label: "...at the end" },
   { key: "fieldArmies", label: "AI field armies" },
   { key: "fieldArmySize", label: "Regiments per field army, largest" },
+  { key: "fieldArmyMedian", label: "...median over every round, ×10" },
   { key: "basicShare", label: "AI regiments of basic tier, %" },
   { key: "militiaShare", label: "AI regiments of militia, %" },
   { key: "spearmenShare", label: "...of spearmen, %" },
@@ -352,7 +362,14 @@ async function runWorker(): Promise<void> {
   // The opening: how much gold the AI holds, and how much it has built.
   const opening = { treasury: 0, buildings: 0 };
   // Who the AI goes after: the faction with the most cities, and the player.
-  const targets = { all: 0, leader: 0, player: 0, leaderRounds: 0, largest: {} as Record<number, number> };
+  const targets = { all: 0, leader: 0, player: 0, firstPlayer: 0, leaderRounds: 0, largest: {} as Record<number, number> };
+  // The player's cities over time, and the size of every AI field army each round.
+  const playerCities: Record<number, number> = {};
+  const fieldSizes: number[] = [];
+  const humanCities = (s: GameState) => {
+    const human = new Set(s.factions.filter((f) => f.controller === "human").map((f) => f.id));
+    return Object.values(s.cities).filter((c) => human.has(c.owner)).length;
+  };
   const cityCounts = (s: GameState) => {
     const held = new Map<string, number>();
     for (const c of Object.values(s.cities)) if (c.owner !== "rebels") held.set(c.owner, (held.get(c.owner) ?? 0) + 1);
@@ -398,6 +415,7 @@ async function runWorker(): Promise<void> {
         const ranked = cityCounts(s);
         if (ranked[0] && ranked[0][1] >= 6 && (!ranked[1] || ranked[1][1] < ranked[0][1])) targets.leaderRounds++;
         if (s.turn === 30 || s.turn === 60) targets.largest[s.turn] = ranked[0]?.[1] ?? 0;
+        if (s.turn === 30 || s.turn === 60) playerCities[s.turn] = humanCities(s);
       }
       if (s.turn === 20) {
         const aiIdsNow = new Set(aiNow.map((f) => f.id));
@@ -419,6 +437,7 @@ async function runWorker(): Promise<void> {
       for (const a of field) {
         if (field.some((b) => b !== a && b.owner === a.owner && distance(a.tile, b.tile) <= 2)) chase.stragglers++;
       }
+      for (const a of field) fieldSizes.push(a.regiments.length);
       for (const city of Object.values(s.cities)) {
         if (city.owner === "rome") continue;
         order.cityTurns++;
@@ -517,7 +536,10 @@ async function runWorker(): Promise<void> {
         if (owner) {
           targets.all++;
           if (owner === mostCities(before)) targets.leader++;
-          if (before.factions.find((f) => f.id === owner)?.controller === "human") targets.player++;
+          if (before.factions.find((f) => f.id === owner)?.controller === "human") {
+            targets.player++;
+            targets.firstPlayer ||= before.turn;
+          }
         }
       }
       if (action.type === "besiege") {
@@ -576,6 +598,10 @@ async function runWorker(): Promise<void> {
     earlyConquests: fighting.early,
     leaderTargeted: percent(targets.leader, targets.all),
     playerTargeted: percent(targets.player, targets.all),
+    firstPlayerAttack: targets.firstPlayer || state.turn,
+    playerCities30: playerCities[30] ?? 0,
+    playerCities60: playerCities[60] ?? 0,
+    playerCitiesEnd: humanCities(state),
     leaderRounds: targets.leaderRounds,
     largest30: targets.largest[30] ?? 0,
     largest60: targets.largest[60] ?? 0,
@@ -612,6 +638,7 @@ async function runWorker(): Promise<void> {
     regimentCostEnd: upkeepNow(state).cost,
     fieldArmies: fieldArmies.length,
     fieldArmySize: Math.max(0, ...fieldArmies.map((a) => a.regiments.length)),
+    fieldArmyMedian: Math.round(median(fieldSizes) * 10),
     basicShare: percent(aiRegiments.filter((r) => r.tier === 1).length, aiRegiments.length),
     militiaShare: percent(aiRegiments.filter((r) => r.unit === "militia").length, aiRegiments.length),
     // Compared by name, so versions without swordsmen or skirmishers read 0.
