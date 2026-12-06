@@ -3,12 +3,17 @@ import { GENERALS } from "@/data/generals.js";
 
 /**
  * Unit types, each a set of battle stats (see systems/combat.ts for how a
- * battle is fought). The stats are chosen so that, regiment for regiment,
- * swordsmen beat spearmen, spearmen beat cavalry, cavalry beat swordsmen,
- * skirmishers and archers, archers beat spearmen and militia, and skirmishers
- * beat archers and militia. Militia are large, cheap regiments of poor
- * fighters in a loose mob: only a few of each regiment strike at once (front),
- * so their numbers buy staying power rather than more blows.
+ * battle is fought). Two tiers: three power units, dearer, that counter each
+ * other and the cheap lines (swordsmen break spearmen, skirmishers and
+ * militia; archers shoot down swordsmen, spearmen and militia; cavalry run
+ * down archers and skirmishers), and two cheap counters, each poor at
+ * everything but its target (spearmen stop cavalry, skirmishers stop
+ * archers). The counters come from a few general stats, never
+ * a bonus against one named unit: a bonus against mounted units or units on
+ * foot, armor-piercing blows (worth more against heavy armor), missiles and
+ * their range, shields, and the charge. Militia are large, cheap regiments of
+ * poor fighters in a loose mob: only a few of each regiment strike at once
+ * (front), so their numbers buy staying power rather than more blows.
  */
 export type UnitType = "militia" | "spearmen" | "swordsmen" | "skirmishers" | "cavalry" | "archers" | "bodyguard";
 
@@ -20,26 +25,33 @@ export interface UnitDef {
    * ground, 4 of forest, hills or desert, or 3 of mountains.
    */
   movement: number;
-  /** Losses dealt in each melee round, before the target's armor. */
+  /** Losses dealt in each melee round, over the target's armor. */
   attack: number;
-  /** Divides the melee losses the unit takes. Arrows ignore it. */
+  /** Divides the melee losses the unit takes. Missiles and armor-piercing blows get past it. */
   armor: number;
-  /** Losses dealt by volleys before the lines meet, over COMBAT.arrowDivisor. Missiles ignore armor. */
-  ranged: number;
   /**
-   * Volleys the unit looses, from the first, at most COMBAT.volleys: archers
-   * shoot in both, skirmishers throw their javelins once. 0 without ranged.
+   * The share of its melee attack (0 to 1) that pierces armor: it strikes as
+   * if the target wore only COMBAT.piercingArmor. Never worse than a plain
+   * blow, and worth more the heavier the target's armor.
    */
-  volleys: number;
+  armorPiercing: number;
+  /** Added to attack in melee against mounted units: spearmen's anti-cavalry. */
+  bonusVsMounted: number;
+  /** Added to attack in melee against units on foot. */
+  bonusVsInfantry: number;
   /** Added to attack in the first melee round, when attacking on open ground. */
   charge: number;
-  /** Added to attack against mounted troops. */
-  antiCavalry: number;
-  /** Added to attack in melee against particular units, e.g. swordsmen +30 against spearmen. */
-  bonusAgainst: Partial<Record<UnitType, number>>;
-  /** Share of missiles' losses (arrows and javelins) the unit takes: shields halve them. */
-  arrowsTaken: number;
-  /** Horsemen: they close fast, so only the first volley hits them, at reduced effect. */
+  /** Losses dealt by each shot before the lines meet, over COMBAT.piercingArmor: missiles ignore armor. */
+  missiles: number;
+  /**
+   * Rounds the unit shoots before the lines meet: archers 2, skirmishers' one
+   * throw of javelins 1. The lines meet once the longest range in the battle
+   * has been shot, so a battle without missile troops starts in melee.
+   */
+  range: number;
+  /** The share of missiles (arrows and javelins) the unit's shields block. */
+  shield: number;
+  /** Horsemen: they close fast, so only the first round of missiles reaches them, at reduced effect. */
   mounted: boolean;
   /** Gold to train one soldier. Each soldier also costs one person from the city. */
   goldPerSoldier: number;
@@ -75,41 +87,44 @@ export interface UnitDef {
 }
 
 export const UNITS: Record<UnitType, UnitDef> = {
-  // A basic regiment costs 99 / 162 / 189 / 216 / 216 / 216 gold and about 1.9 / 3.1 / 2.8 / 3.2 / 3.2 / 3.4 gold a turn in upkeep.
+  // A basic regiment costs 99 / 180 / 189 / 160 / 216 / 216 gold and about 1.9 / 3.1 / 2.8 / 3.2 / 3.2 / 3.4 gold a turn in upkeep.
   militia: {
-    name: "Militia", movement: 12, attack: 20, armor: 20, ranged: 0, volleys: 0, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
+    name: "Militia", movement: 12, attack: 20, armor: 20, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0, mounted: false,
     goldPerSoldier: 0.45, upkeep: 0.0085, regimentSize: 220, front: 40, morale: 0.25, building: null,
   },
+  // Cheap counter to horsemen: a long spear line, poor at everything else.
   spearmen: {
-    name: "Spearmen", movement: 12, attack: 30, armor: 30, ranged: 0, volleys: 0, charge: 0, antiCavalry: 60, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
-    goldPerSoldier: 0.9, upkeep: 0.017, regimentSize: 180, front: 180, morale: 0.5, building: "barracks",
+    name: "Spearmen", movement: 12, attack: 20, armor: 25, armorPiercing: 0, bonusVsMounted: 70, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0, mounted: false,
+    goldPerSoldier: 1, upkeep: 0.017, regimentSize: 180, front: 180, morale: 0.5, building: "barracks",
   },
-  // Heavy infantry: short swords get inside a spear line, and big shields halve arrows.
+  // Power unit, assault infantry: short swords get inside armor and break the cheap lines; no shields, so arrows hurt.
   swordsmen: {
-    name: "Swordsmen", movement: 12, attack: 35, armor: 30, ranged: 0, volleys: 0, charge: 0, antiCavalry: 0,
-    bonusAgainst: { spearmen: 30 }, arrowsTaken: 0.5, mounted: false,
+    name: "Swordsmen", movement: 12, attack: 40, armor: 30, armorPiercing: 0.3, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0,
+    missiles: 0, range: 0, shield: 0, mounted: false,
     goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 140, front: 140, morale: 0.5, building: "barracks",
   },
-  // Light infantry: one throw of javelins before the lines meet, then a real
-  // fight behind a small shield that halves missiles.
+  // Cheap counter to archers: big shields turn arrows, one throw of javelins
+  // hits shooters hard; poor at everything else.
   skirmishers: {
-    name: "Skirmishers", movement: 12, attack: 25, armor: 20, ranged: 35, volleys: 1, charge: 0, antiCavalry: 0,
-    bonusAgainst: {}, arrowsTaken: 0.5, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, front: 160, morale: 0.5, building: "archeryRange",
+    name: "Skirmishers", movement: 12, attack: 15, armor: 15, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0,
+    missiles: 30, range: 1, shield: 0.7, mounted: false,
+    goldPerSoldier: 1, upkeep: 0.019921875, regimentSize: 160, front: 160, morale: 0.5, building: "archeryRange",
   },
+  // Power unit, shooters: two rounds of arrows wear down infantry before contact; helpless once caught.
   archers: {
-    name: "Archers", movement: 12, attack: 10, armor: 10, ranged: 60, volleys: 2, charge: 0, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: false,
+    name: "Archers", movement: 12, attack: 10, armor: 10, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 60, range: 2, shield: 0, mounted: false,
     goldPerSoldier: 1.35, upkeep: 0.019921875, regimentSize: 160, front: 160, morale: 0.5, building: "archeryRange",
   },
+  // Power unit, shock and speed: a charge and a bonus against men on foot run down shooters; spears stop them.
   cavalry: {
-    name: "Cavalry", movement: 16, attack: 60, armor: 20, ranged: 0, volleys: 0, charge: 20, antiCavalry: 0,
-    bonusAgainst: { swordsmen: 30, skirmishers: 30 }, arrowsTaken: 1, mounted: true,
+    name: "Cavalry", movement: 16, attack: 60, armor: 25, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 30, charge: 20,
+    missiles: 0, range: 0, shield: 0, mounted: true,
     goldPerSoldier: 1.8, upkeep: 0.85 / 30, regimentSize: 120, front: 120, morale: 0.5, building: "stables",
   },
   // A general's own riders (see data/generals.ts): never trained or hired, and
   // paid as a flat wage (GENERALS.wages) rather than per soldier.
   bodyguard: {
-    name: "Bodyguard", movement: 16, attack: 80, armor: 40, ranged: 0, volleys: 0, charge: 30, antiCavalry: 0, bonusAgainst: {}, arrowsTaken: 1, mounted: true,
+    name: "Bodyguard", movement: 16, attack: 80, armor: 40, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 30, missiles: 0, range: 0, shield: 0, mounted: true,
     goldPerSoldier: 0, upkeep: 0, regimentSize: GENERALS.bodyguardSize, front: GENERALS.bodyguardSize, morale: 0.7, building: null,
   },
 };
@@ -139,12 +154,13 @@ export function morale(unit: UnitType, tier: Tier = 1): number {
 export interface UnitStats {
   attack: number;
   armor: number;
-  ranged: number;
-  volleys: number;
+  armorPiercing: number;
+  bonusVsMounted: number;
+  bonusVsInfantry: number;
   charge: number;
-  antiCavalry: number;
-  bonusAgainst: Partial<Record<UnitType, number>>;
-  arrowsTaken: number;
+  missiles: number;
+  range: number;
+  shield: number;
   mounted: boolean;
 }
 
@@ -158,12 +174,13 @@ export function unitStats(unit: UnitType, tier: Tier, level = 0): UnitStats {
   return {
     attack: def.attack * k + level * EXPERIENCE.attackPerLevel,
     armor: def.armor * k + level * EXPERIENCE.armorPerLevel,
-    ranged: def.ranged * k,
-    volleys: def.volleys,
+    armorPiercing: def.armorPiercing,
+    bonusVsMounted: def.bonusVsMounted * k,
+    bonusVsInfantry: def.bonusVsInfantry * k,
     charge: def.charge * k,
-    antiCavalry: def.antiCavalry * k,
-    bonusAgainst: Object.fromEntries(Object.entries(def.bonusAgainst).map(([u, n]) => [u, n * k])),
-    arrowsTaken: def.arrowsTaken,
+    missiles: def.missiles * k,
+    range: def.range,
+    shield: def.shield,
     mounted: def.mounted,
   };
 }

@@ -10,7 +10,7 @@ import { createGame } from "@/core/setup.js";
 import { armyAt, type City, type GameState } from "@/core/state.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { regimentSize, TIERS, UNITS } from "@/data/units.js";
-import { mergeRegiments, regimentCost, upkeepFor } from "@/systems/armies.js";
+import { mergeRegiments, regimentCost, upkeepFor, wholeGold } from "@/systems/armies.js";
 import { buildingAvailable } from "@/systems/buildings.js";
 import { canRetrain, canTrain, retrainCost, trainableOptions, trainableUnits } from "@/systems/recruitment.js";
 
@@ -69,11 +69,11 @@ describe("recruitment", () => {
   it("charges each tier its gold and upkeep, and the same people", () => {
     for (const tier of [1, 2, 3] as const) {
       const cost = regimentCost("spearmen", tier);
-      assert.equal(cost.gold, Math.ceil(regimentSize("spearmen") * UNITS.spearmen.goldPerSoldier * TIERS[tier].cost));
+      assert.equal(cost.gold, wholeGold(regimentSize("spearmen") * UNITS.spearmen.goldPerSoldier * TIERS[tier].cost));
       assert.equal(cost.population, regimentSize("spearmen"));
       assert.equal(upkeepFor("spearmen", 180, tier), 180 * UNITS.spearmen.upkeep * TIERS[tier].cost);
     }
-    assert.equal(regimentCost("spearmen", 3).gold, 341);
+    assert.deepEqual([1, 2, 3].map((t) => regimentCost("spearmen", t as 1 | 2 | 3).gold), [180, 270, 378]);
   });
 
   it("retrains a regiment at its own tier, only where its building is at that level", () => {

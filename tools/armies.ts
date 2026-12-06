@@ -14,16 +14,23 @@
  * --tier 1|2|3 (militia always basic), --terrain plains|forest|city, --seed N.
  *
  * 1. Each unit's worth: a logistic fit of every battle in the field on the
- *    regiments each side had, per regiment and per 100 gold.
+ *    regiments each side had, per regiment and per 100 gold. With --gold,
+ *    each random army has its own budget, within BUDGET_SPREAD of it, and
+ *    stops buying at the first regiment it can't afford: topping up with
+ *    whatever still fits would make militia the filler of every army, and
+ *    credit them with the strength of the troops beside them.
  * 2. Pure armies: each unit alone, against the field and against each other.
  * 3. The best armies a search finds: from random armies, swapping one
  *    regiment at a time while the army wins more against the field. A best
- *    army made of one or two units is a dominant strategy.
+ *    army made of one or two units is a dominant strategy. These spend the
+ *    exact budget; each also shows its win share without its militia, to
+ *    tell militia worth having from gold left over.
  */
 import { createRng, type Rng } from "@/core/rng.js";
 import { COMBAT } from "@/data/combat.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, TIERS, UNIT_TYPES, UNITS, type Tier, type UnitType } from "@/data/units.js";
+import { trainingCost } from "@/systems/armies.js";
 import { resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const args = process.argv.slice(2);
@@ -40,6 +47,8 @@ const BATTLES = number("battles", 6);
 const TIER = number("tier", 1) as Tier;
 const SEED = number("seed", 1);
 const MAX = ARMY_RULES.maxRegiments;
+/** With --gold, each random army's budget is drawn evenly within this share of it. */
+const BUDGET_SPREAD = 0.25;
 const FIELDS: Record<string, Battlefield> = {
   plains: { defenseBonus: TERRAIN.plains.defenseBonus, openGround: TERRAIN.plains.openGround },
   forest: { defenseBonus: TERRAIN.forest.defenseBonus, openGround: TERRAIN.forest.openGround },
@@ -54,11 +63,11 @@ type Army = number[];
 
 const tierOf = (unit: UnitType): Tier => (UNITS[unit].building === null ? 1 : TIER);
 /** Gold to train one full regiment of a unit at the chosen tier. */
-const regimentGold = (unit: UnitType) => Math.ceil(UNITS[unit].goldPerSoldier * TIERS[tierOf(unit)].cost * UNITS[unit].regimentSize);
+const regimentGold = (unit: UnitType) => trainingCost(unit, UNITS[unit].regimentSize, tierOf(unit)).gold;
 const goldOf = (army: Army) => army.reduce((sum, n, i) => sum + n * regimentGold(UNIT_TYPES[i]), 0);
 const regimentsOf = (army: Army) => army.reduce((sum, n) => sum + n, 0);
-/** Whether an army is within the stack limit and the budget, if there is one. */
-const fits = (army: Army) => regimentsOf(army) <= MAX && (GOLD === null || goldOf(army) <= GOLD);
+/** Whether an army is within the stack limit and the budget (GOLD unless given; none without --gold). */
+const fits = (army: Army, budget = GOLD) => regimentsOf(army) <= MAX && (budget === null || goldOf(army) <= budget);
 
 /** Full regiments of each unit in the army. */
 function troopsOf(army: Army): Troops[] {
@@ -80,9 +89,10 @@ function describe(army: Army): string {
 
 /**
  * Adds regiments by the given weights until the army is full: 10 regiments,
- * or (with a budget) until no unit it still wants fits in the gold left.
+ * or (with a budget) until no unit it still wants fits in the gold left; or,
+ * with `stopAtMiss`, at the first regiment that doesn't fit.
  */
-function fill(army: Army, weights: number[], rng: Rng): Army {
+function fill(army: Army, weights: number[], rng: Rng, budget = GOLD, stopAtMiss = false): Army {
   const out = [...army];
   const wanted = weights.map((w) => w);
   while (regimentsOf(out) < MAX) {
@@ -92,18 +102,24 @@ function fill(army: Army, weights: number[], rng: Rng): Army {
     let i = 0;
     while (pick >= wanted[i] && i < wanted.length - 1) pick -= wanted[i++];
     out[i]++;
-    if (!fits(out)) {
+    if (!fits(out, budget)) {
       out[i]--;
+      if (stopAtMiss) break;
       wanted[i] = 0;
     }
   }
   return out;
 }
 
-/** A random army: skewed weights, so the field holds near-pure armies as well as even mixes. */
+/**
+ * A random army: skewed weights, so the field holds near-pure armies as well
+ * as even mixes. With --gold, its own budget, and it stops at the first
+ * regiment it can't afford, leaving the rest unspent.
+ */
 function randomArmy(rng: Rng): Army {
   const weights = UNIT_TYPES.map(() => rng.next() ** 3);
-  return fill(UNIT_TYPES.map(() => 0), weights, rng);
+  const budget = GOLD === null ? null : Math.round(GOLD * (1 - BUDGET_SPREAD + 2 * BUDGET_SPREAD * rng.next()));
+  return fill(UNIT_TYPES.map(() => 0), weights, rng, budget, GOLD !== null);
 }
 
 /** The army made of one unit only: 10 regiments, or as many as the budget buys. */
@@ -217,7 +233,9 @@ const scores = field.map((army) => {
   return total / OPPONENTS;
 });
 
-const setting = GOLD === null ? `full stacks of ${MAX} regiments, gold ignored` : `${GOLD} gold a side, at most ${MAX} regiments`;
+const setting = GOLD === null
+  ? `full stacks of ${MAX} regiments, gold ignored`
+  : `about ${GOLD} gold a side (each random army ±${Math.round(BUDGET_SPREAD * 100)}%, the search exactly), at most ${MAX} regiments`;
 console.log(`Army balance report: ${setting}; ${TIERS[TIER].name.toLowerCase()} tier (militia basic), ${TERRAIN_NAME}`);
 console.log(`Field of ${ARMIES} random armies, each against ${OPPONENTS} others, ${BATTLES} battles a side (${samples.length * 2 * BATTLES} battles)\n`);
 
@@ -257,7 +275,10 @@ const SEARCH_BATTLES_NOTE = `${SEARCH_OPPONENTS} opponents, ${SEARCH_BATTLES} ba
 const searchJudges = Array.from({ length: SEARCH_OPPONENTS }, () => field[Math.floor(rng.next() * field.length)]);
 const fresh = Array.from({ length: 80 }, () => randomArmy(rng));
 console.log(`\n3) The best armies a search finds (swapping one regiment at a time, judged against ${SEARCH_BATTLES_NOTE}; checked against 80 fresh armies)`);
-const starts = [field[scores.indexOf(Math.max(...scores))], ...Array.from({ length: RESTARTS - 1 }, () => randomArmy(rng))];
+// Starts within the exact budget: the field's best that fits, then random armies that spend it.
+const exactArmy = () => fill(UNIT_TYPES.map(() => 0), UNIT_TYPES.map(() => rng.next() ** 3), rng);
+const bestFitting = [...field.keys()].filter((i) => fits(field[i])).sort((a, b) => scores[b] - scores[a])[0];
+const starts = [bestFitting === undefined ? exactArmy() : field[bestFitting], ...Array.from({ length: RESTARTS - 1 }, exactArmy)];
 const found: { army: Army; score: number }[] = [];
 for (const start of starts) {
   let army = start;
@@ -273,9 +294,12 @@ for (const start of starts) {
   }
   found.push({ army, score: against(army, fresh, rng) });
 }
+const MILITIA = UNIT_TYPES.indexOf("militia");
 for (const { army, score } of found.sort((a, b) => b.score - a.score)) {
   const kinds = army.filter((n) => n > 0).length;
-  console.log(`  ${pct(score).padStart(4)} against fresh armies, ${goldOf(army)} gold, ${kinds} unit${kinds === 1 ? "" : "s"}: ${describe(army)}`);
+  const withoutMilitia = army.map((n, i) => (i === MILITIA ? 0 : n));
+  const note = army[MILITIA] > 0 && regimentsOf(withoutMilitia) > 0 ? `; without its militia ${pct(against(withoutMilitia, fresh, rng))}` : "";
+  console.log(`  ${pct(score).padStart(4)} against fresh armies, ${goldOf(army)} gold, ${kinds} unit${kinds === 1 ? "" : "s"}: ${describe(army)}${note}`);
 }
 const top = [...field.keys()].sort((a, b) => scores[b] - scores[a]).slice(0, 5);
 console.log("  Best five of the random field, for comparison:");

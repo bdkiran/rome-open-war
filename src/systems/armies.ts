@@ -38,13 +38,21 @@ export interface TrainingCost {
 }
 
 /**
+ * Gold rounded up to a whole coin, ignoring floating-point dust (180 × 1.1
+ * is 198.00000000000003, which would otherwise cost 199).
+ */
+export function wholeGold(gold: number): number {
+  return Math.ceil(gold - 1e-9);
+}
+
+/**
  * Gold and people to train this many soldiers of a type and tier. Better
  * tiers cost more gold, not more people. Gold is rounded up to a whole coin
  * (militia cost half a gold each).
  */
 export function trainingCost(unit: UnitType, soldiers: number, tier: Tier = 1): TrainingCost {
   return {
-    gold: Math.ceil(soldiers * UNITS[unit].goldPerSoldier * TIERS[tier].cost),
+    gold: wholeGold(soldiers * UNITS[unit].goldPerSoldier * TIERS[tier].cost),
     population: soldiers * ARMY_RULES.populationPerSoldier,
   };
 }
@@ -90,7 +98,7 @@ export function regimentCost(unit: UnitType, tier: Tier = 1): TrainingCost {
 
 /** Gold to hire this many mercenaries of a unit type (always basic), rounded up. They take no people. */
 export function mercenaryCost(unit: UnitType, soldiers = regimentSize(unit)): number {
-  return Math.ceil(soldiers * UNITS[unit].goldPerSoldier * MERCENARIES.goldMultiplier);
+  return wholeGold(soldiers * UNITS[unit].goldPerSoldier * MERCENARIES.goldMultiplier);
 }
 
 /** Adds a new army with the given regiments. */

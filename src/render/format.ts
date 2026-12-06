@@ -1,5 +1,4 @@
 /** Formatting shared by the map and the UI. */
-import { COMBAT } from "@/data/combat.js";
 import { morale, UNITS, unitStats, type Tier, type UnitStats, type UnitType } from "@/data/units.js";
 import type { IncomeBreakdown } from "@/systems/cities.js";
 
@@ -33,18 +32,9 @@ function stat(n: number): string {
   return String(Math.round(n * 10) / 10);
 }
 
-/** A unit's bonuses against particular units, e.g. [["spearmen", 30]]. */
-function bonuses(s: UnitStats): [UnitType, number][] {
-  return (Object.entries(s.bonusAgainst) as [UnitType, number][]).filter(([, n]) => n > 0);
-}
-
-/**
- * A unit's missiles: "Ranged 60" for troops that shoot in every volley,
- * "Javelins 35" (with "(1 volley)" in full) for those that throw fewer.
- */
-function missiles(s: UnitStats, value: string, full: boolean): string {
-  if (s.volleys >= COMBAT.volleys) return `Ranged ${value}`;
-  return full ? `Javelins ${value} (${s.volleys} volley${s.volleys === 1 ? "" : "s"})` : `Javelins ${value}`;
+/** A unit's missiles: "Missiles 60, range 2". */
+function missiles(s: UnitStats): string {
+  return `Missiles ${stat(s.missiles)}, range ${s.range}`;
 }
 
 /** "Attack 30 · Armor 30 · Morale 50%" for a unit at a tier: morale is the share of its soldiers it loses before it runs. */
@@ -54,17 +44,18 @@ export function describeAttackArmor(unit: UnitType, tier: Tier, level = 0): stri
 }
 
 /**
- * A unit's special abilities at a tier, e.g. "Anti-cavalry +60", or "" if it
- * has none. A front narrower than the regiment (UnitDef.front) counts as one.
+ * A unit's special abilities at a tier, e.g. "+60 against mounted", or "" if
+ * it has none. A front narrower than the regiment (UnitDef.front) counts as one.
  */
 export function describeSpecials(unit: UnitType, tier: Tier): string {
   const s = unitStats(unit, tier);
   return [
-    s.ranged > 0 ? missiles(s, stat(s.ranged), true) : "",
+    s.missiles > 0 ? missiles(s) : "",
+    s.armorPiercing > 0 ? `Armor-piercing ${Math.round(s.armorPiercing * 100)}%` : "",
     s.charge > 0 ? `Charge +${stat(s.charge)}` : "",
-    s.antiCavalry > 0 ? `Anti-cavalry +${stat(s.antiCavalry)}` : "",
-    ...bonuses(s).map(([u, n]) => `+${stat(n)} against ${UNITS[u].name.toLowerCase()}`),
-    s.arrowsTaken < 1 ? `Shields: missiles ×${stat(s.arrowsTaken)}` : "",
+    s.bonusVsMounted > 0 ? `+${stat(s.bonusVsMounted)} against mounted` : "",
+    s.bonusVsInfantry > 0 ? `+${stat(s.bonusVsInfantry)} against infantry` : "",
+    s.shield > 0 ? `Shields block ${Math.round(s.shield * 100)}% of missiles` : "",
     UNITS[unit].front < UNITS[unit].regimentSize ? `Front: ${UNITS[unit].front} of ${UNITS[unit].regimentSize} fight` : "",
   ].filter(Boolean).join(" · ");
 }
