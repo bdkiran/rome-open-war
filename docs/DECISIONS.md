@@ -729,6 +729,33 @@ so.
     to one city, hired a mercenary while besieged and then stayed in debt from turn
     30: raising taxes was all the AI could do, and nothing cut upkeep. It now
     disbands the mercenary and is out of debt in 3 turns.
+- **Spare regiments march to the muster city across open ground.** Hopping only
+  between our own cities left a quarter of garrison regiments stranded (20% of all
+  AI regiments), in cities too far from the muster city to hop. Now a spare group
+  takes the shortest way there, and any field army under `AI.minLaunchRegiments`
+  (spares on the way, or what's left of a beaten army) regroups in the muster city
+  instead of marching at the target, and doesn't march up to look at a city it
+  can't see. A siege it holds, it keeps. Measured with 8 seeds; the turn-100 rows
+  played with only the last-standing win, since with key cities on an AI faction
+  now wins in most games, around turn 60-80 (on master no one holds more than 3):
+
+  | Open / garrisoned / runaway | Before | Open ground (chosen) | + 2 watchtowers a border city | + `armyUpkeepShare` 0.2 / 0.25 / 0.3 |
+  |---|---|---|---|---|
+  | AI regiments in the field, % | 15 / 17 / 15 | 31 / 32 / 31 | 31 / 32 / 33 | 31-33 each |
+  | Stranded garrison regiments, % | 20 / 18 / 20 | 3 / 3 / 3 | 3 / 3 / 3 | 3 |
+  | Regiments lost in groups under 4, a game | 51 / 43 / 47 | 23 / 18 / 19 | 22 / 23 / 22 | 16-30 |
+  | AI field armies | 9 / 10 / 9 | 14 / 13 / 13 | 15 / 14 / 14 | 13-15 |
+  | AI net income | 513 / 543 / 490 | 769 / 560 / 452 | 522 / 710 / 443 | 399-698 |
+  | Level-3 cities | 33 / 32 / 32 | 30 / 28 / 30 | 28 / 26 / 29 | 28-31 |
+  | Factions fallen | 8 / 8 / 7 | 10 / 9 / 8 | 10 / 10 / 9 | 8-10 |
+  | Largest faction's cities, end | 15 / 16 / 16 | 17 / 18 / 19 | 21 / 20 / 18 | 16-21 |
+  | Most key cities held by one faction | 3 / 2 / 2 | 4 / 4 / 4 | 4 / 4 / 3 | 3-4 |
+
+  Spares reach the muster city in a median of 1 round and few are caught on the way
+  (on master the small groups lost were mostly beaten remnants), so more watchtowers
+  for safe passage bought nothing but towers. A bigger army budget changed nothing
+  measurable either: with 500 gold in hand also required, the share rarely binds.
+  Both rejected. No revolts, Unrest, debt, invalid orders or stuck turns.
 - **The AI occupies.** The three fates are balanced for gold, each winning over its
   own horizon, but occupy was out of the AI's reach by rule and it exterminated under
   300 gold, so it razed most of what it took. Allowing for how long cities are really

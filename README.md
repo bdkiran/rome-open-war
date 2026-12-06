@@ -931,7 +931,8 @@ to expect from them:
   they have no unit building or in an emergency. Armies gather in the nearest
   city with a unit building and the people to train, counting a better building
   as a shorter march, and any city with 4 regiments to spare sends them out.
-  Fewer spare regiments march, city by city, to the muster city.
+  Fewer spare regiments march to the muster city, however far, and a field
+  army too small to launch regroups there rather than march on alone.
   With gold to spare and upkeep a small part of their income, field regiments
   come before other buildings. Once a border city's
   buildings are seen to, they keep two scouts (one more per 5 cities) a few
