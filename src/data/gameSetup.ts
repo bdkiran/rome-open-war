@@ -48,6 +48,13 @@ export const STARTING_ARMIES: { capital: StartingArmy; city: StartingArmy } = {
  */
 export const STARTING_GENERALS = 1;
 
+/**
+ * Scouts every faction starts with, in its capital. The AI's garrisons don't
+ * march out to look at cities they can't see (see attackAction in ai/ai.ts),
+ * so it needs eyes from turn 1, before it has a Market to train them.
+ */
+export const STARTING_SCOUTS = 1;
+
 /** How a game can be won: chosen on the start screen and kept in the game state. */
 export type VictoryPreset = "conquest" | "keyCities";
 

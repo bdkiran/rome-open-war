@@ -510,7 +510,8 @@ people, but poor fighters, so at equal gold every other unit beats them.
 Every faction starts with 1,000 gold, a **general** (see Generals) leading
 two regiments of Militia and one each of Archers and Cavalry in its capital,
 and a regiment each of Militia and Spearmen garrisoning each of its other
-cities, ready to move on turn 1.
+cities, ready to move on turn 1. It also starts with a **scout** in its capital
+(see Scouts).
 
 **Training.** Soldiers are trained as **regiments** of one unit type from the
 Recruitment tab of a city's screen: click a unit's card to queue it. Each city

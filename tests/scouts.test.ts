@@ -5,6 +5,7 @@ import { applyAction } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import type { Army, GameState, Scout } from "@/core/state.js";
+import { STARTING_SCOUTS } from "@/data/gameSetup.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { SCOUT } from "@/data/scouts.js";
 import { UNITS, regimentSize } from "@/data/units.js";
@@ -17,7 +18,8 @@ import { fogged, visibleTiles } from "@/systems/vision.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
 const ctx: GameContext = { topology: map.topology };
-const newGame = (): GameState => createGame(ctx, map, ROMAN_WORLD);
+/** A new game without the starting scouts, so each test places the ones it needs. */
+const newGame = (): GameState => ({ ...createGame(ctx, map, ROMAN_WORLD), scouts: {} });
 const roma = (s: GameState) => Object.values(s.cities).find((c) => c.name === "Roma")!;
 const apply = (s: GameState, faction: string, action: Parameters<typeof applyAction>[3]) => {
   const r = applyAction(ctx, s, faction, action);
@@ -35,6 +37,22 @@ function openGround(state: GameState): { tile: string; next: string } {
   const tile = ctx.topology.allTiles().find((t) => clear(t) && ctx.topology.neighbors(t).every((n) => ctx.topology.distance(t, n) === 1 && clear(n)))!;
   return { tile, next: ctx.topology.neighbors(tile)[0] };
 }
+
+describe("starting scouts", () => {
+  it("every faction starts with STARTING_SCOUTS in its capital, ready to ride", () => {
+    const state = createGame(ctx, map, ROMAN_WORLD);
+    for (const faction of state.factions) {
+      const capital = Object.values(state.cities).find((c) => c.owner === faction.id && c.isCapital);
+      if (!capital) continue;
+      const scouts = scoutsOf(state, faction.id);
+      assert.equal(scouts.length, STARTING_SCOUTS, faction.id);
+      for (const scout of scouts) {
+        assert.equal(scout.tile, capital.tile);
+        assert.equal(scout.movementLeft, SCOUT.movement);
+      }
+    }
+  });
+});
 
 describe("training a scout", () => {
   it("needs a Market and the gold, and takes a turn", () => {

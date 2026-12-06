@@ -678,6 +678,16 @@ so.
   gone, fewer armies die abroad, and the AI ends with about 10% more soldiers. Still
   90% of AI regiments are garrison, so it rarely builds more than one campaign army:
   what each city keeps at home is the next limit on pressure.
+- **Every faction starts with a scout** (`STARTING_SCOUTS` 1, in its capital). With
+  garrisons no longer marching out to look, the AI needs eyes from turn 1, before it
+  has a Market to train scouts. Over 8 seeds against the change above, open /
+  garrisoned: AI treasury at turn 10 129 → 108 / 129 → 108 (the scout's upkeep),
+  battles 271 → 251 / 259 → 238, cities not with first owner at the end 34 / 34
+  both, factions fallen 6 → 4 / 3 → 3, AI income -4% / -8%, all within the spread
+  between seeds; no invalid orders, stuck turns or debt. With a runaway player it
+  won before the last turn in at least half the games (median turn 31), where before
+  it won in under half, so battles there fell 268 → 96: a strong player who sees
+  from turn 1 snowballs sooner.
 - **The AI occupies.** The three fates are balanced for gold, each winning over its
   own horizon, but occupy was out of the AI's reach by rule and it exterminated under
   300 gold, so it razed most of what it took. Allowing for how long cities are really
