@@ -2,7 +2,8 @@ import type { GameContext } from "@/core/context.js";
 import { createRng, mix } from "@/core/rng.js";
 import { citiesOf, type Army, type GameState, type Regiment } from "@/core/state.js";
 import { ECONOMY } from "@/data/economy.js";
-import { GAME_SETUP, STARTING_ARMIES, STARTING_GENERALS, VICTORY, type VictoryPreset } from "@/data/gameSetup.js";
+import { GAME_SETUP, STARTING_ARMIES, STARTING_GENERALS, STARTING_SCOUTS, VICTORY, type VictoryPreset } from "@/data/gameSetup.js";
+import { SCOUT } from "@/data/scouts.js";
 import type { Scenario, ScenarioFaction } from "@/data/scenarios/types.js";
 import { REBELS } from "@/data/rebels.js";
 import { TERRAIN } from "@/data/terrain.js";
@@ -181,7 +182,8 @@ function nearestFreeLand(ctx: GameContext, state: GameState, tile: TileId | null
 /**
  * Gives every faction its free starting armies, ready to move: one in its
  * capital, led by its starting general (STARTING_GENERALS), and a garrison
- * in each of its other cities (STARTING_ARMIES).
+ * in each of its other cities (STARTING_ARMIES). Its starting scouts
+ * (STARTING_SCOUTS) ride out from the capital too.
  */
 function placeStartingArmies(state: GameState): GameState {
   let next = state;
@@ -208,6 +210,14 @@ function placeStartingArmies(state: GameState): GameState {
         for (let i = 0; i < STARTING_GENERALS; i++) {
           const general = newGeneral({ ...next, nextRegimentNumber: next.nextRegimentNumber + regiments.length }, rng, faction.id);
           regiments.push({ ...general, movementLeft: UNITS.bodyguard.movement });
+        }
+        for (let i = 0; i < STARTING_SCOUTS; i++) {
+          const id = `scout${next.nextScoutNumber}`;
+          next = {
+            ...next,
+            scouts: { ...next.scouts, [id]: { id, owner: faction.id, tile: city.tile, movementLeft: SCOUT.movement } },
+            nextScoutNumber: next.nextScoutNumber + 1,
+          };
         }
       }
       if (regiments.length === 0) continue;

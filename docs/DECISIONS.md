@@ -646,6 +646,48 @@ so.
     player finds those limits arbitrary, so both are now "under half": exterminating
     mustn't become the usual choice. The player wanted pressure that makes an army
     worth paying for (see upkeep): this is it, aimed at whoever is ahead.
+- **AI garrisons don't march out to look; the AI keeps two scouts** (`AI.baseScouts`
+  1 → 2). The playtest found the AI never a threat mid-game. Launching at 6
+  regiments, at launch margin 2.0, or weighing a tile as 20 or 10 soldiers instead
+  of 40 changed nothing (launching at 6 made it more passive), so we probed where
+  its regiments go (8 seeds, open / garrisoned / runaway): 88% sit in garrisons, a
+  city can spare the 4 a launch needs in only 7% of rounds, and the trickle came
+  from looking. A garrison marched its 1-3 spare regiments up to any enemy city it
+  couldn't see, about 350 times a game (twice as often as real launches); 76% of
+  those groups then besieged with 1-3 regiments, and since a siege is a committed
+  target, they decided where the AI went to war. Now only field armies march up
+  to look (the player's rule: look with scouts, or come with an army), and spare
+  regiments stay home until they make up a launch. Two base scouts, since scouts
+  now do the looking; a scout per 3 cities as well, and `distanceWeight` 20, were
+  tried on top and changed nothing measurable.
+
+  | Open / garrisoned / runaway | Before | Garrisons don't look | ...and 2 scouts (chosen) |
+  |---|---|---|---|
+  | Departures of 1-3 regiments from cities, a game | 181 / 175 / 162 | 38 / 35 / 32 | 40 / 31 / 28 |
+  | Launches of 4+, a game | 80 / 81 / 84 | 108 / 110 / 84 | 107 / 104 / 91 |
+  | Regiments per AI field army, median | 2.5 / 3 / 3 | 4 / 4 / 4 | 4 / 4 / 4 |
+  | AI attacks and sieges on the player, % | 1 / 5 / 27 | 1 / 6 / 35 | 2 / 6 / 32 |
+  | Battles | 471 / 433 / 451 | 287 / 259 / 261 | 271 / 259 / 268 |
+  | Cities not with first owner, turn 30 | 18 / 17 / 22 | 23 / 20 / 20 | 23 / 20 / 20 |
+  | Cities not with first owner, end | 37 / 35 / 34 | 33 / 35 / 30 | 34 / 34 / 29 |
+  | Factions fallen | 6 / 5 / 5 | 5 / 4 / 3 | 6 / 3 / 3 |
+  | AI armies battered in others' land, army-turns | 43 / 51 / 47 | 23 / 25 / 28 | 17 / 19 / 26 |
+  | Scouts | 16 / 17 / 14 | 16 / 15 / 14 | 25 / 25 / 22 |
+
+  No invalid orders, stuck turns or debt. Fewer, bigger fights: the little ones are
+  gone, fewer armies die abroad, and the AI ends with about 10% more soldiers. Still
+  90% of AI regiments are garrison, so it rarely builds more than one campaign army:
+  what each city keeps at home is the next limit on pressure.
+- **Every faction starts with a scout** (`STARTING_SCOUTS` 1, in its capital). With
+  garrisons no longer marching out to look, the AI needs eyes from turn 1, before it
+  has a Market to train scouts. Over 8 seeds against the change above, open /
+  garrisoned: AI treasury at turn 10 129 → 108 / 129 → 108 (the scout's upkeep),
+  battles 271 → 251 / 259 → 238, cities not with first owner at the end 34 / 34
+  both, factions fallen 6 → 4 / 3 → 3, AI income -4% / -8%, all within the spread
+  between seeds; no invalid orders, stuck turns or debt. With a runaway player it
+  won before the last turn in at least half the games (median turn 31), where before
+  it won in under half, so battles there fell 268 → 96: a strong player who sees
+  from turn 1 snowballs sooner.
 - **The AI occupies.** The three fates are balanced for gold, each winning over its
   own horizon, but occupy was out of the AI's reach by rule and it exterminated under
   300 gold, so it razed most of what it took. Allowing for how long cities are really

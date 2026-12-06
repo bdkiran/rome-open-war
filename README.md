@@ -510,7 +510,8 @@ people, but poor fighters, so at equal gold every other unit beats them.
 Every faction starts with 1,000 gold, a **general** (see Generals) leading
 two regiments of Militia and one each of Archers and Cavalry in its capital,
 and a regiment each of Militia and Spearmen garrisoning each of its other
-cities, ready to move on turn 1.
+cities, ready to move on turn 1. It also starts with a **scout** in its capital
+(see Scouts).
 
 **Training.** Soldiers are trained as **regiments** of one unit type from the
 Recruitment tab of a city's screen: click a unit's card to queue it. Each city
@@ -900,8 +901,9 @@ The AI factions play by the same rules and under the same fog as you. What
 to expect from them:
 
 - They attack when the odds are good (about 10% stronger, counting every army
-  that would join in), march up to a city they can't see into before
-  storming it, retreat from stronger armies, gather armies that can reach
+  that would join in), march a field army up to a city they can't see into
+  before storming it (a garrison never marches out just to look: scouts do
+  that), retreat from stronger armies, gather armies that can reach
   each other into one, bring battered armies (under half strength) home to
   refill, and march on the enemy
   city that's cheapest to take. **They gang up on the leader:** the faction
@@ -930,7 +932,7 @@ to expect from them:
   as a shorter march, and any city with 4 regiments to spare sends them out.
   With gold to spare and upkeep a small part of their income, field regiments
   come before other buildings. Once a border city's
-  buildings are seen to, they keep a scout (one more per 5 cities) a few
+  buildings are seen to, they keep two scouts (one more per 5 cities) a few
   tiles from the city they're after (dismissing scouts when they can't pay
   their upkeep), and put one watchtower in its region, on the
   tile nearest the closest foreign city.
