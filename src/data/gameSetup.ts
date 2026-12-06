@@ -42,6 +42,12 @@ export const STARTING_ARMIES: { capital: StartingArmy; city: StartingArmy } = {
   ],
 };
 
+/**
+ * Generals every faction starts with, riding with its capital's army (see
+ * data/generals.ts): made like a general risen in battle, one trait each.
+ */
+export const STARTING_GENERALS = 1;
+
 /** How a game can be won: chosen on the start screen and kept in the game state. */
 export type VictoryPreset = "conquest" | "keyCities";
 

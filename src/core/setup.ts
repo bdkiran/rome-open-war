@@ -1,8 +1,8 @@
 import type { GameContext } from "@/core/context.js";
-import { createRng } from "@/core/rng.js";
+import { createRng, mix } from "@/core/rng.js";
 import { citiesOf, type Army, type GameState, type Regiment } from "@/core/state.js";
 import { ECONOMY } from "@/data/economy.js";
-import { GAME_SETUP, STARTING_ARMIES, VICTORY, type VictoryPreset } from "@/data/gameSetup.js";
+import { GAME_SETUP, STARTING_ARMIES, STARTING_GENERALS, VICTORY, type VictoryPreset } from "@/data/gameSetup.js";
 import type { Scenario, ScenarioFaction } from "@/data/scenarios/types.js";
 import { REBELS } from "@/data/rebels.js";
 import { TERRAIN } from "@/data/terrain.js";
@@ -11,6 +11,7 @@ import type { GameMap } from "@/map/mapEngine.js";
 import type { TileId } from "@/map/topology.js";
 import { recordHistory } from "@/systems/chronicle.js";
 import { claimTerritory, createCity, drawRegions, mapTradeRoutes, measureCoasts } from "@/systems/cities.js";
+import { newGeneral } from "@/systems/generals.js";
 
 /**
  * Builds the starting state for a scenario: every faction's cities at their
@@ -179,7 +180,8 @@ function nearestFreeLand(ctx: GameContext, state: GameState, tile: TileId | null
 
 /**
  * Gives every faction its free starting armies, ready to move: one in its
- * capital, and a garrison in each of its other cities (STARTING_ARMIES).
+ * capital, led by its starting general (STARTING_GENERALS), and a garrison
+ * in each of its other cities (STARTING_ARMIES).
  */
 function placeStartingArmies(state: GameState): GameState {
   let next = state;
@@ -198,6 +200,14 @@ function placeStartingArmies(state: GameState): GameState {
             movementLeft: UNITS[unit].movement,
             pinned: false,
           });
+        }
+      }
+      if (city.isCapital) {
+        // Each general's name and trait are rolled from the map seed, so a seed always makes the same game.
+        const rng = createRng(mix(next.seed, next.nextRegimentNumber));
+        for (let i = 0; i < STARTING_GENERALS; i++) {
+          const general = newGeneral({ ...next, nextRegimentNumber: next.nextRegimentNumber + regiments.length }, rng, faction.id);
+          regiments.push({ ...general, movementLeft: UNITS.bodyguard.movement });
         }
       }
       if (regiments.length === 0) continue;

@@ -904,6 +904,31 @@ so.
 - **Starting armies include militia**: two regiments in the capital, one in
   each other city, alongside the archers and cavalry (capital) or spearmen.
 
+- **A general and 1,000 gold to start.** AI income looked lower after the
+  roster rework, and the player asked for a quicker, richer opening: every
+  faction's capital army starts led by a general (made like one risen in
+  battle: full bodyguard, a culture name, one trait, rolled from the map seed),
+  and starting gold went from 500 to 1,000. Measured (8 seeds, 100 turns, open /
+  garrisoned, against master; new compare rows for the opening):
+
+  | Median of 8 seeds | Master | General, 500 | General, 750 | General, 1,000 |
+  |---|---|---|---|---|
+  | AI treasury, turn 10 | 143 / 143 | 146 / 146 | 176 / 174 | 159 / 159 |
+  | AI building levels by turn 20 | 141 / 141 | 144 / 141 | 155 / 156 | 158 / 157 |
+  | Cities not with first owner, turn 30 | 18 / 16 | 19 / 18 | 17 / 17 | 21 / 19 |
+  | Cities not with first owner, end | 35 / 34 | 38 / 33 | 33 / 34 | 36 / 34 |
+  | Factions fallen | 6 / 6 | 6 / 6 | 6 / 5 | 7 / 7 |
+  | AI net income a turn, end | 534 / 707 | 464 / 562 | 591 / 605 | 734 / 789 |
+  | AI treasury, end | 737 / 950 | 730 / 844 | 997 / 890 | 962 / 948 |
+  | Generals alive at the end | 15 / 13 | 18 / 18 | 19 / 18 | 18 / 17 |
+
+  The general alone barely moves the opening (about 3 more generals alive at
+  the end, fewer risen since the first slot is taken). The extra gold is spent,
+  not banked: the turn-10 treasury is lower at 1,000 than at 750, and end
+  treasuries are no higher. Only 1,000 also sped up early conquest. The player
+  chose 1,000. No log entry at setup: a turn-1 report from 16 factions would
+  be noise. (Raising starting gold "did little" in an earlier economy pass;
+  this time buildings by turn 20 rose clear of the spread between seeds.)
 - **Generals are regiments.** A general rides in his own bodyguard regiment
   (`unit: "bodyguard"`, with `Regiment.general` holding his name and traits), so he
   follows splits, marches and flight with no record of his own, the fog hides him with
@@ -913,7 +938,8 @@ so.
   or topped up by mercenaries. Instead it refills 6 riders a turn, free, and costs a
   flat 6 gold a turn in wages.
   - **Getting one:** an army without a general that wins a battle may gain one, up to
-    one general per city held. A faction starts with none. A side that lost a general in
+    one general per city held. A faction starts with one (see "A general and 1,000 gold
+    to start" below; it used to start with none). A side that lost a general in
     a battle doesn't gain a new one from it. A full army can't take him, and its owner is
     told so. The chance (`grantChance` in `systems/generals.ts`):
     - **Free places:** 70% × the share of the faction's general places (cities) still
