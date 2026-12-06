@@ -8,6 +8,7 @@ import type { Rng } from "@/core/rng.js";
 import { createGame } from "@/core/setup.js";
 import { type Army, type GameState, type Regiment } from "@/core/state.js";
 import { EXPERIENCE } from "@/data/experience.js";
+import { STARTING_GENERALS } from "@/data/gameSetup.js";
 import { GENERALS, type GeneralTrait } from "@/data/generals.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { regimentSize, UNITS, type UnitType } from "@/data/units.js";
@@ -123,6 +124,28 @@ describe("a general's traits", () => {
     // Swift changes nothing in a battle, so the same fight is fought both times.
     assert.ok(earned("swift") > 0);
     assert.equal(earned("drillmaster"), earned("swift") + GENERALS.drillmaster);
+  });
+});
+
+describe("the starting generals", () => {
+  it("gives every faction one general in its capital's army, with a full bodyguard and one trait", () => {
+    const state = newGame();
+    for (const faction of state.factions.filter((f) => f.alive)) {
+      const capital = Object.values(state.cities).find((c) => c.owner === faction.id && c.isCapital)!;
+      const led = Object.values(state.armies).filter((a) => a.owner === faction.id && a.regiments.some((r) => r.general));
+      assert.equal(led.length, 1, faction.id);
+      assert.equal(led[0].tile, capital.tile, `${faction.id}: in the capital`);
+      const general = led[0].regiments.filter((r) => r.general);
+      assert.equal(general.length, STARTING_GENERALS);
+      assert.equal(general[0].soldiers, GENERALS.bodyguardSize);
+      assert.equal(general[0].general!.traits.length, 1);
+    }
+    assert.deepEqual(brokenRules(state), []);
+  });
+
+  it("rolls the same generals from the same seed", () => {
+    const names = (s: GameState) => Object.values(s.armies).flatMap((a) => a.regiments.flatMap((r) => (r.general ? [r.general] : [])));
+    assert.deepEqual(names(newGame()), names(newGame()));
   });
 });
 

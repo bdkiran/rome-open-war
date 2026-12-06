@@ -164,24 +164,8 @@ export function rewardVictors(
 export function grantGeneral(state: GameState, rng: Rng, armyId: ArmyId, place: string): GameState {
   const army = state.armies[armyId];
   const faction = getFaction(state, army.owner)!;
-  const taken = new Set(
-    Object.values(state.armies).flatMap((a) => a.regiments.flatMap((r) => (r.general ? [r.general.name] : []))),
-  );
-  const names = GENERAL_NAMES[faction.culture];
-  const free = names.filter((n) => !taken.has(n));
-  const pool = free.length > 0 ? free : names;
-  const name = pool[Math.floor(rng.next() * pool.length)];
-  const trait = GENERAL_TRAITS[Math.floor(rng.next() * GENERAL_TRAITS.length)];
-  const bodyguard: Regiment = {
-    id: `reg${state.nextRegimentNumber}`,
-    unit: "bodyguard",
-    tier: 1,
-    soldiers: GENERALS.bodyguardSize,
-    experience: 0,
-    movementLeft: 0,
-    pinned: false,
-    general: { name, traits: [trait] },
-  };
+  const bodyguard = newGeneral(state, rng, army.owner);
+  const { name, traits: [trait] } = bodyguard.general!;
   const next: GameState = {
     ...state,
     armies: { ...state.armies, [armyId]: { ...army, regiments: [...army.regiments, bodyguard] } },
@@ -193,6 +177,34 @@ export function grantGeneral(state: GameState, rng: Rng, armyId: ArmyId, place: 
     // Every faction raises generals: only the player's are key moments, or they would swamp the chronicle.
     chronicle: involvesPlayer(next, [army.owner]),
   });
+}
+
+/**
+ * A new general for a faction, as his bodyguard regiment: a full bodyguard,
+ * a name from his culture that no living general has (if one is free) and one
+ * rolled trait. Its id is the next regiment number; the caller places it and
+ * counts it in `nextRegimentNumber`.
+ */
+export function newGeneral(state: GameState, rng: Rng, owner: FactionId): Regiment {
+  const faction = getFaction(state, owner)!;
+  const taken = new Set(
+    Object.values(state.armies).flatMap((a) => a.regiments.flatMap((r) => (r.general ? [r.general.name] : []))),
+  );
+  const names = GENERAL_NAMES[faction.culture];
+  const free = names.filter((n) => !taken.has(n));
+  const pool = free.length > 0 ? free : names;
+  const name = pool[Math.floor(rng.next() * pool.length)];
+  const trait = GENERAL_TRAITS[Math.floor(rng.next() * GENERAL_TRAITS.length)];
+  return {
+    id: `reg${state.nextRegimentNumber}`,
+    unit: "bodyguard",
+    tier: 1,
+    soldiers: GENERALS.bodyguardSize,
+    experience: 0,
+    movementLeft: 0,
+    pinned: false,
+    general: { name, traits: [trait] },
+  };
 }
 
 /** A general learns a rolled trait he doesn't have yet. */

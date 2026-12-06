@@ -39,6 +39,8 @@ interface GameMetrics {
   battleRounds: number;
   maxRoundsShare: number;
   earlyConquests: number;
+  earlyTreasury: number;
+  earlyBuildings: number;
   merges: number;
   level1: number;
   level2: number;
@@ -134,6 +136,8 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "battleRounds", label: "...rounds each, median ×10" },
   { key: "maxRoundsShare", label: "...fought to the round limit, %" },
   { key: "earlyConquests", label: "Cities not with first owner, turn 30" },
+  { key: "earlyTreasury", label: "Median AI treasury, turn 10" },
+  { key: "earlyBuildings", label: "AI building levels by turn 20" },
   { key: "merges", label: "AI merges" },
   { key: "level1", label: "Cities at level 1" },
   { key: "level2", label: "Cities at level 2" },
@@ -302,6 +306,8 @@ async function runWorker(): Promise<void> {
   // Battle lengths, early conquest and merges: how fronts (formations) change the fighting.
   const maxRounds: number = await load("src/data/combat.js").then((m) => m.COMBAT.maxRounds, () => 30);
   const fighting = { rounds: [] as number[], atLimit: 0, early: 0, merges: 0 };
+  // The opening: how much gold the AI holds, and how much it has built.
+  const opening = { treasury: 0, buildings: 0 };
   // Chases: battles against remnants, battered armies lingering abroad, and where beaten armies run.
   const regimentSizeOf: (unit: string) => number = await load("src/data/units.js").then((m) => m.regimentSize ?? (() => 100), () => () => 100);
   const chase = { remnant: 0, battered: 0, stragglers: 0, flights: 0, farther: 0 };
@@ -329,6 +335,14 @@ async function runWorker(): Promise<void> {
       watchRebels(s);
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
       if (s.turn === 30) fighting.early = Object.values(s.cities).filter((c) => firstOwners![c.id] !== c.owner).length;
+      const aiNow = s.factions.filter((f) => f.alive && f.controller === "ai" && f.id !== "rebels");
+      if (s.turn === 10) opening.treasury = median(aiNow.map((f) => f.gold));
+      if (s.turn === 20) {
+        const aiIdsNow = new Set(aiNow.map((f) => f.id));
+        opening.buildings = Object.values(s.cities)
+          .filter((c) => aiIdsNow.has(c.owner))
+          .reduce((n, c) => n + Object.values((c as { buildings?: Record<string, number> }).buildings ?? {}).reduce((m, l) => m + l, 0), 0);
+      }
       const aiFactions = new Set(s.factions.filter((f) => f.controller === "ai" && f.id !== "rebels").map((f) => f.id));
       for (const a of Object.values(s.armies)) {
         if (!aiFactions.has(a.owner)) continue;
@@ -489,6 +503,8 @@ async function runWorker(): Promise<void> {
     battleRounds: Math.round(median(fighting.rounds) * 10),
     maxRoundsShare: percent(fighting.atLimit, fighting.rounds.length),
     earlyConquests: fighting.early,
+    earlyTreasury: opening.treasury,
+    earlyBuildings: opening.buildings,
     merges: fighting.merges,
     level1: level(1),
     level2: level(2),

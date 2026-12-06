@@ -505,12 +505,12 @@ gold, about 6 gold a turn) fights like 288 basic spearmen: a little dearer
 per gold, much cheaper per person. A regiment keeps the tier it was trained
 at, and is marked II or III in its box. Militia come in one tier. A regiment
 of militia loses to a regiment of any other unit. Militia are cheap in gold and dear in
-people, but fight as a loose mob: only 40 of a regiment strike at once (see
-Battles), so at equal gold Spearmen and Swordsmen beat them.
+people, but poor fighters, so at equal gold every other unit beats them.
 
-Every faction starts with two regiments of Militia and one each of Archers
-and Cavalry in its capital, and a regiment each of Militia and Spearmen
-garrisoning each of its other cities, ready to move on turn 1.
+Every faction starts with 1,000 gold, a **general** (see Generals) leading
+two regiments of Militia and one each of Archers and Cavalry in its capital,
+and a regiment each of Militia and Spearmen garrisoning each of its other
+cities, ready to move on turn 1.
 
 **Training.** Soldiers are trained as **regiments** of one unit type from the
 Recruitment tab of a city's screen: click a unit's card to queue it. Each city
@@ -584,7 +584,8 @@ its box. It costs nothing to keep. Arrows ignore armor, so veterans fear archers
 most. Retraining's recruits dilute experience in proportion, and merged regiments
 share theirs out by soldiers.
 
-**Generals.** When an army without a general wins a battle, a **general** may
+**Generals.** Every faction starts with one general, in its capital's army.
+When an army without a general wins a battle, a **general** may
 rise to lead it. Your faction can have one general per city it holds, and the
 chance is highest while few of those places are filled: 70% after an even
 fight with no generals yet, 35% with half your places filled, none once
