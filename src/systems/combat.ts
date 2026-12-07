@@ -17,7 +17,7 @@ import {
   type RegimentId,
 } from "@/core/state.js";
 import { BUILDING_EFFECTS } from "@/data/buildings.js";
-import { COMBAT } from "@/data/combat.js";
+import { COMBAT, FORMATIONS, MAX_SHIELD, STANCES, type Stance } from "@/data/combat.js";
 import { EXPERIENCE, experienceLevel, MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
@@ -57,6 +57,11 @@ import { isGeneral, leadershipOf, reportFallen, rewardVictors, strikeGenerals } 
 // their charge in the first melee round on open ground. Losses dealt are
 // spread over the enemy's kinds by their soldiers.
 //
+// Each side fights in the stance it picked (Battlefield.attackerStance and
+// defenderStance): each unit then takes its formation's stats (inFormation,
+// data/combat.ts FORMATIONS), so Aggressive archers shoot one round and
+// Skirmish archers three. Steady changes nothing.
+//
 // The defender deals (1 + defense bonus) times the losses and takes that much
 // less. Each side's general, if it has one, adds his traits (systems/generals.ts).
 // A side breaks once its losses reach each regiment's morale (the share of its
@@ -76,7 +81,7 @@ export interface Troops {
   general?: General;
 }
 
-/** Where a battle is fought: the defender's bonus, and whether attacking cavalry can charge. */
+/** Where a battle is fought: the defender's bonus, whether attacking cavalry can charge, and each side's stance. */
 export interface Battlefield {
   /** Terrain, city and walls together, e.g. 0.55 = +55%. */
   defenseBonus: number;
@@ -84,6 +89,38 @@ export interface Battlefield {
   openGround: boolean;
   /** The walls' share of the defense bonus, which a Besieger general cuts. None if not given. */
   walls?: number;
+  /** How the attackers fight (see FORMATIONS). Steady if not given. */
+  attackerStance?: Stance;
+  /** How the defenders fight. Steady if not given. */
+  defenderStance?: Stance;
+}
+
+/** Both sides' stances in a battle. */
+export interface Stances {
+  attacker: Stance;
+  defender: Stance;
+}
+
+/**
+ * A unit's stats in the formation it takes under a stance (data/combat.ts,
+ * FORMATIONS). Steady, and militia in any stance, change nothing; a general's
+ * bodyguard fights as cavalry do.
+ */
+export function inFormation(unit: UnitType, stats: UnitStats, stance: Stance = "steady"): UnitStats {
+  if (stance === "steady") return stats;
+  const formation = FORMATIONS[stance][unit === "bodyguard" ? "cavalry" : (unit as keyof (typeof FORMATIONS)["aggressive"])];
+  if (!formation) return stats;
+  return {
+    ...stats,
+    attack: stats.attack * (formation.attack ?? 1),
+    armor: stats.armor * (formation.armor ?? 1),
+    bonusVsMounted: stats.bonusVsMounted * (formation.bonusVsMounted ?? 1),
+    charge: stats.charge * (formation.charge ?? 1),
+    missiles: stats.missiles * (formation.missiles ?? 1),
+    armorPiercing: Math.min(1, stats.armorPiercing + (formation.armorPiercing ?? 0)),
+    shield: Math.min(MAX_SHIELD, stats.shield + (formation.shield ?? 0)),
+    range: formation.range ?? stats.range,
+  };
 }
 
 /** One kind of troops on a side, a unit at a tier and level, with its soldiers pooled: they all fight alike. */
@@ -100,7 +137,7 @@ interface Kind {
 }
 
 /** Pools a side's troops into kinds, and which kind each troop belongs to. */
-function kindsOf(side: readonly Troops[]): { kinds: Kind[]; kindOf: number[] } {
+function kindsOf(side: readonly Troops[], stance: Stance = "steady"): { kinds: Kind[]; kindOf: number[] } {
   const keys: string[] = [];
   const kinds: Kind[] = [];
   const kindOf = side.map((t) => {
@@ -110,7 +147,7 @@ function kindsOf(side: readonly Troops[]): { kinds: Kind[]; kindOf: number[] } {
     let i = keys.indexOf(key);
     if (i < 0) {
       i = keys.push(key) - 1;
-      kinds.push({ unit: t.unit, stats: unitStats(t.unit, tier, level), drill: TIERS[tier].stats, soldiers: 0, start: 0, morale: morale(t.unit, tier) });
+      kinds.push({ unit: t.unit, stats: inFormation(t.unit, unitStats(t.unit, tier, level), stance), drill: TIERS[tier].stats, soldiers: 0, start: 0, morale: morale(t.unit, tier) });
     }
     kinds[i].soldiers += t.soldiers;
     kinds[i].start += t.soldiers;
@@ -233,8 +270,8 @@ export function resolveBattle(
   field: Battlefield,
   rng: Rng | null,
 ): BattleResult {
-  const a = kindsOf(attackers);
-  const d = kindsOf(defenders);
+  const a = kindsOf(attackers, field.attackerStance);
+  const d = kindsOf(defenders, field.defenderStance);
   const attackerStart = soldiersIn(a.kinds);
   const defenderStart = soldiersIn(d.kinds);
   const luck = () => (rng ? 1 + (rng.next() * 2 - 1) * COMBAT.roundRandomness : 1);
@@ -413,6 +450,33 @@ export function battleStrength(
 
 /** A battle won without loss would be infinitely one-sided: cap the ratio. */
 const MAX_STRENGTH_RATIO = 10;
+
+/**
+ * The stance with the best worst case for one side: each of its stances is
+ * fought, without luck, against each of the other side's, and the one whose
+ * poorest result is best wins. Ties go to the earlier stance (Steady first).
+ * The AI picks its stance this way, attacking and defending alike.
+ */
+export function bestStance(
+  attackers: readonly Troops[],
+  defenders: readonly Troops[],
+  field: Battlefield,
+  side: "attacker" | "defender",
+): Stance {
+  if (attackers.length === 0 || defenders.length === 0) return "steady";
+  // The attacker's edge: its strength over the defender's.
+  const edge = (attacker: Stance, defender: Stance) => {
+    const s = battleStrength(attackers, defenders, { ...field, attackerStance: attacker, defenderStance: defender });
+    return s.attacker / s.defender;
+  };
+  const grid = STANCES.map((a) => STANCES.map((d) => edge(a, d)));
+  if (side === "attacker") {
+    const worst = grid.map((row) => Math.min(...row));
+    return STANCES[worst.indexOf(Math.max(...worst))];
+  }
+  const worst = STANCES.map((_, j) => Math.max(...grid.map((row) => row[j])));
+  return STANCES[worst.indexOf(Math.min(...worst))];
+}
 
 /** The battlefield on a tile: its defense bonus, and whether it's open ground (never in a city). */
 export function battlefieldAt(state: GameState, tile: TileId): Battlefield {
@@ -872,13 +936,14 @@ export function attack(
   regimentIds: readonly RegimentId[],
   target: TileId,
   via?: TileId,
+  stances: Stances = { attacker: "steady", defender: "steady" },
 ): GameState {
   // March up to the target first if asked to; the regiments may now belong to
   // a different army (if only some moved, or they joined one on the way).
   if (via && via !== state.armies[armyId].tile) {
     const moved = moveRegiments(ctx, state, armyId, regimentIds, via);
     const holder = armyHolding(moved, regimentIds[0])!;
-    return attack(ctx, moved, holder.id, withArmyMarchedInto(holder, regimentIds), target);
+    return attack(ctx, moved, holder.id, withArmyMarchedInto(holder, regimentIds), target, undefined, stances);
   }
 
   const army = state.armies[armyId];
@@ -893,7 +958,7 @@ export function attack(
   const holding = defending.flatMap((s) => s.regiments);
 
   const rng = createRng(state.rngState);
-  const field = battlefieldAt(state, target);
+  const field: Battlefield = { ...battlefieldAt(state, target), attackerStance: stances.attacker, defenderStance: stances.defender };
   // The odds before the dice, so a win against them can be rewarded.
   const before = battleStrength(fighting, holding, field);
   const result = resolveBattle(fighting, holding, field, rng);
@@ -985,6 +1050,8 @@ export function attack(
     defenseBonus: defenseBonusAt(state, target),
     rounds: result.rounds,
     cityCaptured: captured,
+    attackerStance: stances.attacker,
+    defenderStance: stances.defender,
   });
 }
 
@@ -1233,6 +1300,17 @@ export interface BattlePreview {
   place: string;
   /** Whether winning would take a city. */
   cityAtStake: string | null;
+  /**
+   * The odds for every pair of stances, if asked for: rows the attackers'
+   * stance, columns the defenders', in the order of STANCES. The single odds
+   * above are both sides Steady.
+   */
+  byStance: BattleOdds[][] | null;
+}
+
+/** The lowest and highest of a list of win chances, for showing a stance's odds as a range. */
+export function oddsRange(chances: readonly number[]): { low: number; high: number } {
+  return { low: Math.min(...chances), high: Math.max(...chances) };
 }
 
 /**
@@ -1248,6 +1326,7 @@ export function previewBattle(
   regimentIds: readonly RegimentId[],
   target: TileId,
   via?: TileId,
+  options: { stances?: boolean } = {},
 ): BattlePreview | null {
   const army = state.armies[armyId];
   if (!army) return null;
@@ -1278,6 +1357,9 @@ export function previewBattle(
     defenders: escapes(ctx, staged, sides.defenders, lead.tile, lead.owner, city ? target : null),
   };
   const odds = estimateBattle(attackers, defenders, field, staged.rngState, away);
+  const byStance = options.stances
+    ? STANCES.map((a) => STANCES.map((d) => estimateBattle(attackers, defenders, { ...field, attackerStance: a, defenderStance: d }, staged.rngState, away)))
+    : null;
   const withdrawn = withdrawal(ctx, { state: staged, armyId: lead.id, regimentIds: [...fighting], target });
 
   return {
@@ -1296,5 +1378,6 @@ export function previewBattle(
     withdrawTo: withdrawn ? Object.values(withdrawn.armies).find((a) => a.withdrew && a.regiments.some((r) => r.id === defenders[0].id))?.tile ?? null : null,
     place: placeName(staged, target),
     cityAtStake: city && city.owner !== army.owner ? city.name : null,
+    byStance,
   };
 }

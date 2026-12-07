@@ -1,3 +1,4 @@
+import { nextAction } from "@/ai/ai.js";
 import type { Action } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import { createGame, randomFaction } from "@/core/setup.js";
@@ -14,7 +15,7 @@ import {
   type GameState,
   type RegimentId,
 } from "@/core/state.js";
-import { COMBAT } from "@/data/combat.js";
+import { COMBAT, type Stance } from "@/data/combat.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import type { Scenario } from "@/data/scenarios/types.js";
 import type { TaxRate } from "@/data/economy.js";
@@ -493,13 +494,13 @@ function openAttack(state: GameState, army: Army, regimentIds: RegimentId[], til
     return;
   }
 
-  const preview = previewBattle(ctx, seen, army.id, regimentIds, tile, via);
+  const preview = previewBattle(ctx, seen, army.id, regimentIds, tile, via, { stances: true });
   if (!preview) {
     order(attack, army.tile, regimentIds);
     return;
   }
   pendingAttack = { action: attack, from: army.tile, regimentIds };
-  showBattlePanel(battlePanel, state, preview, { marchesFirst: Boolean(via && via !== army.tile) });
+  openBattlePanel(state, preview, Boolean(via && via !== army.tile));
 }
 
 /**
@@ -603,7 +604,10 @@ siegePanel.storm.addEventListener("click", () => {
     return;
   }
   pendingAttack = { action: storm.action, from: storm.from, regimentIds: storm.regimentIds };
-  showBattlePanel(battlePanel, controller.getState(), storm.preview, { marchesFirst: false });
+  const state = controller.getState();
+  const a = storm.action as Extract<Action, { type: "attack" }>;
+  const preview = previewBattle(ctx, playerView(state), a.armyId, a.regimentIds, a.target, undefined, { stances: true }) ?? storm.preview;
+  openBattlePanel(state, preview, false);
 });
 siegePanel.continueSiege.addEventListener("click", () => {
   pendingStorm = null;
@@ -704,6 +708,10 @@ function drawTurnBar(state: GameState): void {
 
 // ---- Overview window ------------------------------------------------------
 
+/** Saved in the browser: the AI rule answers enemy attacks for the player, so the game never stops for them. */
+const AUTO_ANSWER_KEY = "openWarRome.autoAnswerAttacks";
+let autoAnswer = localStorage.getItem(AUTO_ANSWER_KEY) === "1";
+
 /** The Game tab's saved games as last drawn, and whether they offered Save (on the player's turn, or once the game is over). */
 let gameTabHtml = "";
 let gameTabCanSave: boolean | null = null;
@@ -716,7 +724,7 @@ function refreshGameTab(force = false): void {
   const canSave = isPlayerTurn() || isGameOver() || attackAwaitsPlayer();
   if (!overviewOpen || overviewTab !== "game" || (!force && canSave === gameTabCanSave)) return;
   gameTabCanSave = canSave;
-  gameTabHtml = renderGameMenu(scenario.name, canSave);
+  gameTabHtml = renderGameMenu(scenario.name, canSave, autoAnswer);
 }
 
 /** Draws the Overview window if it's open (on the real state: the scoreboard is public), or hides it. */
@@ -754,6 +762,13 @@ overview.addEventListener("click", (e) => {
   const tab = target?.closest<HTMLElement>("[data-overview-tab]");
   if (tab) setOverview(true, tab.dataset.overviewTab as OverviewTab);
   else void handleGameTabClick(target?.closest<HTMLButtonElement>("button") ?? null);
+});
+overview.addEventListener("change", (e) => {
+  if (!(e.target instanceof HTMLInputElement) || e.target.dataset.autoAnswer === undefined) return;
+  autoAnswer = e.target.checked;
+  localStorage.setItem(AUTO_ANSWER_KEY, autoAnswer ? "1" : "0");
+  refreshGameTab(true);
+  drawOverview(controller.getState());
 });
 // O opens and closes the Overview window, unless a battle or other dialog is up.
 window.addEventListener("keydown", (e) => {
@@ -842,13 +857,41 @@ reportScreen.addEventListener("click", (e) => {
 let pendingAttack: { action: Action; from: TileId; regimentIds: RegimentId[] } | null = null;
 /** The battle panel is asking the player to answer an enemy's attack (Fight or Withdraw), not proposing one of theirs. */
 let defending = false;
+/** What the battle panel shows, to redraw it when the player picks another stance. */
+let panelShown: { state: GameState; preview: BattlePreview; marchesFirst: boolean; fallBack: string | null } | null = null;
+/** The stance picked in the battle panel. Steady each time it opens. */
+let panelStance: Stance = "steady";
 
 function closeBattlePanel(): void {
   pendingAttack = null;
   defending = false;
+  panelShown = null;
   hideBattlePanel(battlePanel);
   releaseFocus();
 }
+
+/** Opens the battle panel on one of the player's attacks, Steady picked. */
+function openBattlePanel(state: GameState, preview: BattlePreview, marchesFirst: boolean): void {
+  panelStance = "steady";
+  panelShown = { state, preview, marchesFirst, fallBack: null };
+  withdrawButton.hidden = false;
+  showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance });
+}
+
+/** Redraws the open battle panel with the stance now picked. */
+function redrawBattlePanel(): void {
+  if (!panelShown) return;
+  const { state, preview, marchesFirst, fallBack } = panelShown;
+  if (defending) showDefencePanel(battlePanel, state, preview, { fallBack, stance: panelStance });
+  else showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance });
+}
+
+battlePanel.body.addEventListener("click", (e) => {
+  const button = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-stance]") : null;
+  if (!button) return;
+  panelStance = button.dataset.stance as Stance;
+  redrawBattlePanel();
+});
 
 /** Whether the game is waiting for the player to answer an enemy's attack. */
 function attackAwaitsPlayer(): boolean {
@@ -865,20 +908,30 @@ function showDefencePrompt(): void {
   if (resultQueue.length > 0 || !battleResult.root.hidden || !battlePanel.root.hidden || !siegePanel.root.hidden) return;
   const state = controller.getState();
   const pending = state.pendingAttack!;
-  const preview = previewBattle(ctx, state, pending.armyId, pending.regimentIds, pending.target);
+  // Answered without asking, by the AI rule, if the player chose that in the Game tab.
+  if (autoAnswer && humanId) {
+    controller.dispatch(humanId, nextAction(ctx, state, humanId));
+    return;
+  }
+  const preview = previewBattle(ctx, state, pending.armyId, pending.regimentIds, pending.target, undefined, { stances: true });
   if (!preview) return;
   const home = preview.withdrawTo ? cityAt(state, preview.withdrawTo) : undefined;
-  const fallBack = home ? `to ${home.name}` : `${COMBAT.withdrawTiles} tiles`;
+  const fallBack = preview.defendersMayWithdraw ? (home ? `to ${home.name}` : `${COMBAT.withdrawTiles} tiles`) : null;
   pendingAttack = null;
   defending = true;
+  panelStance = "steady";
+  panelShown = { state, preview, marchesFirst: false, fallBack };
+  withdrawButton.hidden = fallBack === null;
   camera.glideTo(topology.tileCenter(pending.target));
-  showDefencePanel(battlePanel, state, preview, fallBack);
+  showDefencePanel(battlePanel, state, preview, { fallBack, stance: panelStance });
 }
 
 /** The player's answer to an enemy's attack: the enemy's turn carries on from it. */
 function answerAttack(choice: "fight" | "withdraw"): void {
+  const stance = panelStance;
   closeBattlePanel();
-  if (humanId) controller.dispatch(humanId, { type: "answerAttack", choice });
+  withdrawButton.hidden = false;
+  if (humanId) controller.dispatch(humanId, choice === "fight" ? { type: "answerAttack", choice, stance } : { type: "answerAttack", choice });
 }
 
 /** Takes keyboard focus off a dialog button that's just been hidden, so shortcuts like Enter work again. */
@@ -889,8 +942,9 @@ function releaseFocus(): void {
 battlePanel.fight.addEventListener("click", () => {
   if (defending) return answerAttack("fight");
   const attack = pendingAttack;
+  const stance = panelStance;
   closeBattlePanel();
-  if (attack) order(attack.action, attack.from, attack.regimentIds);
+  if (attack) order(attack.action.type === "attack" ? { ...attack.action, stance } : attack.action, attack.from, attack.regimentIds);
 });
 withdrawButton.addEventListener("click", () => (defending ? answerAttack("withdraw") : closeBattlePanel()));
 

@@ -116,7 +116,7 @@ to look at the map, but no more orders go through, or play again.
   right-click a highlighted tile to move there or a red tile to attack it. Red
   tiles include enemies the army can march up to this turn; it marches up
   first, and the battle panel opens once it's there, with the odds as seen
-  from there: Fight or Withdraw (Escape also withdraws). Right-clicking an enemy
+  from there: pick a stance, then Fight or Withdraw (Escape also withdraws). Right-clicking an enemy
   city lays siege to it (marching up first if needed) and opens the siege
   screen
 - Right-click a distant tile to send the selected army marching there over
@@ -748,6 +748,29 @@ again with what's left, while taking a city or fleeing ends its move. An army th
 to attack fights alongside it. If the attackers win a battle for a city, the leading army marches
 in and captures it.
 
+**Battle stances.** Each side picks a **stance** when a battle starts, and
+each unit takes its own formation under it. The other side's stance stays
+hidden until the battle is fought.
+
+| Unit | **Steady**: hold the line | **Aggressive**: close fast | **Skirmish**: keep your distance |
+|---|---|---|---|
+| Spearmen | as usual | attack ×1.15, bonus against mounted ×0.81 | shields +22.5%, armor ×0.85 |
+| Swordsmen | as usual | attack ×1.225, armor-piercing +15%, armor ×0.89 | shields +22.5%, attack ×0.775 |
+| Archers | as usual | range 1 (one round), arrows ×1.6 | range 3 (three rounds), armor ×0.85 |
+| Skirmishers | as usual | javelins ×1.3, armor ×0.89 | range 2 (two throws), javelins ×0.6, attack ×0.85 |
+| Cavalry and bodyguards | as usual | charge ×1.75, attack ×1.15, armor ×0.85 | armor ×1.15, charge ×0.25, attack ×0.85 |
+| Militia | as usual | as usual | as usual |
+
+Steady is the battle as it always was. Range decides how long the missiles
+last, so Aggressive archers shorten that phase and Skirmish archers lengthen
+it. The right stance depends on both armies: archers facing slow infantry
+want Skirmish, which Aggressive answers; spearmen facing cavalry are best
+Steady. The battle panel shows each stance's chance as a range, from the
+enemy's best reply to its worst, and the likely losses averaged over their
+three replies. The AI picks the stance whose worst case is best, attacking
+or defending, from what it can see; it never sees yours. Rebels always fight
+Steady.
+
 **Withdrawing.** An army that's attacked may **withdraw** instead of
 fighting: it falls back 3 tiles toward home, the way a beaten army flees,
 but loses nothing. The attacker keeps its movement, since no battle was fought, and may
@@ -763,18 +786,20 @@ battle the defending armies all fall back or all fight, so a garrison that
 joins in means no one withdraws. Whether the
 attacker can catch up depends on the movement it has left: fresh infantry on
 open ground just can, fresh cavalry easily, and an army that marched in from
-afar can't. When an enemy attacks one of your armies that could withdraw, its
-turn pauses and the battle panel asks you, from your side: Fight or Withdraw.
-The AI withdraws when its chance of holding is under 40%. Rebels never
-withdraw, and their attacks are always fought.
+afar can't. When an enemy attacks one of your armies, garrisons included, its
+turn pauses and the battle panel asks you, from your side: your stance
+(Steady is picked), then Fight, or Withdraw where the army may. The
+Overview's Game tab can let the AI answer every attack for you. The AI withdraws when its chance of holding is under 40%.
+Rebels never withdraw, and their attacks are always fought, Steady.
 
-Before any attack on an army, the **battle panel** shows who would fight,
-each side's strength, the defender's bonuses, your chance of victory
-(estimated by fighting the battle out 200 times), the likely losses either
-way, whether the loser could flee, and "They may withdraw" when they could.
-Choose Fight or Withdraw. After any battle you take
-part in, including an AI's attack on you, a **result screen** shows who won
-and what each side lost.
+Before any attack on an army, the **battle panel** shows the three stances,
+who would fight, each side's strength, the defender's bonuses, your chance
+of victory for the stance picked (estimated by fighting the battle out 200
+times against each of their replies), the likely losses either way, whether
+the loser could flee, and "They may withdraw" when they could. Pick a stance
+and choose Fight or Withdraw. After any battle you take part in, including
+an AI's attack on you, a **result screen** shows who won, both stances, and
+what each side lost.
 
 ## Sieges
 

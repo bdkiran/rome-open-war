@@ -106,6 +106,14 @@ interface GameMetrics {
   flights: number;
   fartherFromHome: number;
   prompts: number;
+  attackSteady: number;
+  attackAggressive: number;
+  attackSkirmish: number;
+  defendSteady: number;
+  defendAggressive: number;
+  defendSkirmish: number;
+  smallerWins: number;
+  msPerAction: number;
   landRoutes: number;
   seaRoutes: number;
   routeTurnsCut: number;
@@ -218,7 +226,15 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "stragglerTurns", label: "AI field-army-turns with another of theirs within 2" },
   { key: "flights", label: "Flights and withdrawals" },
   { key: "fartherFromHome", label: "...ending farther from home" },
-  { key: "prompts", label: "Withdraw prompts the player would have seen" },
+  { key: "prompts", label: "Attack prompts the player would have seen" },
+  { key: "attackSteady", label: "Attackers' stance, battles that aren't chases: Steady, %" },
+  { key: "attackAggressive", label: "...Aggressive, %" },
+  { key: "attackSkirmish", label: "...Skirmish, %" },
+  { key: "defendSteady", label: "Defenders' stance, battles that aren't chases: Steady, %" },
+  { key: "defendAggressive", label: "...Aggressive, %" },
+  { key: "defendSkirmish", label: "...Skirmish, %" },
+  { key: "smallerWins", label: "Battles won by the side with fewer soldiers, %" },
+  { key: "msPerAction", label: "AI milliseconds per action ×10" },
   { key: "landRoutes", label: "Trade routes by land, at the end" },
   { key: "seaRoutes", label: "Trade routes by sea, at the end" },
   { key: "routeTurnsCut", label: "Land route-turns cut, %" },
@@ -383,6 +399,8 @@ async function runWorker(): Promise<void> {
   // Chases: battles against remnants, battered armies lingering abroad, and where beaten armies run.
   const regimentSizeOf: (unit: string) => number = await load("src/data/units.js").then((m) => m.regimentSize ?? (() => 100), () => () => 100);
   const chase = { remnant: 0, battered: 0, stragglers: 0, flights: 0, farther: 0 };
+  // Stances in battles that aren't chases (versions before stances have none), and upsets.
+  const stances = { attack: {} as Record<string, number>, defend: {} as Record<string, number>, counted: 0, smallerWon: 0, battles: 0 };
   const soldiersIn = (forces: object) => Object.values(forces as Record<string, number>).reduce((n, x) => n + x, 0);
   const distance = (a: string, b: string): number => (ctx as { topology: { distance(a: string, b: string): number } }).topology.distance(a, b);
   const homeDistance = (s: GameState, owner: string, tile: string) =>
@@ -475,6 +493,20 @@ async function runWorker(): Promise<void> {
         if (battle.rounds >= maxRounds) fighting.atLimit++;
         if (!battle.loserFled) withdraws.destroyed++;
         if (soldiersIn(battle.defenderForces) < soldiersIn(battle.attackerForces) / 4) chase.remnant++;
+        else {
+          const b = battle as { attackerStance?: string; defenderStance?: string };
+          if (b.attackerStance && b.defenderStance) {
+            stances.counted++;
+            stances.attack[b.attackerStance] = (stances.attack[b.attackerStance] ?? 0) + 1;
+            stances.defend[b.defenderStance] = (stances.defend[b.defenderStance] ?? 0) + 1;
+          }
+        }
+        const attackerSoldiers = soldiersIn(battle.attackerForces);
+        const defenderSoldiers = soldiersIn(battle.defenderForces);
+        if (attackerSoldiers !== defenderSoldiers) {
+          stances.battles++;
+          if (battle.attackerWon === attackerSoldiers < defenderSoldiers) stances.smallerWon++;
+        }
         const held = Object.values(before.armies).find((a) => a.tile === battle.tile);
         if ((held as { withdrew?: true } | undefined)?.withdrew) withdraws.caught++;
         if ((held as { fled?: true } | undefined)?.fled) withdraws.fledCaught++;
@@ -670,6 +702,14 @@ async function runWorker(): Promise<void> {
     flights: chase.flights,
     fartherFromHome: chase.farther,
     prompts: (result as { prompts?: number }).prompts ?? 0,
+    attackSteady: percent(stances.attack.steady ?? 0, stances.counted),
+    attackAggressive: percent(stances.attack.aggressive ?? 0, stances.counted),
+    attackSkirmish: percent(stances.attack.skirmish ?? 0, stances.counted),
+    defendSteady: percent(stances.defend.steady ?? 0, stances.counted),
+    defendAggressive: percent(stances.defend.aggressive ?? 0, stances.counted),
+    defendSkirmish: percent(stances.defend.skirmish ?? 0, stances.counted),
+    smallerWins: percent(stances.smallerWon, stances.battles),
+    msPerAction: result.actions > 0 ? Math.round((result.ms / result.actions) * 10) : 0,
     templeLevels: cities.reduce((sum, c) => sum + ((c.buildings as Partial<typeof c.buildings>).temple ?? 0), 0),
     landRoutes: cities.reduce((n, c) => n + tradeRoutes(state, c).filter((r) => r.by === "land").length, 0) / 2,
     seaRoutes: cities.reduce((n, c) => n + tradeRoutes(state, c).filter((r) => r.by === "sea").length, 0) / 2,

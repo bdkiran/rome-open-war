@@ -234,6 +234,48 @@ so.
 
 ## Combat
 
+- **Battle stances: each unit's own formation** (`FORMATIONS` in `data/combat.ts`,
+  `inFormation` and `bestStance` in `systems/combat.ts`; the battles proposal, step 3, built
+  first). Playtesting found battles "just a number", and the player's first wish was to make
+  units matter. Each side picks Steady, Aggressive or Skirmish when a battle starts, hidden
+  from the other, and each unit takes its own formation under it (the player's design over
+  one set of multipliers for the whole army): a trade of existing stats, so the army's
+  makeup decides which stance pays. Steady is the battle as before (no modifiers, which
+  keeps every battle with both sides Steady exactly as it was); militia take no formation
+  (filler). Built ahead of morale and frontage because it's the one step the player sees and
+  chooses. Every attack on another faction's army now waits for the defender's stance,
+  garrisons included (Fight only where it can't withdraw); Rebels fight Steady unasked. The
+  AI picks the stance with the best worst case over the nine pairings, fought without
+  luck, from what it can see; whether to attack is still judged with both sides Steady, so
+  its time per action didn't grow. `SAVE_VERSION` 5.
+  - **Measured first** with a scratch benchmark that matched `resolveBattle` on 2,000 of
+    2,000 battles (seven 4-regiment army types against each other, plains and forest,
+    defenders sized for an even Steady fight, 1,000 battles per pairing). Whole-army
+    multipliers (the proposal's set: Aggressive ×1.15 / ×1.25, Skirmish ×0.85, a ×1.5
+    charge) swung the odds by only 16 points: battles last a median 3 rounds since the
+    rework, so melee multipliers have little time to act. **The charge is a dead lever**
+    (×1.5 and ×2 gave the same picks) and halving a Skirmish army's rout losses saved 2
+    points of soldiers, so both were dropped. A first per-unit table let Skirmish win most
+    fights (picked 55–61%, Steady 5–8%): swordsmen with shields +0.5 were nearly immune to
+    arrows (8% → 70% against archers in forest), cavalry's Skirmish armor cost only the
+    charge, and archers' Aggressive range 1 was a pure loss. The second pass (shields +0.3,
+    attack ×0.7 for swordsmen; cavalry attack ×0.8; archers' one round ×1.8) at 3/4 strength
+    kept all 57 clear regiment matchups when both sides pick their best stance (55 of 57
+    in every pairing), picks 13 / 40 / 46% attacking and 8 / 49 / 43% defending
+    (Steady / Aggressive / Skirmish), a 16-point swing. The player chose 3/4.
+  - **Whole games** (8 seeds, 100 turns, open / garrisoned, against the code before):
+    attackers' stance in battles that aren't chases Steady 27 / 25%, Aggressive 47 / 49%,
+    Skirmish 26 / 27%; defenders' 39 / 37%, 46 / 46%, 15 / 16%. Battles won by the side
+    with fewer soldiers 22 → 26% / 24 → 24%. Cities not with their first owner 41 → 42 /
+    40 → 41, factions fallen 9 → 9 / 9 → 9, AI time per action +3 / −3%. Battles 297 → 248
+    / 251 → 288 and AI income 504 → 366 / 299 → 529 moved in opposite directions in the two
+    modes, within the spread between seeds. The passive player would have been asked 4
+    times a game (its garrisons; it had never been asked before). No invalid orders, stuck
+    turns or debt.
+  - **Not settled:** Steady is the AI's pick in only a quarter of attacks, and cavalry
+    prefer Skirmish (its armor) over Aggressive against archers; both cells are the first
+    to revisit. The benchmark armies aren't the AI's, so judge further tuning by whole
+    games.
 - **The stat tree and a two-tier roster** (replacing the named-unit bonuses
   below). The old matchup table grew out of the first three-unit triangle,
   with a bonus against one named unit wedging in each new unit (swordsmen +30

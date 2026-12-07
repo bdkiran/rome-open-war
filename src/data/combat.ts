@@ -55,3 +55,71 @@ export const COMBAT = {
    */
   cityDefenseBonus: 0.1,
 } as const;
+
+/**
+ * How a side fights a battle, picked by each side when it starts: Steady
+ * (hold the line: the battle as it always was), Aggressive (close fast) or
+ * Skirmish (keep your distance). The other side's pick is hidden until the
+ * battle is fought.
+ */
+export type Stance = "steady" | "aggressive" | "skirmish";
+
+/** The stances, in the order they're offered. Steady first: it's the default. */
+export const STANCES: readonly Stance[] = ["steady", "aggressive", "skirmish"];
+
+/** What each stance is called, for the battle panel and reports. */
+export const STANCE_NAMES: Record<Stance, string> = { steady: "Steady", aggressive: "Aggressive", skirmish: "Skirmish" };
+
+/**
+ * A unit's formation under a stance: changes to its battle stats. Multipliers
+ * scale a stat; `shield` and `armorPiercing` are added; `range` replaces it
+ * (so archers can shoot fewer or more rounds before the lines meet).
+ */
+export interface Formation {
+  attack?: number;
+  armor?: number;
+  bonusVsMounted?: number;
+  charge?: number;
+  missiles?: number;
+  armorPiercing?: number;
+  shield?: number;
+  range?: number;
+}
+
+/**
+ * Each unit's formation under Aggressive and Skirmish. Steady changes
+ * nothing, and militia fight the same way whatever the stance. A general's
+ * bodyguard takes the cavalry's formation. Every formation trades a strength
+ * for a weakness, so the right stance depends on the army and on the enemy's
+ * (docs/DECISIONS.md, Combat: battle stances). Measured at 3/4 of a first
+ * draft's strength: at full strength, formations flipped regiment matchups.
+ */
+export const FORMATIONS: Record<Exclude<Stance, "steady">, Partial<Record<"spearmen" | "swordsmen" | "archers" | "skirmishers" | "cavalry", Formation>>> = {
+  aggressive: {
+    /** Levelled spears: more attack, looser against horse. */
+    spearmen: { attack: 1.15, bonusVsMounted: 0.8125 },
+    /** Wedge: hits harder and pierces more, guards less. */
+    swordsmen: { attack: 1.225, armorPiercing: 0.15, armor: 0.8875 },
+    /** Advance and loose: one round of arrows, harder, then the lines meet sooner. */
+    archers: { range: 1, missiles: 1.6 },
+    /** Close and throw: harder javelins, less armor. */
+    skirmishers: { missiles: 1.3, armor: 0.8875 },
+    /** Charge: a bigger charge and attack, less armor. */
+    cavalry: { charge: 1.75, attack: 1.15, armor: 0.85 },
+  },
+  skirmish: {
+    /** Open order: shields up against missiles, weaker in the press. */
+    spearmen: { shield: 0.225, armor: 0.85 },
+    /** Locked shields: block missiles, strike less. */
+    swordsmen: { shield: 0.225, attack: 0.775 },
+    /** Long range: a third round of arrows, less armor. */
+    archers: { range: 3, armor: 0.85 },
+    /** Harass: two throws of lighter javelins, weaker in melee. */
+    skirmishers: { range: 2, missiles: 0.6, attack: 0.85 },
+    /** Screen and harass: more armor, a smaller charge and attack. */
+    cavalry: { armor: 1.15, charge: 0.25, attack: 0.85 },
+  },
+};
+
+/** Shields can't block more than this share of missiles, whatever the formation. */
+export const MAX_SHIELD = 0.9;
