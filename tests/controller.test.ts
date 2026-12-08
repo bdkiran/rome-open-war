@@ -126,3 +126,18 @@ it("reopens on the question when a game saved while it was asked is loaded", asy
   assert.deepEqual(controller.getState().pendingAttack, attackOnPlayer().pendingAttack);
   assert.ok(controller.dispatch("rome", { type: "answerAttack", choice: "fight" }).ok);
 });
+
+it("waits for the player's stance even when the army attacked can't withdraw", async () => {
+  // The Roman army already withdrew once this round: it may only pick a stance and fight.
+  const asked = attackOnPlayer();
+  const marked = { ...asked, armies: { ...asked.armies, "t-rome": { ...asked.armies["t-rome"], withdrew: true as const } } };
+  const controller = new GameController(ctx, marked, { aiTurnDelayMs: 0 });
+  controller.start();
+  await tick();
+  assert.equal(controller.getState(), marked, "nothing moves while the player is asked");
+  assert.ok(!controller.dispatch("rome", { type: "answerAttack", choice: "withdraw" }).ok, "it can't withdraw");
+  assert.ok(controller.dispatch("rome", { type: "answerAttack", choice: "fight", stance: "skirmish" }).ok);
+  const battle = controller.getState().battles.at(-1)!;
+  assert.equal(battle.defenderStance, "skirmish");
+  assert.equal(battle.attackerStance, "steady");
+});

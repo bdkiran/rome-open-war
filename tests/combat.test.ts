@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createRng } from "@/core/rng.js";
-import { COMBAT } from "@/data/combat.js";
+import { COMBAT, FORMATIONS, STANCES, type Stance } from "@/data/combat.js";
 import { LINE_UNITS, morale, regimentSize, UNITS, unitStats, type Tier, type UnitType } from "@/data/units.js";
-import { battleStrength, breakingLosses, estimateBattle, meleeBlow, missileBlow, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
+import { battleStrength, bestStance, breakingLosses, estimateBattle, inFormation, meleeBlow, missileBlow, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const OPEN: Battlefield = { defenseBonus: 0, openGround: true };
 const ROUGH: Battlefield = { defenseBonus: 0, openGround: false };
@@ -240,5 +240,63 @@ describe("a battle", () => {
     let won = 0;
     for (let i = 0; i < 1000; i++) if (resolveBattle(armyA, armyB, field, rng).attackerWins) won++;
     assert.ok(Math.abs(odds.winChance - won / 1000) < 0.07, `${odds.winChance} estimated, ${won / 1000} fought`);
+  });
+});
+
+describe("battle stances", () => {
+  const all: UnitType[] = ["militia", ...LINE_UNITS];
+  const field = (attacker: Stance, defender: Stance, base = OPEN): Battlefield => ({ ...base, attackerStance: attacker, defenderStance: defender });
+
+  it("leaves a battle with both sides Steady exactly as it was", () => {
+    const attackers = [...regiment("swordsmen"), ...regiment("archers"), ...regiment("cavalry", 2)];
+    const defenders = [...regiment("spearmen"), ...regiment("militia"), ...regiment("skirmishers")];
+    for (const base of [OPEN, ROUGH, { defenseBonus: 0.4, openGround: false }]) {
+      const plain = resolveBattle(attackers, defenders, base, createRng(7));
+      const steady = resolveBattle(attackers, defenders, field("steady", "steady", base), createRng(7));
+      assert.deepEqual(steady, plain);
+    }
+  });
+
+  it("gives militia no formation, and a general's bodyguard the cavalry's", () => {
+    for (const stance of STANCES) assert.deepEqual(inFormation("militia", unitStats("militia", 1), stance), unitStats("militia", 1));
+    const charge = inFormation("bodyguard", unitStats("bodyguard", 1), "aggressive").charge;
+    assert.equal(charge, unitStats("bodyguard", 1).charge * FORMATIONS.aggressive.cavalry!.charge!);
+  });
+
+  it("keeps every regiment matchup's winner when both sides pick their best stance", () => {
+    // The odds for each pair of stances, with the dice; each side picks the stance with the best worst case.
+    const grid = (u: UnitType, v: UnitType, base: Battlefield) =>
+      STANCES.map((a) => STANCES.map((d) => estimateBattle(regiment(u), regiment(v), field(a, d, base), 11).winChance));
+    for (const base of [OPEN, { defenseBonus: 0.075, openGround: false }]) {
+      for (const u of all) for (const v of all) {
+        if (u === v) continue;
+        const g = grid(u, v, base);
+        const before = g[0][0];
+        if (before > 0.4 && before < 0.6) continue;
+        const worstA = g.map((row) => Math.min(...row));
+        const a = worstA.indexOf(Math.max(...worstA));
+        const worstD = STANCES.map((_, j) => Math.max(...g.map((row) => row[j])));
+        const d = worstD.indexOf(Math.min(...worstD));
+        assert.equal(g[a][d] > 0.5, before > 0.5, `${u} against ${v}: ${Math.round(before * 100)}% Steady, ${Math.round(g[a][d] * 100)}% as ${STANCES[a]} against ${STANCES[d]}`);
+      }
+    }
+  });
+
+  it("lets archers keep their distance from swordsmen, and spearmen hold the line against cavalry", () => {
+    const archers = [...regiment("archers"), ...regiment("archers"), ...regiment("archers"), ...regiment("spearmen")];
+    const swords = [...regiment("swordsmen"), ...regiment("swordsmen"), ...regiment("swordsmen"), ...regiment("spearmen")];
+    assert.equal(bestStance(archers, swords, OPEN, "attacker"), "skirmish");
+    const cavalry = [...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("spearmen")];
+    const spears = [...regiment("spearmen"), ...regiment("spearmen"), ...regiment("spearmen"), ...regiment("archers")];
+    assert.equal(bestStance(cavalry, spears, OPEN, "defender"), "steady");
+  });
+
+  it("gives archers a third round of arrows under Skirmish, and only one under Aggressive", () => {
+    assert.equal(inFormation("archers", unitStats("archers", 1), "skirmish").range, 3);
+    assert.equal(inFormation("archers", unitStats("archers", 1), "aggressive").range, 1);
+    const volley = (stance: Stance, round: number) =>
+      missileBlow(inFormation("archers", unitStats("archers", 1), stance), unitStats("spearmen", 1), round);
+    assert.ok(volley("skirmish", 2) > 0 && volley("steady", 2) === 0);
+    assert.ok(volley("aggressive", 1) === 0 && volley("aggressive", 0) > volley("steady", 0));
   });
 });

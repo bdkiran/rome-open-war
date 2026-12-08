@@ -102,10 +102,11 @@ export function uploadSave(input: HTMLInputElement, scenario: string): Promise<{
 // ---- The Overview window's Game tab ----------------------------------------
 
 /**
- * The Game tab's saved games: each slot with Save (on the player's turn
- * only) and Load, and Download and Upload for files.
+ * The Game tab: the saved games, each slot with Save (on the player's turn
+ * only) and Load, Download and Upload for files; and whether the AI answers
+ * enemy attacks for the player (`autoAnswer`).
  */
-export function renderGameMenu(scenario: string, canSave: boolean): string {
+export function renderGameMenu(scenario: string, canSave: boolean, autoAnswer = false): string {
   const rows = slotViews(scenario)
     .map((s) => {
       const save = s.slot === "auto"
@@ -126,7 +127,11 @@ export function renderGameMenu(scenario: string, canSave: boolean): string {
     <div class="game-menu-files">
       <button type="button" class="secondary" data-download-save title="Save this game as a file">Download</button>
       <button type="button" class="secondary" data-upload-save title="Load a game from a file">Upload</button>
-    </div>`;
+    </div>
+    <h3 class="overview-section">Battles</h3>
+    <label class="game-menu-option" title="When an enemy attacks your armies, the AI picks your stance (or withdraws) and the game doesn't stop to ask.">
+      <input type="checkbox" data-auto-answer${autoAnswer ? " checked" : ""}> Answer enemy attacks for me
+    </label>`;
 }
 
 // ---- The start screen ------------------------------------------------------

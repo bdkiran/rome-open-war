@@ -1,4 +1,5 @@
 import type { BuildingType } from "@/data/buildings.js";
+import type { Stance } from "@/data/combat.js";
 import type { Culture } from "@/data/cultures.js";
 import type { VictoryPreset } from "@/data/gameSetup.js";
 import type { GeneralTrait } from "@/data/generals.js";
@@ -189,9 +190,11 @@ export interface Army {
 }
 
 /**
- * An attack waiting for the defender's answer, Fight or Withdraw (see
- * systems/combat.ts, withdrawal). The attack is stored as it will be fought:
- * any march up to the target has already happened.
+ * An attack waiting for the defender's answer: its stance, and Fight or
+ * Withdraw where it may withdraw (see systems/combat.ts, withdrawal). Every
+ * attack on another faction's army waits, except the Rebels', who fight
+ * Steady. The attack is stored as it will be fought: any march up to the
+ * target has already happened.
  */
 export interface PendingAttack {
   attacker: FactionId;
@@ -199,6 +202,8 @@ export interface PendingAttack {
   armyId: ArmyId;
   regimentIds: RegimentId[];
   target: TileId;
+  /** The attackers' stance, hidden from the defender until the battle is fought. */
+  attackerStance: Stance;
 }
 
 /** Soldiers of each unit type, e.g. { spearmen: 300, cavalry: 100 }. */
@@ -230,6 +235,9 @@ export interface BattleReport {
   rounds: number;
   /** The city taken, if the attackers won a battle for one. */
   cityCaptured: string | null;
+  /** How each side fought (data/combat.ts, FORMATIONS). */
+  attackerStance: Stance;
+  defenderStance: Stance;
 }
 
 /** A line in the game's event log, e.g. a battle report. */

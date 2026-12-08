@@ -47,7 +47,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { reachableScoutTiles, scoutsOf } from "@/systems/scouts.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { canBuildWatchtower, towersOf } from "@/systems/watchtowers.js";
-import { battlefieldAt, battleSides, battleStrength, holdsSiege, previewBattle } from "@/systems/combat.js";
+import { battlefieldAt, battleSides, battleStrength, bestStance, canWithdraw, holdsSiege, previewBattle } from "@/systems/combat.js";
 import { canBesiege } from "@/systems/siege.js";
 import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
@@ -103,7 +103,7 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
   const visible = visibleTiles(ctx, real, factionId);
   const seen = fogged(real, factionId, visible);
   // One of its armies is attacked: the answer comes before anything else.
-  if (real.pendingAttack?.defender === factionId) return answerAction(ctx, seen);
+  if (real.pendingAttack?.defender === factionId) return answerAction(ctx, real, seen);
   const plan = assess(ctx, seen, factionId);
   return (
     settleAction(ctx, seen, factionId) ??
@@ -231,15 +231,21 @@ function mergeAction(state: GameState, factionId: FactionId): Action | null {
 }
 
 /**
- * The answer to an attack on one of its armies: withdraw when its chance of
- * holding, by the battle panel's odds from its side and what it can see, is
- * under AI.withdrawBelow. It fights if it can't judge the odds.
+ * The answer to an attack on one of its armies: withdraw, where it may, when
+ * its chance of holding, by the battle panel's odds from its side and what it
+ * can see, is under AI.withdrawBelow. Otherwise it fights, in the stance with
+ * the best worst case against the attacker's three (bestStance): it never
+ * looks at the stance the attacker picked. Steady if it can't judge the odds.
  */
-function answerAction(ctx: GameContext, seen: GameState): Action {
+function answerAction(ctx: GameContext, real: GameState, seen: GameState): Action {
   const pending = seen.pendingAttack!;
   const odds = previewBattle(ctx, seen, pending.armyId, pending.regimentIds, pending.target);
-  const holds = odds ? 1 - odds.winChance : 1;
-  return { type: "answerAttack", choice: holds < AI.withdrawBelow ? "withdraw" : "fight" };
+  if (!odds) return { type: "answerAttack", choice: "fight", stance: "steady" };
+  // Whether it may withdraw is a rule, checked on the real map, as moves are.
+  const mayWithdraw = canWithdraw(ctx, { state: real, armyId: pending.armyId, regimentIds: pending.regimentIds, target: pending.target });
+  if (mayWithdraw && 1 - odds.winChance < AI.withdrawBelow) return { type: "answerAttack", choice: "withdraw" };
+  const stance = bestStance(odds.attackers, odds.defenders, battlefieldAt(seen, pending.target), "defender");
+  return { type: "answerAttack", choice: "fight", stance };
 }
 
 // ---- 1. Attack ----------------------------------------------------------
@@ -288,8 +294,15 @@ function attackAction(
         sides.defenders.flatMap((s) => s.regiments),
         battlefieldAt(state, target),
       );
+      // Whether to attack is judged with both sides Steady; then it picks its stance.
       if (strength.attacker > strength.defender * attackMarginFor(ctx, state, factionId, army, target)) {
-        return { type: "attack", armyId: army.id, regimentIds, target, via };
+        const stance = bestStance(
+          sides.attackers.flatMap((s) => s.regiments),
+          sides.defenders.flatMap((s) => s.regiments),
+          battlefieldAt(state, target),
+          "attacker",
+        );
+        return { type: "attack", armyId: army.id, regimentIds, target, via, stance };
       }
     }
   }

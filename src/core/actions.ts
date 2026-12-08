@@ -1,8 +1,10 @@
 import type { GameContext } from "@/core/context.js";
 import {
   addLog,
+  armyAt,
   currentFaction,
   getFaction,
+  type PendingAttack,
   type ArmyId,
   type CityId,
   type FactionId,
@@ -25,7 +27,9 @@ import {
   march,
   moveRegiments,
 } from "@/systems/armies.js";
-import { attack, canAttack, stageAttack, withdrawal } from "@/systems/combat.js";
+import { attack, canAttack, stageAttack, withdrawal, type Stances } from "@/systems/combat.js";
+import { STANCES, type Stance } from "@/data/combat.js";
+import { isRebels } from "@/data/rebels.js";
 import { besiege, breakSieges, takeCitiesWithFallenGarrisons, canBesiege, canLiftSiege, liftSiege } from "@/systems/siege.js";
 import { canBuild, cancelConstruction, queueConstruction } from "@/systems/buildings.js";
 import {
@@ -65,7 +69,7 @@ export type Action =
    * Some or all of an army's regiments attack a tile. With `via`, they march
    * to that tile first (it must be next to the target) and attack from there.
    */
-  | { type: "attack"; armyId: ArmyId; regimentIds: RegimentId[]; target: TileId; via?: TileId }
+  | { type: "attack"; armyId: ArmyId; regimentIds: RegimentId[]; target: TileId; via?: TileId; stance?: Stance }
   /** Sends some or all of an army's regiments marching to a tile over several turns. */
   | { type: "march"; armyId: ArmyId; regimentIds: RegimentId[]; destination: TileId }
   /** Stops an army's march. */
@@ -103,14 +107,10 @@ export type Action =
   | { type: "besiege"; armyId: ArmyId; target: TileId; regimentIds?: RegimentId[]; via?: TileId }
   /**
    * The defender's answer to an attack waiting on it (GameState.pendingAttack):
-   * fight it out, or withdraw. The one action taken by a faction whose turn it isn't.
+   * fight it out in a stance (Steady if not given), or withdraw where it may.
+   * The one action taken by a faction whose turn it isn't.
    */
-  | { type: "answerAttack"; choice: "fight" | "withdraw" };
-
-/** The id of the army on a tile (there must be one). */
-function armyIdAt(state: GameState, tile: TileId): ArmyId {
-  return Object.values(state.armies).find((a) => a.tile === tile)!.id;
-}
+  | { type: "answerAttack"; choice: "fight" | "withdraw"; stance?: Stance };
 
 /**
  * An attack fought out, and what follows: a beaten besieger's siege there is
@@ -123,8 +123,9 @@ function fight(
   regimentIds: readonly RegimentId[],
   target: TileId,
   via?: TileId,
+  stances?: Stances,
 ): GameState {
-  const after = attack(ctx, state, armyId, regimentIds, target, via);
+  const after = attack(ctx, state, armyId, regimentIds, target, via, stances);
   if (after.nextBattleNumber === state.nextBattleNumber) return after;
   const battle = after.battles[after.battles.length - 1];
   const loser = battle.attackerWon ? battle.defender : battle.attacker;
@@ -137,11 +138,13 @@ function fight(
  * in systems/combat.ts), losing nothing, the attacker keeps its movement, and
  * any siege they held next to the attacker is given up.
  */
-function answerAttack(ctx: GameContext, state: GameState, choice: "fight" | "withdraw"): ActionResult {
+function answerAttack(ctx: GameContext, state: GameState, choice: "fight" | "withdraw", stance: Stance = "steady"): ActionResult {
   const pending = state.pendingAttack!;
   const cleared: GameState = { ...state, pendingAttack: null };
+  if (!STANCES.includes(stance)) return { ok: false, reason: "That's not a stance." };
   if (choice === "fight") {
-    return { ok: true, state: fight(ctx, cleared, pending.armyId, pending.regimentIds, pending.target) };
+    const stances = { attacker: pending.attackerStance, defender: stance };
+    return { ok: true, state: fight(ctx, cleared, pending.armyId, pending.regimentIds, pending.target, undefined, stances) };
   }
   const withdrawn = withdrawal(ctx, { state: cleared, armyId: pending.armyId, regimentIds: pending.regimentIds, target: pending.target });
   if (!withdrawn) return { ok: false, reason: "That army can't withdraw." };
@@ -177,7 +180,7 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
   if (pending) {
     const name = getFaction(state, pending.defender)?.name ?? "the defender";
     if (action.type !== "answerAttack" || factionId !== pending.defender) return { ok: false, reason: `Waiting for ${name} to answer the attack.` };
-    return answerAttack(ctx, state, action.choice);
+    return answerAttack(ctx, state, action.choice, action.stance);
   }
   if (action.type === "answerAttack") return { ok: false, reason: "No attack is waiting for an answer." };
   const current = currentFaction(state);
@@ -228,14 +231,24 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
     case "attack": {
       const check = canAttack(ctx, state, factionId, action.armyId, action.regimentIds, action.target, action.via);
       if (!check.ok) return check;
-      // A defence that could withdraw is asked first: the march up is made, the battle waits.
+      const stance = action.stance ?? "steady";
+      if (!STANCES.includes(stance)) return { ok: false, reason: "That's not a stance." };
+      // The defender answers first, with its own stance (and may withdraw): the march up
+      // is made, the battle waits. The Rebels never answer: they fight Steady.
       const staged = stageAttack(ctx, state, action.armyId, action.regimentIds, action.target, action.via);
-      if (withdrawal(ctx, staged)) {
-        const defender = staged.state.armies[armyIdAt(staged.state, staged.target)].owner;
-        const pendingAttack = { attacker: factionId, defender, armyId: staged.armyId, regimentIds: staged.regimentIds, target: staged.target };
+      const defending = armyAt(staged.state, staged.target);
+      if (defending && !isRebels(defending.owner)) {
+        const pendingAttack: PendingAttack = {
+          attacker: factionId,
+          defender: defending.owner,
+          armyId: staged.armyId,
+          regimentIds: staged.regimentIds,
+          target: staged.target,
+          attackerStance: stance,
+        };
         return { ok: true, state: { ...staged.state, pendingAttack } };
       }
-      return { ok: true, state: fight(ctx, state, action.armyId, action.regimentIds, action.target, action.via) };
+      return { ok: true, state: fight(ctx, state, action.armyId, action.regimentIds, action.target, action.via, { attacker: stance, defender: "steady" }) };
     }
 
     case "march": {

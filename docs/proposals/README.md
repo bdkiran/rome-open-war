@@ -21,7 +21,7 @@ and its doc is deleted. This folder only holds open proposals.
 | [Diplomacy](diplomacy.md) | Proposed | Everyone starts at peace; factions declare war, ally (defensive pacts) and sign trade pacts |
 | [Boats](boats.md) | Proposed | Transports trained in ports, three tiers, grouped into fleets that carry an army; step 1 before the sea crossings are removed |
 | [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
-| [Battles](battles.md) | Proposed | Morale that carries over, frontage by terrain with reserves, and a battle stance (Steady, Aggressive, Skirmish) picked when a battle starts |
+| [Battles](battles.md) | Proposed | Morale that carries over and frontage by terrain with reserves (stances are built); numbers to be measured again |
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |

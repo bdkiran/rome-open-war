@@ -1,4 +1,5 @@
 import { cityAt, getFaction, type BattleReport, type Forces, type GameState } from "@/core/state.js";
+import { STANCE_NAMES } from "@/data/combat.js";
 import { ALL_UNITS, UNITS } from "@/data/units.js";
 import { formatNumber, formatYear } from "@/render/format.js";
 import { escapeHtml } from "@/ui/html.js";
@@ -54,8 +55,11 @@ export function showBattleResult(el: BattleResultElements, state: GameState, rep
   const source = cityAt(state, report.tile) ? "the city, its walls and terrain" : "terrain";
   const bonus = report.defenseBonus > 0 ? `Defending with +${Math.round(report.defenseBonus * 100)}% from ${source}` : "";
 
+  const yours = playerAttacked ? report.attackerStance : report.defenderStance;
+  const theirs = playerAttacked ? report.defenderStance : report.attackerStance;
   el.body.innerHTML = `
     <p class="battle-headline">${headline} ${report.rounds === 1 ? "One round" : `${report.rounds} rounds`} of fighting.</p>
+    <p class="battle-stances">You fought ${STANCE_NAMES[yours]}; they fought ${STANCE_NAMES[theirs]}.</p>
     <div class="sides">
       ${side(playerAttacked ? "Your forces" : "The attackers", attacker?.name ?? "", attacker?.color ?? "#000",
         report.attackerForces, report.attackerLosses, report.attackerWon,

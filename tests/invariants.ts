@@ -1,5 +1,6 @@
 import { armiesOf, armyAt, citiesOf, currentFaction, type GameState } from "@/core/state.js";
 import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
+import { STANCES } from "@/data/combat.js";
 import { EVENTS } from "@/data/events.js";
 import { MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
@@ -158,6 +159,15 @@ export function brokenRules(state: GameState): string[] {
     if (pending.attacker !== current) broken.push(`${at}: an attack by ${pending.attacker} waits during ${current}'s turn`);
     if (!attacker || attacker.owner !== pending.attacker) broken.push(`${at}: the waiting attack's army ${pending.armyId} isn't ${pending.attacker}'s`);
     if (!defender || defender.owner !== pending.defender) broken.push(`${at}: the waiting attack has no ${pending.defender} army at ${pending.target}`);
+    if (!STANCES.includes(pending.attackerStance)) broken.push(`${at}: the waiting attack has no valid stance (${pending.attackerStance})`);
+    if (isRebels(pending.defender)) broken.push(`${at}: an attack waits on the Rebels, who never answer`);
+  }
+
+  // Battle stances: every battle fought records a valid stance for each side.
+  for (const battle of state.battles) {
+    if (!STANCES.includes(battle.attackerStance) || !STANCES.includes(battle.defenderStance)) {
+      broken.push(`${at}: battle ${battle.id} has stances ${battle.attackerStance} / ${battle.defenderStance}`);
+    }
   }
   return broken;
 }
