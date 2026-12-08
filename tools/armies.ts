@@ -11,7 +11,9 @@
  *
  * Options: --armies N (the field, default 300), --opponents N (each army's
  * sample of the field, default 30), --battles N (dice per side, default 6),
- * --tier 1|2|3 (militia always basic), --terrain plains|forest|city, --seed N.
+ * --tier 1|2|3 (militia always basic), --terrain plains|forest|city, --seed N,
+ * --stances (each side fights in the stance the AI would pick: bestStance;
+ * otherwise both are Steady).
  *
  * 1. Each unit's worth: a logistic fit of every battle in the field on the
  *    regiments each side had, per regiment and per 100 gold. With --gold,
@@ -31,7 +33,7 @@ import { COMBAT } from "@/data/combat.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, TIERS, UNIT_TYPES, UNITS, type Tier, type UnitType } from "@/data/units.js";
 import { trainingCost } from "@/systems/armies.js";
-import { resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
+import { bestStance, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const args = process.argv.slice(2);
 const option = (name: string): string | undefined => {
@@ -45,6 +47,7 @@ const ARMIES = number("armies", 300);
 const OPPONENTS = number("opponents", 30);
 const BATTLES = number("battles", 6);
 const TIER = number("tier", 1) as Tier;
+const STANCES_ON = args.includes("--stances");
 const SEED = number("seed", 1);
 const MAX = ARMY_RULES.maxRegiments;
 /** With --gold, each random army's budget is drawn evenly within this share of it. */
@@ -134,12 +137,24 @@ function pureArmy(unit: number): Army {
 function share(a: Army, b: Army, rng: Rng, battles = BATTLES): number {
   const ta = troopsOf(a);
   const tb = troopsOf(b);
+  const abField = fieldFor(ta, tb);
+  const baField = fieldFor(tb, ta);
   let wins = 0;
   for (let i = 0; i < battles; i++) {
-    if (resolveBattle(ta, tb, FIELD, rng).attackerWins) wins++;
-    if (!resolveBattle(tb, ta, FIELD, rng).attackerWins) wins++;
+    if (resolveBattle(ta, tb, abField, rng).attackerWins) wins++;
+    if (!resolveBattle(tb, ta, baField, rng).attackerWins) wins++;
   }
   return wins / (2 * battles);
+}
+
+/** The battlefield with each side's stance: what the AI would pick with --stances, otherwise Steady. */
+function fieldFor(attackers: Troops[], defenders: Troops[]): Battlefield {
+  if (!STANCES_ON || attackers.length === 0 || defenders.length === 0) return FIELD;
+  return {
+    ...FIELD,
+    attackerStance: bestStance(attackers, defenders, FIELD, "attacker"),
+    defenderStance: bestStance(attackers, defenders, FIELD, "defender"),
+  };
 }
 
 /** An army's average share of wins against a list of opponents. */
@@ -236,7 +251,7 @@ const scores = field.map((army) => {
 const setting = GOLD === null
   ? `full stacks of ${MAX} regiments, gold ignored`
   : `about ${GOLD} gold a side (each random army ±${Math.round(BUDGET_SPREAD * 100)}%, the search exactly), at most ${MAX} regiments`;
-console.log(`Army balance report: ${setting}; ${TIERS[TIER].name.toLowerCase()} tier (militia basic), ${TERRAIN_NAME}`);
+console.log(`Army balance report: ${setting}; ${TIERS[TIER].name.toLowerCase()} tier (militia basic), ${TERRAIN_NAME}${STANCES_ON ? "; stances as the AI picks them" : ""}`);
 console.log(`Field of ${ARMIES} random armies, each against ${OPPONENTS} others, ${BATTLES} battles a side (${samples.length * 2 * BATTLES} battles)\n`);
 
 // ---- 1. Each unit's worth -----------------------------------------------

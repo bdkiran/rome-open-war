@@ -17,7 +17,7 @@ export interface BattlePanelElements {
 const STANCE_TIPS: Record<Stance, string> = {
   steady: "Hold the line: everyone fights as usual.",
   aggressive: "Close fast. Archers loose one harder round, then the lines meet. Swordsmen, spearmen, skirmishers and cavalry hit harder and guard less.",
-  skirmish: "Keep your distance. Archers shoot a third round; skirmishers throw twice. Spearmen and swordsmen raise shields against missiles but strike less; cavalry screen.",
+  skirmish: "Keep your distance. Archers shoot a third round; skirmishers throw twice. Spearmen and swordsmen raise shields against missiles; spearmen guard less, swordsmen strike less. Cavalry screen.",
 };
 
 /** The odds of several battles averaged: a stance's odds over the enemy's three possible replies. */

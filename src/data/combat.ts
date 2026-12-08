@@ -91,33 +91,35 @@ export interface Formation {
  * nothing, and militia fight the same way whatever the stance. A general's
  * bodyguard takes the cavalry's formation. Every formation trades a strength
  * for a weakness, so the right stance depends on the army and on the enemy's
- * (docs/DECISIONS.md, Combat: battle stances). Measured at 3/4 of a first
- * draft's strength: at full strength, formations flipped regiment matchups.
+ * (docs/DECISIONS.md, Combat: battle stances). Found by a search over
+ * thousands of tables, then tuned with the unit stats: every stance is some
+ * army's best pick, and no regiment matchup changes winner when both sides
+ * pick their best stance.
  */
 export const FORMATIONS: Record<Exclude<Stance, "steady">, Partial<Record<"spearmen" | "swordsmen" | "archers" | "skirmishers" | "cavalry", Formation>>> = {
   aggressive: {
     /** Levelled spears: more attack, looser against horse. */
-    spearmen: { attack: 1.15, bonusVsMounted: 0.8125 },
+    spearmen: { attack: 1.15, bonusVsMounted: 0.75 },
     /** Wedge: hits harder and pierces more, guards less. */
-    swordsmen: { attack: 1.225, armorPiercing: 0.15, armor: 0.8875 },
-    /** Advance and loose: one round of arrows, harder, then the lines meet sooner. */
-    archers: { range: 1, missiles: 1.6 },
+    swordsmen: { attack: 1.1, armorPiercing: 0.3, armor: 0.85 },
+    /** Advance and loose: one round of arrows, a little harder, then the lines meet sooner. */
+    archers: { range: 1, missiles: 1.05 },
     /** Close and throw: harder javelins, less armor. */
-    skirmishers: { missiles: 1.3, armor: 0.8875 },
+    skirmishers: { missiles: 1.2, armor: 0.95 },
     /** Charge: a bigger charge and attack, less armor. */
-    cavalry: { charge: 1.75, attack: 1.15, armor: 0.85 },
+    cavalry: { charge: 1.8, attack: 1.3, armor: 0.75 },
   },
   skirmish: {
-    /** Open order: shields up against missiles, weaker in the press. */
-    spearmen: { shield: 0.225, armor: 0.85 },
-    /** Locked shields: block missiles, strike less. */
-    swordsmen: { shield: 0.225, attack: 0.775 },
+    /** Open order: shields up against missiles, much weaker in the press. */
+    spearmen: { shield: 0.1, armor: 0.6 },
+    /** Locked shields: block missiles, strike far less. */
+    swordsmen: { shield: 0.25, attack: 0.6 },
     /** Long range: a third round of arrows, less armor. */
-    archers: { range: 3, armor: 0.85 },
+    archers: { range: 3, armor: 0.75 },
     /** Harass: two throws of lighter javelins, weaker in melee. */
-    skirmishers: { range: 2, missiles: 0.6, attack: 0.85 },
+    skirmishers: { range: 2, missiles: 0.7, attack: 0.8 },
     /** Screen and harass: more armor, a smaller charge and attack. */
-    cavalry: { armor: 1.15, charge: 0.25, attack: 0.85 },
+    cavalry: { armor: 1.1, charge: 0.25, attack: 0.9 },
   },
 };
 

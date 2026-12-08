@@ -212,11 +212,16 @@ function cityOwnedBy(state: GameState, tile: string, owner: FactionId): boolean 
 
 /**
  * How much a regiment adds against an enemy army: its quick strength
- * (sideStrength) against the army's actual mix of troops. An army holds only
- * so many regiments, so this is per regiment, not per gold.
+ * (sideStrength) against the army's actual mix of troops, over the army's
+ * strength against it per soldier, so what the enemy does back counts too
+ * (spearmen's spears against horsemen, shields against arrows). Reads like
+ * soldiers: a militia regiment against militia is worth its soldiers. An army
+ * holds only so many regiments, so this is per regiment, not per gold.
  */
 export function regimentStrengthAgainst(regiment: Troops, enemy: Army): number {
-  return sideStrength([regiment], enemy.regiments, true);
+  const enemies = enemy.regiments.reduce((sum, r) => sum + r.soldiers, 0);
+  if (enemies === 0) return regiment.soldiers;
+  return (sideStrength([regiment], enemy.regiments, true) * enemies) / sideStrength(enemy.regiments, [regiment], false);
 }
 
 /**

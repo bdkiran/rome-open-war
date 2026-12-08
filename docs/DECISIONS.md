@@ -234,6 +234,61 @@ so.
 
 ## Combat
 
+- **Stances tuned by search; unit stats tuned around them** (`FORMATIONS` in `data/combat.ts`,
+  `UNITS` in `data/units.ts`; replaces the formation numbers in the entry below). The agreed
+  goal: picking a stance is a real decision, the best one depends on your army and on what
+  the enemy is likely to bring, no stance is always right, and stances never turn a bad army
+  into a good one. Measured as: the AI picks each stance in 10–70% of its close battles; the
+  swing between best and worst stance is 20–35 points for line armies (militia under 30%);
+  no clear regiment matchup changes winner when both sides pick their best stance; three
+  "who it's for" checks (cavalry attacking screened archers go Aggressive, spearmen
+  defending against cavalry stay Steady, archers attacking swordsmen go Skirmish); and every
+  unit's every stance is its best pick in at least 4 of 36 battles (four regiments against
+  four of each unit, open, forest and city, attacking and defending, sized for an even
+  Steady fight).
+  - **Formation tables alone** (35,000 random tables, refined from 30 starts, the best 40
+    re-measured with 1,000 battles a cell, 14 finalists in whole games over 24 seeds): every
+    table, the one first shipped included, left a formation no army ever picks. Skirmish
+    spearmen were never best in any table: with no shields of their own, a shield bonus big
+    enough to matter (+0.45) made cavalry stop charging screened archers, and +0.6 let
+    spearmen beat archers in forest. Formations couldn't fix it; the stats under them could.
+    Swing across the AI's real armies is capped near 20 points whatever the table: militia
+    are ~60% of the soldiers in its close battles, and they take no formation. That's the
+    army mix, not the formations, so it's left as found. The player picked table 7 of the
+    finalists (no flips, all checks, the most even stance use per unit).
+  - **Unit stats around table 7** (battle stats only: prices, regiment sizes and upkeep
+    fixed, as the player asked; militia within 8–13). 15,000 stat sets, refined, the best
+    re-measured, also held to the roster's must-beat / must-lose cells (above, "The stat
+    tree"). 39 of the best 40 met every battle target; the army report (with each side in
+    the AI's stance) then failed most of them, because the search kept making militia better
+    value (worth per 100 gold at 1,500 gold 0.41–0.44, against 0.37) and archer-heavy armies
+    too strong. 3 of 300 passed every guard; with 3 near misses they went to whole games, all
+    within noise of each other. The player chose the one passing every guard on the final
+    run: spearmen get shields 0.3 (so Skirmish adds to something) and +85 against mounted,
+    armor 23; archers 12.5 / 12 and missiles 62 so they still beat spearmen; swordsmen 44 /
+    31, piercing 0.4; skirmishers 16 / 18, javelins 34, shields 0.75; cavalry 56 / 27, charge
+    24; militia 8.5 / 12. The formation numbers sit on knife edges: rounding table 7 to the
+    nearest 0.05 left Aggressive archers and Skirmish cavalry never picked, so each value was
+    rounded up or down to whichever kept every target.
+  - **Result** (against table 7 on the old stats): formations never picked 1 → 0 (spearmen's
+    picks Steady / Aggressive / Skirmish 12 / 24 / 0 → 6 / 24 / 6 of 36); swing 19 / 18 →
+    20 / 18 all armies, 35 / 35 → 35 / 34 line armies; no flips, every roster cell held, all
+    three checks. Army report: best army 78 / 74 / 71% → 82 / 73 / 68% (full / 800 / 1,500
+    gold), line units' worth per 100 gold within ×1.07 / ×1.11 → ×1.14 / ×1.16, militia
+    0.37 → 0.37. Whole games (24 seeds, 100 turns, open / garrisoned, against the code
+    before stances): cities not with their first owner 41 → 42 / 41 → 41, factions fallen
+    9 → 9 / 9 → 9, AI militia 27 → 28% / 27 → 31% (table 7 on the old stats: 29 / 28%), AI
+    time per action +6 / +2% against table 7, no invalid orders, stuck turns or debt.
+  - **The AI's choice of unit counts both sides** (`regimentStrengthAgainst` in
+    `ai/assess.ts`). It rated a regiment by its own quick strength against the enemy's mix,
+    which never sees what the enemy does back: with spearmen's shields, cavalry (7% against
+    a spearmen regiment) rated above archers (76%), and a test caught it. A regiment is now
+    rated by its strength over the enemy's strength against it, per enemy soldier. In whole
+    games this brought AI militia back from 30 / 34% to 28 / 31% and AI income up.
+  - **Not settled:** the full-stack best army at 82% and the ×1.16 worth spread are each a
+    point or two past their guards, within what near-identical stat sets scattered by; AI
+    militia in garrisoned games is 31% (seeds range widely). Swing across real AI armies
+    stays near 20 until the AI fields fewer militia.
 - **Battle stances: each unit's own formation** (`FORMATIONS` in `data/combat.ts`,
   `inFormation` and `bestStance` in `systems/combat.ts`; the battles proposal, step 3, built
   first). Playtesting found battles "just a number", and the player's first wish was to make
