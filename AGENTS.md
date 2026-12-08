@@ -26,11 +26,12 @@ npm run compare -- [--base REF] [--seeds 4] [--turns 100] [--garrison]
 npm run units -- [--tier 1|2|3] [--battles N]
                          # units report: matchups, equal-gold odds, each
                          # unit's worth in an army (gold, people, stack room)
-npm run armies -- [--gold N] [--tier 1|2|3] [--terrain plains|forest|city] [--seed N]
+npm run armies -- [--gold N] [--tier 1|2|3] [--terrain plains|forest|city] [--seed N] [--stances]
                          # army balance report: random mixed armies of up to
                          # 10 regiments fought against each other (full stacks,
                          # or equal gold with --gold): each unit's fitted worth,
-                         # pure armies, and the best armies a search finds
+                         # pure armies, and the best armies a search finds;
+                         # --stances: each side in the stance the AI picks
 npm run army-model       # rebuilds models/knight.glb (the army figure and
                          # its culture kits) from models/source/
 ```

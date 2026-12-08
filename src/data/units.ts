@@ -80,35 +80,35 @@ export interface UnitDef {
 export const UNITS: Record<UnitType, UnitDef> = {
   // A basic regiment costs 99 / 180 / 189 / 160 / 216 / 216 gold and about 2.8 / 4.6 / 4.2 / 4.8 / 4.8 / 5.1 gold a turn in upkeep.
   militia: {
-    name: "Militia", movement: 12, attack: 10, armor: 10, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0, mounted: false,
+    name: "Militia", movement: 12, attack: 8.5, armor: 12, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0, mounted: false,
     goldPerSoldier: 0.45, upkeep: 0.01275, regimentSize: 220, morale: 0.25, building: null,
   },
-  // Cheap counter to horsemen: a long spear line, poor at everything else.
+  // Cheap counter to horsemen: a long spear line behind light shields, poor at everything else.
   spearmen: {
-    name: "Spearmen", movement: 12, attack: 20, armor: 25, armorPiercing: 0, bonusVsMounted: 70, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0, mounted: false,
+    name: "Spearmen", movement: 12, attack: 20, armor: 23, armorPiercing: 0, bonusVsMounted: 85, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0.3, mounted: false,
     goldPerSoldier: 1, upkeep: 0.0255, regimentSize: 180, morale: 0.5, building: "barracks",
   },
   // Power unit, assault infantry: short swords get inside armor and break the cheap lines; no shields, so arrows hurt.
   swordsmen: {
-    name: "Swordsmen", movement: 12, attack: 40, armor: 30, armorPiercing: 0.3, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0,
+    name: "Swordsmen", movement: 12, attack: 44, armor: 31, armorPiercing: 0.4, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0,
     missiles: 0, range: 0, shield: 0, mounted: false,
     goldPerSoldier: 1.35, upkeep: 0.0298828125, regimentSize: 140, morale: 0.5, building: "barracks",
   },
   // Cheap counter to archers: big shields turn arrows, one throw of javelins
   // hits shooters hard; poor at everything else.
   skirmishers: {
-    name: "Skirmishers", movement: 12, attack: 15, armor: 15, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0,
-    missiles: 30, range: 1, shield: 0.7, mounted: false,
+    name: "Skirmishers", movement: 12, attack: 16, armor: 18, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0,
+    missiles: 34, range: 1, shield: 0.75, mounted: false,
     goldPerSoldier: 1, upkeep: 0.0298828125, regimentSize: 160, morale: 0.5, building: "archeryRange",
   },
   // Power unit, shooters: two rounds of arrows wear down infantry before contact; helpless once caught.
   archers: {
-    name: "Archers", movement: 12, attack: 10, armor: 10, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 60, range: 2, shield: 0, mounted: false,
+    name: "Archers", movement: 12, attack: 12.5, armor: 12, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 62, range: 2, shield: 0, mounted: false,
     goldPerSoldier: 1.35, upkeep: 0.0298828125, regimentSize: 160, morale: 0.5, building: "archeryRange",
   },
   // Power unit, shock and speed: a charge and a bonus against men on foot run down shooters; spears stop them.
   cavalry: {
-    name: "Cavalry", movement: 16, attack: 60, armor: 25, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 30, charge: 20,
+    name: "Cavalry", movement: 16, attack: 56, armor: 27, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 30, charge: 24,
     missiles: 0, range: 0, shield: 0, mounted: true,
     goldPerSoldier: 1.8, upkeep: 1.275 / 30, regimentSize: 120, morale: 0.5, building: "stables",
   },

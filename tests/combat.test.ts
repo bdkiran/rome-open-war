@@ -84,7 +84,7 @@ describe("skirmishers", () => {
   it("carry shields that block their share of arrows", () => {
     const archers = unitStats("archers", 1);
     const arrows = (target: UnitType) => missileBlow(archers, unitStats(target, 1), 0);
-    assert.ok(Math.abs(arrows("skirmishers") / arrows("spearmen") - (1 - UNITS.skirmishers.shield)) < 1e-9);
+    assert.ok(Math.abs(arrows("skirmishers") / arrows("swordsmen") - (1 - UNITS.skirmishers.shield)) < 1e-9);
   });
 });
 
@@ -167,11 +167,11 @@ describe("regiments in battle", () => {
   it("spreads arrows over everyone, by soldiers", () => {
     // Enough archers to break the defenders in the first volley, before any melee.
     const attackers = regiments("archers", 10 * regimentSize("archers"));
-    const defenders: Troops[] = [regiment("militia")[0], regiment("spearmen")[0]];
+    const defenders: Troops[] = [regiment("militia")[0], regiment("swordsmen")[0]];
     const r = resolveBattle(attackers, defenders, ROUGH, null);
     assert.equal(r.rounds, 1);
     const lost = (i: number) => 1 - r.defenderSoldiers[i] / defenders[i].soldiers;
-    assert.ok(Math.abs(lost(0) - lost(1)) < 0.02, `militia lost ${lost(0).toFixed(2)}, spearmen ${lost(1).toFixed(2)}`);
+    assert.ok(Math.abs(lost(0) - lost(1)) < 0.02, `militia lost ${lost(0).toFixed(2)}, swordsmen ${lost(1).toFixed(2)}`);
   });
 
   it("makes spearmen beat militia bought with the same gold", () => {
@@ -264,9 +264,11 @@ describe("battle stances", () => {
   });
 
   it("keeps every regiment matchup's winner when both sides pick their best stance", () => {
-    // The odds for each pair of stances, with the dice; each side picks the stance with the best worst case.
-    const grid = (u: UnitType, v: UnitType, base: Battlefield) =>
-      STANCES.map((a) => STANCES.map((d) => estimateBattle(regiment(u), regiment(v), field(a, d, base), 11).winChance));
+    // The odds for each pair of stances, with the dice (1,000 battles over five seeds, so no one
+    // seed's luck hides a close cell); each side picks the stance with the best worst case.
+    const odds = (u: UnitType, v: UnitType, f: Battlefield) =>
+      [11, 23, 37, 51, 77].reduce((sum, seed) => sum + estimateBattle(regiment(u), regiment(v), f, seed).winChance, 0) / 5;
+    const grid = (u: UnitType, v: UnitType, base: Battlefield) => STANCES.map((a) => STANCES.map((d) => odds(u, v, field(a, d, base))));
     for (const base of [OPEN, { defenseBonus: 0.075, openGround: false }]) {
       for (const u of all) for (const v of all) {
         if (u === v) continue;
@@ -279,6 +281,33 @@ describe("battle stances", () => {
         const d = worstD.indexOf(Math.min(...worstD));
         assert.equal(g[a][d] > 0.5, before > 0.5, `${u} against ${v}: ${Math.round(before * 100)}% Steady, ${Math.round(g[a][d] * 100)}% as ${STANCES[a]} against ${STANCES[d]}`);
       }
+    }
+  });
+
+  it("makes every stance some army's best pick, for every unit", () => {
+    // Four regiments of each unit against four of every unit, in the open, in rough ground and
+    // at a city, attacking and defending: the other side sized so that Steady against Steady
+    // is even. Each stance must be the unit's best pick in at least 4 of these 36 battles.
+    const FOREST: Battlefield = { defenseBonus: 0.075, openGround: false };
+    const CITY: Battlefield = { defenseBonus: 0.4, openGround: false };
+    const four = (unit: UnitType, k = 1): Troops[] =>
+      Array.from({ length: 4 }, () => ({ unit, soldiers: Math.max(1, Math.round(regimentSize(unit) * k)), tier: 1 as Tier }));
+    /** The size (as a share of full regiments) at which `stronger(k)` stops holding. */
+    const evenAt = (stronger: (k: number) => boolean) => {
+      let lo = 0.1, hi = 10;
+      for (let i = 0; i < 16; i++) { const m = Math.sqrt(lo * hi); if (stronger(m)) lo = m; else hi = m; }
+      return Math.sqrt(lo * hi);
+    };
+    for (const unit of LINE_UNITS) {
+      const picks: Record<Stance, number> = { steady: 0, aggressive: 0, skirmish: 0 };
+      const mine = four(unit);
+      for (const enemy of all) for (const base of [OPEN, FOREST, CITY]) {
+        const defenders = four(enemy, evenAt((k) => { const s = battleStrength(mine, four(enemy, k), base); return s.attacker > s.defender; }));
+        picks[bestStance(mine, defenders, base, "attacker")]++;
+        const attackers = four(enemy, evenAt((k) => { const s = battleStrength(four(enemy, k), mine, base); return s.attacker <= s.defender; }));
+        picks[bestStance(attackers, mine, base, "defender")]++;
+      }
+      for (const stance of STANCES) assert.ok(picks[stance] >= 4, `${unit}: ${JSON.stringify(picks)}`);
     }
   });
 
