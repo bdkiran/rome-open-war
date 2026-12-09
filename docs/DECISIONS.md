@@ -242,7 +242,8 @@ so.
   each unit to run on its own, a run to shake the others, a general to steady his men and
   shake them hard if he falls, and garrisons that can't flee to fight to the death. All in
   one change, balanced together. Morale stays per battle: carrying it between battles was
-  considered and rejected (nothing new to track or save).
+  rejected (the player's call, 2026-12-08: a beaten army pays in soldiers, from its losses,
+  the pursuit and scattered regiments, not in a second bar that lingers into later turns).
   - **The rules.** A unit is every regiment of one type on a side (a trapped army's
     regiments apart from the rest); it breaks at its morale share of what it brought, less
     any shaking, and leaves the line. Each break shakes every unit still fighting by

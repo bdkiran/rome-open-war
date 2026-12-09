@@ -1,18 +1,12 @@
 # Decision: battles — frontage
 
-- **Status:** Proposed. Not implemented yet. **Battle stances are built** (`docs/DECISIONS.md`,
-  Combat: battle stances); this doc keeps frontage and the sea-crossing rule.
-- **Rejected: morale carried between battles** (2026-12-08). The player's call: morale is a
-  per-battle thing, and each unit's break share (`UnitDef.morale`) already is that. A
-  beaten army pays in soldiers (battle losses, the pursuit, scattered regiments), not in a
-  second bar that lingers into later turns.
-- **Built: units break one by one** (2026-12-09, `docs/DECISIONS.md`, Combat: units break on
-  their own). Each unit runs at its own break point, a run shakes the rest, generals steady
-  their side and shake it when they fall, and troops with nowhere to flee fight to the last.
-  Frontage would now decide which units are on the line to break.
+- **Status:** Proposed. Not implemented yet. Stances and per-unit breaking are built
+  (`docs/DECISIONS.md`, Combat); carried-over morale was rejected (same entry). This doc
+  keeps frontage and the sea-crossing rule.
 - **Stale numbers.** This doc was written before the combat rework of 2026-12-05 (the stat
   tree, per-unit break shares, missiles by range). Its benchmarks and starting numbers
-  predate that and must be measured again before either step is agreed.
+  predate that and per-unit breaking, and must be measured again before either step is
+  agreed. Frontage would now decide which units are on the line to break.
 - **Decides:** whether battles get frontage by terrain with reserves, while staying
   auto-resolved.
 - **Where it goes once agreed:** new entries under Combat in `docs/DECISIONS.md` with the
