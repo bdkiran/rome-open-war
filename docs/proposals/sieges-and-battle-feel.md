@@ -38,9 +38,9 @@ doing it.
 
 - **a) Leave it (recommended until the playtest).** Walls and a garrison that fights to
   the death should mean a siege, not a storm. That's the intent.
-- **b) Siege works soften the garrison.** Each turn of siege works past the storm
-  threshold lowers the defenders' wall bonus (the walls are breached). It reuses the
-  existing works; no new rule.
+- **b) Siege works breach the walls faster.** Works already cut the walls' bonus
+  (`SIEGE.wallWeakeningPerWork`). Raise that, so a long siege leaves a garrison with only
+  the city's +10%. It's a number, not a new rule.
 - **c) Starving garrisons fight worse.** In the last turn of supplies a besieged garrison
   can break again (its men are starving). This adds a rule, so it's not recommended.
 
