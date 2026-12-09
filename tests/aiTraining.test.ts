@@ -39,9 +39,9 @@ describe("the AI's choice of unit", () => {
   });
 
   it("counts the tier it could train at", () => {
-    // Against spearmen, basic archers beat basic cavalry, but elite cavalry beat basic archers.
-    const even = trainAgainst(cityWith({ archeryRange: 1, stables: 1 }), enemy("spearmen"));
-    const elite = trainAgainst(cityWith({ archeryRange: 1, stables: 3 }), enemy("spearmen"));
+    // Against swordsmen, basic archers beat basic cavalry, but elite cavalry beat basic archers.
+    const even = trainAgainst(cityWith({ archeryRange: 1, stables: 1 }), enemy("swordsmen"));
+    const elite = trainAgainst(cityWith({ archeryRange: 1, stables: 3 }), enemy("swordsmen"));
     assert.equal(even, "archers");
     assert.equal(elite, "cavalry");
   });

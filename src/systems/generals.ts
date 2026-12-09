@@ -224,24 +224,6 @@ function learnTrait(state: GameState, rng: Rng, regimentId: string): GameState {
 }
 
 /**
- * After a battle, each general among `fought` who is still alive is killed
- * with GENERALS.deathChance, won or lost, and his bodyguard is taken off the
- * map with him. Rolled with the battle's dice. Report it with reportFallen.
- */
-export function strikeGenerals(state: GameState, rng: Rng, fought: readonly Regiment[]): GameState {
-  const struck = new Set(fought.filter((r) => r.general && rng.next() < GENERALS.deathChance).map((r) => r.id));
-  if (struck.size === 0) return state;
-  const armies = { ...state.armies };
-  for (const army of Object.values(state.armies)) {
-    if (!army.regiments.some((r) => struck.has(r.id))) continue;
-    const kept = army.regiments.filter((r) => !struck.has(r.id));
-    if (kept.length > 0) armies[army.id] = { ...army, regiments: kept };
-    else delete armies[army.id];
-  }
-  return { ...state, armies };
-}
-
-/**
  * Reports the generals among `before` (the regiments that fought) whose
  * bodyguard is gone in `after`, to both sides.
  */

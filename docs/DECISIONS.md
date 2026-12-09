@@ -234,6 +234,76 @@ so.
 
 ## Combat
 
+- **Units break on their own; breaks shake the rest; generals steady their side; trapped
+  troops fight to the last** (`resolveBattle` in `systems/combat.ts`; `UnitDef.morale`,
+  `COMBAT.breakShock` 0.25, `COMBAT.moraleCap` 0.95, `GENERALS.moraleBonus` 0.1 /
+  `fallPerRound` 0.0098 / `deathShock` 0.25). The player's design (2026-12-08): a whole side
+  breaking at once made a militia screen as good as anyone at holding the line; they wanted
+  each unit to run on its own, a run to shake the others, a general to steady his men and
+  shake them hard if he falls, and garrisons that can't flee to fight to the death. All in
+  one change, balanced together. Morale stays per battle: carrying it between battles was
+  rejected (the player's call, 2026-12-08: a beaten army pays in soldiers, from its losses,
+  the pursuit and scattered regiments, not in a second bar that lingers into later turns).
+  - **The rules.** A unit is every regiment of one type on a side (a trapped army's
+    regiments apart from the rest); it breaks at its morale share of what it brought, less
+    any shaking, and leaves the line. Each break shakes every unit still fighting by
+    `breakShock` × the broken unit's share of the side, which can break them in turn. A
+    general on the line adds `moraleBonus`; each round (with dice only) he may fall, his
+    bodyguard with him, shaking every unit by `deathShock`. Break points never pass
+    `moraleCap`, or an elite unit with a general (90% + 10%) fought to the last man. A side
+    with no way to flee (`escapes`: a stormed or besieged garrison, an army with nowhere to
+    go, a garrison facing a revolt) never breaks; it fights until it has no one left or the
+    enemy breaks. The AI's estimates, `battleStrength` and the battle panel price that in.
+  - **Break points ×1.4** (militia 30%, line 70%, advanced 80%, elite 90%; bodyguard 80%,
+    from 90%: at +10% from his general a bodyguard at 100% was never broken, only cut down,
+    so most generals died with their last rider and the per-round fall had to be a third). With today's break points, units breaking one by
+    one made single-type armies best (83% at 1,500 gold); ×1.4 means one unit's break rarely
+    takes the rest.
+  - **Shake 0.25 over 0.5, militia 30% over 25 / 35%** (6 rule sets, 24 seeds each, army
+    report and units): 0.5 cascaded too easily (best armies all one unit again); at 0.25 a
+    half-militia side running costs the rest 12.5%. Militia at 30% kept their worth per 100
+    gold at 1,500 gold at 0.33 (35%: 0.40). With the trapped rule off, militia garrisons
+    lost to equal-gold spearmen 39% of the time; on, 0%.
+  - **Generals**: bonus +5 / 10 / 15% × shake 15 / 25 / 40%, `fallPerRound` recalibrated each
+    time to ~5% of generals killed per battle (it was 5% after the battle). +10% and 25%: a
+    general is worth about 7 points of win chance, and his fall changes the winner in 2.5% of
+    his battles (40%: 2.8%).
+  - **Unit stats and formations retuned under the new rules** (all battle stats and
+    formation numbers at once; prices, sizes and upkeep fixed): 4,000 random sets, the best
+    400 re-measured, refined from 14 starts, the best 60 run through the army report, then
+    refined again with the report's limits in the score (militia ≤ 0.37, line spread ≤ ×1.15,
+    best army ≤ 80%), 12 finalists re-measured, 6 in whole games over 24 seeds. All 6 were
+    clean and within noise of each other in whole games. The player chose candidate 1: the
+    only one that kept every stance some army's best pick and passed every check.
+    **Every candidate took the shields off spearmen** (0.3 → 0; Skirmish adds 0.33): it's
+    the only way the search found to let archers beat spearmen again with break points ×1.4.
+    Archers 8 / 12.5, missiles 65; swordsmen 40 / 27.5; skirmishers 14 / 18.5, javelins 28.5,
+    shields 0.8; cavalry 52 / 20, charge 19, +34 against infantry; spearmen 21 / 22.5;
+    militia 9 / 12 (rounded from the search, 9.5 / 12.5 measured 0.385 per 100 gold over 4 seeds; 9 / 12
+    measured 0.363, the rest within the seeds' scatter). Rounding left cavalry Steady best in 1 of 36 battles: cavalry's
+    Skirmish armor sat on a cliff (×1.20: Skirmish never best; ×1.21: best in 19), so it went
+    to ×1.25 and Aggressive armor to ×0.8 (Steady / Aggressive / Skirmish 9 / 7 / 20).
+  - **Result** (against the same stats under the new rules, then against PR #118's stats
+    under the old rules where it matters). Stance checks: the archers-beat-spearmen cells
+    (failing: 60 / 81 and 43 / 20) pass; Steady archers best 0 → 6 of 36; swing 20 / 21 → 19
+    / 23 all armies, 37 / 35 → 33 / 33 line armies. Army report, averaged over 4 seeds: best
+    army 78 / 72 / 75% (full / 800 / 1,500; one seed of 4 reached 84% in full stacks), line
+    units' worth spread ×1.19 / ×1.16 (×1.22 / ×1.17 before the retune), militia worth per
+    100 gold at 1,500 gold 0.36 (PR #118: 0.37). Generals killed 5.0% per battle, a fall
+    changes the winner in 2.5%. Garrisons of 1,200 gold behind level-1 walls, stormed with
+    equal gold: swordsmen take a militia garrison 36% → 5% of the time (under the old
+    rules), spearmen garrisons 96% → 65%, mixed ones 35% → 9%; cities still change hands
+    about as often (sieges starve them). Whole games (24 seeds, 100 turns, open /
+    garrisoned, against PR #118): cities not with their first owner 42 → 40 / 41 → 40,
+    factions fallen 9 → 8 / 9 → 7, battles 284 → 318 / 236 → 278, rounds per battle 3 → 6
+    (median), AI militia 28 → 27% / 31 → 30%, AI time per action +7 / +13%, no invalid
+    orders, stuck turns or debt.
+  - **Not settled:** the line spread at 800 gold (×1.19) is past its guard, and single seeds
+    still find an army past 80%; the army report scatters by about that much between near-
+    identical stat sets and between seeds, so the search's single-seed guards were
+    optimistic. Cavalry attacking screened archers now pick Skirmish, not Aggressive (a
+    near-tie: the spearmen's shield at 0.01 instead of 0 flips it back). Real AI battles
+    use Skirmish less (22 → 12% of attacks) and Aggressive more (54 → 65%).
 - **Stances tuned by search; unit stats tuned around them** (`FORMATIONS` in `data/combat.ts`,
   `UNITS` in `data/units.ts`; replaces the formation numbers in the entry below). The agreed
   goal: picking a stance is a real decision, the best one depends on your army and on what
@@ -285,10 +355,9 @@ so.
     a spearmen regiment) rated above archers (76%), and a test caught it. A regiment is now
     rated by its strength over the enemy's strength against it, per enemy soldier. In whole
     games this brought AI militia back from 30 / 34% to 28 / 31% and AI income up.
-  - **Not settled:** the full-stack best army at 82% and the ×1.16 worth spread are each a
-    point or two past their guards, within what near-identical stat sets scattered by; AI
-    militia in garrisoned games is 31% (seeds range widely). Swing across real AI armies
-    stays near 20 until the AI fields fewer militia.
+  - **Superseded** by the retune under per-unit breaking (above, "Units break on their own"),
+    which replaced these stats and took on what was left open here: the full-stack best army
+    (82%), the ×1.16 worth spread and militia's value.
 - **Battle stances: each unit's own formation** (`FORMATIONS` in `data/combat.ts`,
   `inFormation` and `bestStance` in `systems/combat.ts`; the battles proposal, step 3, built
   first). Playtesting found battles "just a number", and the player's first wish was to make

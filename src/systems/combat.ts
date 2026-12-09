@@ -41,7 +41,7 @@ import {
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
 import { isKeyCity } from "@/systems/victory.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
-import { isGeneral, leadershipOf, reportFallen, rewardVictors, strikeGenerals } from "@/systems/generals.js";
+import { isGeneral, leadershipOf, reportFallen, rewardVictors } from "@/systems/generals.js";
 
 // ---- Battle maths -------------------------------------------------------
 //
@@ -64,11 +64,15 @@ import { isGeneral, leadershipOf, reportFallen, rewardVictors, strikeGenerals } 
 //
 // The defender deals (1 + defense bonus) times the losses and takes that much
 // less. Each side's general, if it has one, adds his traits (systems/generals.ts).
-// A side breaks once its losses reach each regiment's morale (the share of its
-// soldiers it will lose, data/units.ts) times the soldiers it brought, added
-// up: militia make a side quick to break, elites slow. It is then routed and
-// destroyed; the winner keeps the losses it took up to that moment, which may
-// come partway through a round.
+// Each unit on a side (all its regiments of one unit type) breaks on its own,
+// once it has lost its morale (the share of its soldiers it will lose,
+// data/units.ts, averaged over its regiments by soldiers): it leaves the line,
+// and the blows fall on the units still fighting. Each break shakes the rest of
+// its side (COMBAT.breakShock, by the broken unit's share of the side); a
+// general on the line steadies his side, and his fall shakes it hard
+// (data/generals.ts). A side whose units have all broken has lost: it is
+// routed or destroyed; the winner keeps the losses it took up to that moment,
+// which may come partway through a round.
 
 /** Anything with a unit type and a soldier count: a regiment, or a hypothetical one (basic, if no tier is given). */
 export interface Troops {
@@ -93,6 +97,12 @@ export interface Battlefield {
   attackerStance?: Stance;
   /** How the defenders fight. Steady if not given. */
   defenderStance?: Stance;
+  /**
+   * Which regiments on each side could flee if beaten (see escapes). Those
+   * that can't never break: they fight until they fall or the enemy runs.
+   * All could if not given.
+   */
+  escapes?: Escapes;
 }
 
 /** Both sides' stances in a battle. */
@@ -134,20 +144,32 @@ interface Kind {
   start: number;
   /** Its morale: the share of its soldiers it loses before it runs (data/units.ts). */
   morale: number;
+  /** A general's bodyguard: each general is a kind of his own, so he can fall alone. */
+  general: boolean;
+  /** Off the line: its unit broke, or it was a general who fell. It deals and takes no more blows. */
+  out: boolean;
+  /** A general who fell in the battle: his bodyguard goes with him. */
+  fallen: boolean;
+  /** With nowhere to flee: it never breaks, and fights to the last soldier. */
+  trapped: boolean;
 }
 
 /** Pools a side's troops into kinds, and which kind each troop belongs to. */
-function kindsOf(side: readonly Troops[], stance: Stance = "steady"): { kinds: Kind[]; kindOf: number[] } {
+function kindsOf(side: readonly Troops[], stance: Stance = "steady", free?: readonly boolean[]): { kinds: Kind[]; kindOf: number[] } {
   const keys: string[] = [];
   const kinds: Kind[] = [];
-  const kindOf = side.map((t) => {
+  const kindOf = side.map((t, index) => {
     const tier = t.tier ?? 1;
     const level = experienceLevel(t.experience ?? 0);
-    const key = `${t.unit}:${tier}:${level}`;
+    const trapped = free ? !free[index] : false;
+    const key = t.general ? `general:${index}` : `${t.unit}:${tier}:${level}:${trapped}`;
     let i = keys.indexOf(key);
     if (i < 0) {
       i = keys.push(key) - 1;
-      kinds.push({ unit: t.unit, stats: inFormation(t.unit, unitStats(t.unit, tier, level), stance), drill: TIERS[tier].stats, soldiers: 0, start: 0, morale: morale(t.unit, tier) });
+      kinds.push({
+        unit: t.unit, stats: inFormation(t.unit, unitStats(t.unit, tier, level), stance), drill: TIERS[tier].stats,
+        soldiers: 0, start: 0, morale: morale(t.unit, tier), general: Boolean(t.general), out: false, fallen: false, trapped,
+      });
     }
     kinds[i].soldiers += t.soldiers;
     kinds[i].start += t.soldiers;
@@ -159,8 +181,9 @@ function kindsOf(side: readonly Troops[], stance: Stance = "steady"): { kinds: K
 const soldiersIn = (kinds: readonly { soldiers: number }[]) => kinds.reduce((sum, k) => sum + k.soldiers, 0);
 
 /**
- * The losses that break a side: each regiment's morale times the soldiers it
- * brought, added up. Militia make a side quicker to break, elites slower.
+ * The most a side loses before it breaks, with no unit shaken: each
+ * regiment's morale times the soldiers it brought, added up. Shakes from
+ * other units breaking and a general's fall make it break sooner.
  */
 export function breakingLosses(side: readonly Troops[]): number {
   return side.reduce((sum, t) => sum + t.soldiers * morale(t.unit, t.tier ?? 1), 0);
@@ -212,18 +235,21 @@ export function meleeBlow(from: UnitStats, to: UnitStats, charging = false): num
 
 /** The share of a side's losses each of its kinds takes in a round: by soldiers. */
 function targetShares(to: readonly Kind[]): number[] {
-  const total = to.reduce((sum, k) => sum + k.soldiers, 0);
-  return to.map((k) => (total > 0 ? k.soldiers / total : 0));
+  const total = to.reduce((sum, k) => (onLine(k) ? sum + k.soldiers : sum), 0);
+  return to.map((k) => (total > 0 && onLine(k) ? k.soldiers / total : 0));
 }
+
+/** Still fighting: not broken or fallen, and with soldiers left. */
+const onLine = (k: Kind) => !k.out && k.soldiers > 0;
 
 /** Losses a side deals to each of the enemy's kinds in one round, spread over them by targetShares. */
 function dealt(from: readonly Kind[], to: readonly Kind[], round: number, phase: number, charging: boolean): number[] {
   const shares = targetShares(to);
   const losses = to.map(() => 0);
   for (const f of from) {
-    if (f.soldiers <= 0) continue;
+    if (!onLine(f)) continue;
     to.forEach((t, j) => {
-      if (t.soldiers > 0) losses[j] += f.soldiers * COMBAT.killRate * shares[j] * blow(f, t, round, phase, charging);
+      if (onLine(t)) losses[j] += f.soldiers * COMBAT.killRate * shares[j] * blow(f, t, round, phase, charging);
     });
   }
   return losses;
@@ -233,7 +259,7 @@ function dealt(from: readonly Kind[], to: readonly Kind[], round: number, phase:
 function dealtBy(from: readonly Kind[], to: readonly Kind[], round: number, phase: number, charging: boolean): number[] {
   const shares = targetShares(to);
   return from.map((f) =>
-    f.soldiers <= 0 ? 0 : to.reduce((sum, t, j) => (t.soldiers > 0 ? sum + f.soldiers * COMBAT.killRate * shares[j] * blow(f, t, round, phase, charging) : sum), 0),
+    !onLine(f) ? 0 : to.reduce((sum, t, j) => (onLine(t) ? sum + f.soldiers * COMBAT.killRate * shares[j] * blow(f, t, round, phase, charging) : sum), 0),
   );
 }
 
@@ -270,8 +296,8 @@ export function resolveBattle(
   field: Battlefield,
   rng: Rng | null,
 ): BattleResult {
-  const a = kindsOf(attackers, field.attackerStance);
-  const d = kindsOf(defenders, field.defenderStance);
+  const a = kindsOf(attackers, field.attackerStance, field.escapes?.attackers);
+  const d = kindsOf(defenders, field.defenderStance, field.escapes?.defenders);
   const attackerStart = soldiersIn(a.kinds);
   const defenderStart = soldiersIn(d.kinds);
   const luck = () => (rng ? 1 + (rng.next() * 2 - 1) * COMBAT.roundRandomness : 1);
@@ -280,43 +306,58 @@ export function resolveBattle(
   const edge = 1 + field.defenseBonus - Math.min(field.walls ?? 0, attackLead.wallsCut);
 
   const phase = missilePhase(a.kinds, d.kinds);
+  const attackLine = lineOf(a.kinds);
+  const defendLine = lineOf(d.kinds);
   let rounds = 0;
   let attackerWins = defenderStart === 0;
   // What each kind has dealt, for sharing out the kills at the end.
   const attackerDealt = a.kinds.map(() => 0);
   const defenderDealt = d.kinds.map(() => 0);
-  while (attackerStart > 0 && defenderStart > 0) {
+  /** Whether the battle is decided: a side with no unit left on the line has lost; if both, the defenders hold. */
+  const decided = () => {
+    const attackersLeft = attackLine.units.some((u) => !u.broken);
+    const defendersLeft = defendLine.units.some((u) => !u.broken);
+    if (attackersLeft && defendersLeft) return false;
+    attackerWins = attackersLeft;
+    return true;
+  };
+  battle: while (attackerStart > 0 && defenderStart > 0) {
+    // A general on the line may fall: his side is shaken, and may break.
+    if (rng) {
+      for (const line of [attackLine, defendLine]) {
+        for (const k of line.kinds) {
+          if (!k.general || k.out || rng.next() >= GENERALS.fallPerRound) continue;
+          k.out = k.fallen = true;
+          k.soldiers = 0;
+          for (const u of line.units) if (!u.broken) u.shaken += GENERALS.deathShock;
+          breakUnits(line);
+        }
+      }
+      if (decided()) break;
+    }
     const attackLuck = luck();
     const defendLuck = luck();
-    const melee = rounds >= phase;
+    const round = rounds++;
+    const melee = round >= phase;
     const attackFactor = (attackLuck / edge) * (melee ? attackLead.meleeDealt : 1) * defendLead.takenWhenDefending;
     const defendFactor = defendLuck * edge * (melee ? defendLead.meleeDealt : 1);
-    const toDefenders = dealt(a.kinds, d.kinds, rounds, phase, field.openGround).map((n) => n * attackFactor);
-    const toAttackers = dealt(d.kinds, a.kinds, rounds, phase, false).map((n) => n * defendFactor);
-    const byAttackers = dealtBy(a.kinds, d.kinds, rounds, phase, field.openGround);
-    const byDefenders = dealtBy(d.kinds, a.kinds, rounds, phase, false);
-    rounds++;
-
-    // How far into the round each side reaches its breaking point, if it
-    // does: the fight stops the moment the first one breaks, so a side is
-    // never judged on losses it took after the other had already run.
-    const breaksAt = (kinds: Kind[], start: number, losses: number[]) => {
-      const room = soldiersIn(kinds) - start + kinds.reduce((sum, k) => sum + k.start * k.morale, 0);
-      const total = losses.reduce((sum, n) => sum + n, 0);
-      return total > 0 && total >= room ? Math.max(0, room) / total : Infinity;
-    };
-    const attackerBreaks = breaksAt(a.kinds, attackerStart, toAttackers);
-    const defenderBreaks = breaksAt(d.kinds, defenderStart, toDefenders);
-    const lasts = Math.min(1, attackerBreaks, defenderBreaks);
-    byAttackers.forEach((n, i) => (attackerDealt[i] += n * attackFactor * lasts));
-    byDefenders.forEach((n, i) => (defenderDealt[i] += n * defendFactor * lasts));
-    d.kinds.forEach((k, i) => (k.soldiers = Math.max(0, k.soldiers - toDefenders[i] * lasts)));
-    a.kinds.forEach((k, i) => (k.soldiers = Math.max(0, k.soldiers - toAttackers[i] * lasts)));
-
-    if (lasts < 1 || attackerBreaks <= 1 || defenderBreaks <= 1) {
-      // The first to break loses; if both break at once, the defenders hold.
-      attackerWins = defenderBreaks < attackerBreaks;
-      break;
+    // The round is fought in pieces: up to the next unit to break, then on
+    // with the units left, until the round is over or a side has none.
+    let left = 1;
+    while (left > 1e-9) {
+      const toDefenders = dealt(a.kinds, d.kinds, round, phase, field.openGround).map((n) => n * attackFactor);
+      const toAttackers = dealt(d.kinds, a.kinds, round, phase, false).map((n) => n * defendFactor);
+      const byAttackers = dealtBy(a.kinds, d.kinds, round, phase, field.openGround);
+      const byDefenders = dealtBy(d.kinds, a.kinds, round, phase, false);
+      const lasts = Math.min(left, nextBreak(attackLine, toAttackers), nextBreak(defendLine, toDefenders));
+      byAttackers.forEach((n, i) => (attackerDealt[i] += n * attackFactor * lasts));
+      byDefenders.forEach((n, i) => (defenderDealt[i] += n * defendFactor * lasts));
+      d.kinds.forEach((k, i) => (k.soldiers = Math.max(0, k.soldiers - toDefenders[i] * lasts)));
+      a.kinds.forEach((k, i) => (k.soldiers = Math.max(0, k.soldiers - toAttackers[i] * lasts)));
+      left -= lasts;
+      breakUnits(attackLine);
+      breakUnits(defendLine);
+      if (decided()) break battle;
     }
     if (rounds >= COMBAT.maxRounds) {
       attackerWins = soldiersIn(d.kinds) / defenderStart < soldiersIn(a.kinds) / attackerStart;
@@ -339,6 +380,99 @@ export function resolveBattle(
     defenderKills: killsOf(defenders, d.kindOf, defenderDealt, attackerLosses),
     rounds,
   };
+}
+
+/**
+ * One unit on a side in battle: all its kinds of one unit type ("the
+ * spearmen"), those with nowhere to flee apart from the rest.
+ */
+interface LineUnit {
+  kinds: Kind[];
+  /** With nowhere to flee: it never breaks, and is out only once it has no one left. */
+  trapped: boolean;
+  /** Its morale before the battle's events: its kinds' morale, averaged by the soldiers they brought. */
+  morale: number;
+  /** Morale lost to other units' breaking and to a general's fall. */
+  shaken: number;
+  broken: boolean;
+}
+
+/** A side's line: its units, and the soldiers the whole side brought (a unit's break shakes the rest by its share of them). */
+interface Line {
+  kinds: Kind[];
+  units: LineUnit[];
+  start: number;
+}
+
+/** Groups a side's kinds into units, by unit type (and whether they're trapped). */
+function lineOf(kinds: Kind[]): Line {
+  const units: LineUnit[] = [];
+  const byType = new Map<string, Kind[]>();
+  for (const k of kinds) {
+    const key = `${k.unit}:${k.trapped}`;
+    byType.set(key, [...(byType.get(key) ?? []), k]);
+  }
+  for (const group of byType.values()) {
+    const start = group.reduce((sum, k) => sum + k.start, 0);
+    if (start <= 0) continue;
+    units.push({
+      kinds: group, trapped: group[0].trapped,
+      morale: group.reduce((sum, k) => sum + k.start * k.morale, 0) / start, shaken: 0, broken: false,
+    });
+  }
+  return { kinds, units, start: soldiersIn(kinds.map((k) => ({ soldiers: k.start }))) };
+}
+
+/** A unit's soldiers at the start, and lost since, leaving out a fallen general's bodyguard. */
+function unitCount(u: LineUnit): { start: number; lost: number } {
+  let start = 0;
+  let lost = 0;
+  for (const k of u.kinds) if (!k.fallen) { start += k.start; lost += k.start - k.soldiers; }
+  return { start, lost };
+}
+
+/**
+ * The losses at which a unit breaks: its morale, plus a general's if one is
+ * on its side's line, less what it's been shaken. A trapped unit only when
+ * it has no one left.
+ */
+function breakingPoint(line: Line, u: LineUnit, start: number): number {
+  if (u.trapped) return start;
+  const general = line.kinds.some((k) => k.general && !k.out) ? GENERALS.moraleBonus : 0;
+  return Math.max(0, Math.min(COMBAT.moraleCap, u.morale + general - u.shaken)) * start;
+}
+
+/** How far into a round (a share of it) the first of a side's units still fighting reaches its breaking point, at these losses per round. */
+function nextBreak(line: Line, losses: readonly number[]): number {
+  let first = Infinity;
+  for (const u of line.units) {
+    if (u.broken) continue;
+    const { start, lost } = unitCount(u);
+    const rate = u.kinds.reduce((sum, k) => sum + losses[line.kinds.indexOf(k)], 0);
+    if (rate > 0) first = Math.min(first, Math.max(0, breakingPoint(line, u, start) - lost) / rate);
+  }
+  return first;
+}
+
+/**
+ * Breaks every unit on a side at or past its breaking point: it leaves the
+ * line, and each unit still fighting is shaken by COMBAT.breakShock times the
+ * broken unit's share of the side, which may break it in turn.
+ */
+function breakUnits(line: Line): void {
+  for (let again = true; again; ) {
+    again = false;
+    for (const u of line.units) {
+      if (u.broken) continue;
+      const { start, lost } = unitCount(u);
+      const onTheLine = u.kinds.some(onLine);
+      if (onTheLine && lost < breakingPoint(line, u, start) - 1e-6) continue;
+      u.broken = true;
+      for (const k of u.kinds) k.out = true;
+      for (const other of line.units) if (!other.broken) other.shaken += (COMBAT.breakShock * start) / line.start;
+      again = true;
+    }
+  }
 }
 
 /**
@@ -438,9 +572,7 @@ export function battleStrength(
 
   const calm = resolveBattle(attackers, defenders, field, null);
   const worn = (lost: number, start: number) => Math.max(1e-6, 1 - (1 - Math.min(1, lost / start)) ** 2);
-  const [attackerLost, defenderLost] = calm.attackerWins
-    ? [calm.attackerLosses, breakingLosses(defenders)]
-    : [breakingLosses(attackers), calm.defenderLosses];
+  const [attackerLost, defenderLost] = [calm.attackerLosses, calm.defenderLosses];
   const ratio = Math.min(MAX_STRENGTH_RATIO, Math.max(1 / MAX_STRENGTH_RATIO,
     Math.sqrt(worn(defenderLost, defenderStart) / worn(attackerLost, attackerStart))));
 
@@ -958,7 +1090,11 @@ export function attack(
   const holding = defending.flatMap((s) => s.regiments);
 
   const rng = createRng(state.rngState);
-  const field: Battlefield = { ...battlefieldAt(state, target), attackerStance: stances.attacker, defenderStance: stances.defender };
+  const field: Battlefield = {
+    ...battlefieldFor(ctx, state, army, { attackers: sides, defenders: defending }, target),
+    attackerStance: stances.attacker,
+    defenderStance: stances.defender,
+  };
   // The odds before the dice, so a win against them can be rewarded.
   const before = battleStrength(fighting, holding, field);
   const result = resolveBattle(fighting, holding, field, rng);
@@ -1009,11 +1145,10 @@ export function attack(
   fighting.forEach((r, i) => kills.set(r.id, result.attackerKills[i]));
   holding.forEach((r, i) => kills.set(r.id, result.defenderKills[i]));
   creditRout(kills, winners, routKills, routed.pursued);
-  const seasoned = gainExperience(routed.state, [...fighting, ...holding], kills);
+  const seasoned = gainExperience(routed.state, state, [...fighting, ...holding], kills);
   const place = placeName(state, target);
   let afterBattle = addLog(seasoned, report, { kind: "battle", factions: [army.owner, defender.owner] });
-  // Any general who fought may fall, won or lost.
-  afterBattle = strikeGenerals(afterBattle, rng, [...fighting, ...holding]);
+  // Generals who fell in the battle (their bodyguards came out of it with no one left).
   afterBattle = reportFallen(afterBattle, [...fighting, ...holding], place, [army.owner, defender.owner]);
   // A win can make a general of the winners' leader, and teach their generals: likelier the stronger the beaten enemy was.
   const winning = won ? fighting : holding;
@@ -1081,9 +1216,10 @@ function creditRout(kills: Map<RegimentId, number>, winners: readonly Regiment[]
  * regiment of his side that earned any. Takes the regiments as they went into
  * the battle.
  */
-function gainExperience(state: GameState, fought: readonly Regiment[], kills: ReadonlyMap<RegimentId, number>): GameState {
+function gainExperience(state: GameState, before: GameState, fought: readonly Regiment[], kills: ReadonlyMap<RegimentId, number>): GameState {
+  // Sides as they stood before the battle: a Drillmaster who fell in it still taught his men.
   const sideOf = new Map<RegimentId, FactionId>();
-  for (const army of Object.values(state.armies)) for (const r of army.regiments) sideOf.set(r.id, army.owner);
+  for (const army of Object.values(before.armies)) for (const r of army.regiments) sideOf.set(r.id, army.owner);
   const drill = new Map<FactionId, number>();
   for (const owner of new Set(fought.map((r) => sideOf.get(r.id)).filter((o): o is FactionId => o !== undefined))) {
     drill.set(owner, leadershipOf(fought.filter((r) => sideOf.get(r.id) === owner)).drill);
@@ -1197,12 +1333,11 @@ export function estimateBattle(
   defenders: readonly Troops[],
   field: Battlefield,
   seed: number,
-  escapes?: Escapes,
 ): BattleOdds {
   const rng = createRng(seed ^ 0x5bd1e995);
   const away = {
-    attackers: escapes?.attackers ?? attackers.map(() => true),
-    defenders: escapes?.defenders ?? defenders.map(() => true),
+    attackers: field.escapes?.attackers ?? attackers.map(() => true),
+    defenders: field.escapes?.defenders ?? defenders.map(() => true),
   };
   /** A beaten side's losses: everyone who can't flee, and the rout from those who do. */
   const beaten = (side: readonly Troops[], left: readonly number[], free: readonly boolean[], winners: readonly Troops[]) => {
@@ -1242,6 +1377,28 @@ export function estimateBattle(
     defenderLossesIfBeaten: wins > 0
       ? Math.round(sum.defenderBeaten / wins)
       : beaten(defenders, broken(defenders), away.defenders, broken(attackers).map((n, i) => ({ ...attackers[i], soldiers: n }))),
+  };
+}
+
+/**
+ * The battlefield when `lead` (an army at its tile) attacks `target` with
+ * these sides, with which regiments on each could flee if beaten: those that
+ * can't (a stormed garrison, an army with nowhere to go) fight to the last.
+ */
+export function battlefieldFor(
+  ctx: GameContext,
+  state: GameState,
+  lead: Army,
+  sides: { attackers: readonly BattleSide[]; defenders: readonly BattleSide[] },
+  target: TileId,
+): Battlefield {
+  const city = cityAt(state, target);
+  return {
+    ...battlefieldAt(state, target),
+    escapes: {
+      attackers: escapes(ctx, state, sides.attackers, target, sides.defenders[0]?.army.owner ?? lead.owner, null),
+      defenders: escapes(ctx, state, sides.defenders, lead.tile, lead.owner, city ? target : null),
+    },
   };
 }
 
@@ -1298,6 +1455,8 @@ export interface BattlePreview {
   withdrawTo: TileId | null;
   /** Where the battle would be fought, e.g. "near Vostgrad". */
   place: string;
+  /** The battlefield, with who could flee (both sides Steady). */
+  field: Battlefield;
   /** Whether winning would take a city. */
   cityAtStake: string | null;
   /**
@@ -1351,14 +1510,11 @@ export function previewBattle(
   const terrainBonus = TERRAIN[staged.tiles[target].terrain].defenseBonus;
   const city = cityAt(staged, target);
   const cityBonus = city ? cityDefense(city) : 0;
-  const field = battlefieldAt(staged, target);
-  const away: Escapes = {
-    attackers: escapes(ctx, staged, sides.attackers, target, sides.defenders[0]?.army.owner ?? lead.owner, null),
-    defenders: escapes(ctx, staged, sides.defenders, lead.tile, lead.owner, city ? target : null),
-  };
-  const odds = estimateBattle(attackers, defenders, field, staged.rngState, away);
+  const field = battlefieldFor(ctx, staged, lead, sides, target);
+  const away = field.escapes!;
+  const odds = estimateBattle(attackers, defenders, field, staged.rngState);
   const byStance = options.stances
-    ? STANCES.map((a) => STANCES.map((d) => estimateBattle(attackers, defenders, { ...field, attackerStance: a, defenderStance: d }, staged.rngState, away)))
+    ? STANCES.map((a) => STANCES.map((d) => estimateBattle(attackers, defenders, { ...field, attackerStance: a, defenderStance: d }, staged.rngState)))
     : null;
   const withdrawn = withdrawal(ctx, { state: staged, armyId: lead.id, regimentIds: [...fighting], target });
 
@@ -1377,6 +1533,7 @@ export function previewBattle(
     defendersMayWithdraw: withdrawn !== null,
     withdrawTo: withdrawn ? Object.values(withdrawn.armies).find((a) => a.withdrew && a.regiments.some((r) => r.id === defenders[0].id))?.tile ?? null : null,
     place: placeName(staged, target),
+    field,
     cityAtStake: city && city.owner !== army.owner ? city.name : null,
     byStance,
   };

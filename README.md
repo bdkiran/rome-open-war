@@ -483,12 +483,12 @@ Militia are big, cheap regiments of poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
-| Militia  | 12       | 8.5    | 12    | —                        | 220 soldiers | 99 gold                   | about 3 gold a turn         | any city         |
-| Spearmen | 12       | 20     | 23    | +85 against mounted; shields block 30% of missiles | 180 soldiers | 180 gold                  | about 5 gold a turn         | a Barracks       |
-| Swordsmen | 12      | 44     | 31    | Armor-piercing 40%       | 140 soldiers | 189 gold | about 4 gold a turn | a Barracks |
-| Skirmishers | 12    | 16     | 18    | Missiles 34, range 1 (javelins); shields block 75% of missiles | 160 soldiers | 160 gold | about 5 gold a turn | an Archery range |
-| Archers  | 12       | 12.5   | 12    | Missiles 62, range 2     | 160 soldiers | 216 gold                  | about 5 gold a turn         | an Archery range |
-| Cavalry  | 16       | 56     | 27    | Charge +24, +30 against infantry, mounted | 120 soldiers | 216 gold                  | about 5 gold a turn         | Stables          |
+| Militia  | 12       | 9      | 12    | —                        | 220 soldiers | 99 gold                   | about 3 gold a turn         | any city         |
+| Spearmen | 12       | 21     | 22.5  | +85 against mounted; no shields up unless in Skirmish | 180 soldiers | 180 gold                  | about 5 gold a turn         | a Barracks       |
+| Swordsmen | 12      | 40     | 27.5  | Armor-piercing 40%       | 140 soldiers | 189 gold | about 4 gold a turn | a Barracks |
+| Skirmishers | 12    | 14     | 18.5  | Missiles 28.5, range 1 (javelins); shields block 80% of missiles | 160 soldiers | 160 gold | about 5 gold a turn | an Archery range |
+| Archers  | 12       | 8      | 12.5  | Missiles 65, range 2     | 160 soldiers | 216 gold                  | about 5 gold a turn         | an Archery range |
+| Cavalry  | 16       | 52     | 20    | Charge +19, +34 against infantry, mounted | 120 soldiers | 216 gold                  | about 5 gold a turn         | Stables          |
 
 Any city can train militia. Spearmen and swordsmen need a Barracks, archers
 and skirmishers an Archery range and cavalry Stables, which even a level-1 city can build.
@@ -611,8 +611,12 @@ plume on his helmet, by culture (Hellenistic generals also a bronze cuirass).
 He's never trained, hired, retrained or merged. His bodyguard gets 6 riders
 back at the start of each of your turns, free, while it's in your own
 territory; abroad it stays as worn down as it is. He's paid a
-flat 6 gold a turn in wages. Every battle he fights in, won or lost, carries
-a 5% chance he's killed, and his bodyguard goes with him. He also dies if his
+flat 6 gold a turn in wages. While he's on the field he **steadies** his
+side: every unit in the battle gets +10% morale (several generals on a side
+don't add up). Each round he may **fall**, about 5% of the time over a
+battle of usual length (more in long ones), and his bodyguard goes with
+him: his side loses his +10%, and every unit still fighting is **shaken**
+by another 25%, which can break it. He also dies if his
 bodyguard is wiped out, as when his whole army is destroyed. When his army is
 beaten and flees, his bodyguard **outrides the pursuit**: it loses no
 riders on the way. A side that loses a general in a battle
@@ -700,7 +704,8 @@ A battle is fought in **rounds**:
    so a battle without missile troops starts in melee. Arrows and javelins
    ignore armor, which is why archers beat armored swordsmen. Horsemen close
    fast: only the first round reaches them, at half effect. **Shields** block
-   their share of missiles: skirmishers' block 75%, spearmen's 30%.
+   their share of missiles: skirmishers' block 80%. Spearmen raise theirs
+   only in Skirmish (33%), so archers wear them down otherwise.
 2. **Melee.** Then every regiment fights each round, killing soldiers by its
    attack over the target's armor. A unit adds its bonus against **mounted**
    units (spearmen) or units on **foot** (cavalry). The **armor-piercing**
@@ -711,13 +716,24 @@ A battle is fought in **rounds**:
    against a city.
 3. Each regiment's blows are spread over the enemy's regiments by size, and
    each round has a large element of luck.
-4. A side **breaks** when its morale gives out. Each regiment's **morale** is
-   the share of its soldiers it will lose before it runs: Militia 25%, line
-   units 50%, advanced 60%, elite 70%, a general's bodyguard 70%. A side
-   breaks once its losses reach its regiments' morale times their soldiers,
-   added up, so militia make a side quick to break and elites slow. The
-   winner keeps the losses it took, so a one-sided win is cheap and a close
-   one costly.
+4. **Units break one by one.** A side's regiments of one type fight as one
+   unit ("the spearmen"). Each unit's **morale** is the share of its
+   soldiers it will lose before it runs: Militia 30%, line units 70%,
+   advanced 80%, elite 90%, a general's bodyguard 80% (a unit of mixed
+   tiers averages them by soldiers; never above 95%, a general's bonus
+   included). A unit that breaks leaves the field,
+   and the enemy's blows fall on the units still fighting. Its break
+   **shakes** the rest of its side: each loses a quarter of the broken
+   unit's share of the side's soldiers from its morale, so militia half the
+   army running take 12.5% off everyone else's. A unit shaken past what it has already
+   lost breaks at once, and shakes the rest in turn. A side loses when all
+   its units have broken (if both run out together, the defenders hold).
+   The winner keeps the losses it took, so a one-sided win is cheap and a
+   close one costly; its broken units' survivors stay with it.
+5. **Nowhere to flee: no breaking.** Troops that couldn't flee if beaten (a
+   garrison defending its city, a besieged garrison that sallies, an army
+   with nowhere to go) never break: they fight until the last of them
+   falls or the enemy runs.
 
 **Routs.** A beaten army **flees** up to 3 tiles **toward home**: to its
 nearest own city in reach, or else to a tile nearer to one, as far from the
@@ -754,11 +770,11 @@ hidden until the battle is fought.
 
 | Unit | **Steady**: hold the line | **Aggressive**: close fast | **Skirmish**: keep your distance |
 |---|---|---|---|
-| Spearmen | as usual | attack ×1.15, bonus against mounted ×0.75 | shields +10%, armor ×0.6 |
-| Swordsmen | as usual | attack ×1.1, armor-piercing +30%, armor ×0.85 | shields +25%, attack ×0.6 |
-| Archers | as usual | range 1 (one round), arrows ×1.05 | range 3 (three rounds), armor ×0.75 |
-| Skirmishers | as usual | javelins ×1.2, armor ×0.95 | range 2 (two throws), javelins ×0.7, attack ×0.8 |
-| Cavalry and bodyguards | as usual | charge ×1.8, attack ×1.3, armor ×0.75 | armor ×1.1, charge ×0.25, attack ×0.9 |
+| Spearmen | as usual | attack ×1.35, bonus against mounted ×0.66 | shields +33%, armor ×0.48 |
+| Swordsmen | as usual | attack ×1.1, armor-piercing +28%, armor ×0.97 | shields +25%, attack ×0.87 |
+| Archers | as usual | range 1 (one round), arrows ×1.12 | range 3 (three rounds), armor ×0.66 |
+| Skirmishers | as usual | javelins ×1.38, armor ×0.82 | range 2 (two throws), javelins ×0.75, attack ×0.79 |
+| Cavalry and bodyguards | as usual | charge ×1.8, attack ×1.22, armor ×0.8 | armor ×1.25, charge ×0.05, attack ×0.72 |
 | Militia | as usual | as usual | as usual |
 
 Steady is the battle as it always was. Range decides how long the missiles

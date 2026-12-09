@@ -87,8 +87,12 @@ describe("conquest", () => {
   });
 
   it("makes occupying overtake exterminating within a war's length", () => {
-    const turns = values.map((v) => overtakes(v.occupy, v.exterminate) ?? Infinity).sort((a, b) => a - b);
-    const median = turns[Math.floor(turns.length / 2)];
-    assert.ok(median >= 8 && median <= 40, `occupying overtook exterminating after a median ${median} turns; expected 8–40`);
+    // The median city's turn in each game, then the median over the games: on
+    // the default seed alone it went from inside the range to 41 and back
+    // with changes to how battles break.
+    const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const perGame = samples.map((sample) => middle(sample.map((v) => overtakes(v.occupy, v.exterminate) ?? Infinity)));
+    const median = middle(perGame);
+    assert.ok(median >= 8 && median <= 40, `occupying overtook exterminating after a median ${median} turns (games: ${perGame.join(", ")}); expected 8–40`);
   });
 });

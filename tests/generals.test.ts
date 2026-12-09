@@ -22,7 +22,6 @@ import {
   replenishBodyguards,
   traitChanceFor,
   rewardVictors,
-  strikeGenerals,
 } from "@/systems/generals.js";
 import { canRetrain } from "@/systems/recruitment.js";
 import { brokenRules } from "./invariants.js";
@@ -239,17 +238,6 @@ describe("gaining and losing generals", () => {
     const entry = result.state.log.find((e) => e.text.startsWith("Testus fell"))!;
     assert.equal(entry.major, false, "only the two sides hear of it");
     assert.deepEqual(entry.factions, ["rome", "carthage"]);
-  });
-
-  it("any general who fights may fall by chance, his bodyguard with him", () => {
-    const { state } = standoff([general(["fierce"]), ...line()], [general(["wary"])]);
-    const fought = [...state.armies.a.regiments, ...state.armies.d.regiments];
-    assert.equal(strikeGenerals(state, dice(0.99), fought), state);
-    const struck = strikeGenerals(state, dice(0), fought);
-    assert.equal(struck.armies.a.regiments.length, 3);
-    assert.ok(!struck.armies.a.regiments.some((r) => r.general));
-    assert.equal(struck.armies.d, undefined, "a lone general's army goes with him");
-    assert.deepEqual(brokenRules(struck), []);
   });
 
   it("a side that lost a general in the battle doesn't raise a new one from it", () => {

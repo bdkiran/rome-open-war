@@ -47,7 +47,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { reachableScoutTiles, scoutsOf } from "@/systems/scouts.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { canBuildWatchtower, towersOf } from "@/systems/watchtowers.js";
-import { battlefieldAt, battleSides, battleStrength, bestStance, canWithdraw, holdsSiege, previewBattle } from "@/systems/combat.js";
+import { battlefieldAt, battlefieldFor, battleSides, battleStrength, bestStance, canWithdraw, holdsSiege, previewBattle } from "@/systems/combat.js";
 import { canBesiege } from "@/systems/siege.js";
 import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
@@ -244,7 +244,7 @@ function answerAction(ctx: GameContext, real: GameState, seen: GameState): Actio
   // Whether it may withdraw is a rule, checked on the real map, as moves are.
   const mayWithdraw = canWithdraw(ctx, { state: real, armyId: pending.armyId, regimentIds: pending.regimentIds, target: pending.target });
   if (mayWithdraw && 1 - odds.winChance < AI.withdrawBelow) return { type: "answerAttack", choice: "withdraw" };
-  const stance = bestStance(odds.attackers, odds.defenders, battlefieldAt(seen, pending.target), "defender");
+  const stance = bestStance(odds.attackers, odds.defenders, odds.field, "defender");
   return { type: "answerAttack", choice: "fight", stance };
 }
 
@@ -289,17 +289,19 @@ function attackAction(
       // Both whole sides, as they'd stand once the army has marched up: every
       // army of ours or theirs (that we can see) within a tile of either.
       const sides = battleSides(ctx, state, { ...army, tile: via }, regimentIds, target);
+      // Who could flee if beaten: a stormed garrison can't, and fights to the last.
+      const field = battlefieldFor(ctx, state, { ...army, tile: via }, sides, target);
       const strength = battleStrength(
         sides.attackers.flatMap((s) => s.regiments),
         sides.defenders.flatMap((s) => s.regiments),
-        battlefieldAt(state, target),
+        field,
       );
       // Whether to attack is judged with both sides Steady; then it picks its stance.
       if (strength.attacker > strength.defender * attackMarginFor(ctx, state, factionId, army, target)) {
         const stance = bestStance(
           sides.attackers.flatMap((s) => s.regiments),
           sides.defenders.flatMap((s) => s.regiments),
-          battlefieldAt(state, target),
+          field,
           "attacker",
         );
         return { type: "attack", armyId: army.id, regimentIds, target, via, stance };
@@ -454,7 +456,12 @@ function launchAction(ctx: GameContext, real: GameState, state: GameState, facti
 
     // Big enough to hold its ground if the defenders sally out against it in the open.
     if (defenders) {
-      const sally = battleStrength(defenders.regiments, group, { defenseBonus: 0, openGround: true });
+      // A besieged garrison that sallies has nowhere to flee: it fights to the last.
+      const sally = battleStrength(defenders.regiments, group, {
+        defenseBonus: 0,
+        openGround: true,
+        escapes: { attackers: defenders.regiments.map(() => false), defenders: group.map(() => true) },
+      });
       if (sally.attacker * AI.launchMargin > sally.defender) continue;
     }
 

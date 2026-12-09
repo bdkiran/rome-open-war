@@ -38,6 +38,18 @@ export const COMBAT = {
   scatterBelow: 0.1,
   /** A battle ends after this many rounds at most; the side that lost the bigger share breaks. */
   maxRounds: 30,
+  /**
+   * When a unit breaks, every unit still fighting on its side loses this much
+   * of its morale for each share of the side's soldiers the broken unit
+   * brought: militia half the side, breaking, take 0.125 off the rest.
+   */
+  breakShock: 0.25,
+  /**
+   * The most morale a unit can have, with tier and general added: everyone
+   * who can flee breaks in the end (an elite unit with a general would
+   * otherwise fight to the last man).
+   */
+  moraleCap: 0.95,
   /** Losses dealt by each side in each round are multiplied by a random factor within ± this amount. */
   roundRandomness: 0.9,
   /**
@@ -99,27 +111,27 @@ export interface Formation {
 export const FORMATIONS: Record<Exclude<Stance, "steady">, Partial<Record<"spearmen" | "swordsmen" | "archers" | "skirmishers" | "cavalry", Formation>>> = {
   aggressive: {
     /** Levelled spears: more attack, looser against horse. */
-    spearmen: { attack: 1.15, bonusVsMounted: 0.75 },
+    spearmen: { attack: 1.35, bonusVsMounted: 0.66 },
     /** Wedge: hits harder and pierces more, guards less. */
-    swordsmen: { attack: 1.1, armorPiercing: 0.3, armor: 0.85 },
+    swordsmen: { attack: 1.1, armorPiercing: 0.28, armor: 0.97 },
     /** Advance and loose: one round of arrows, a little harder, then the lines meet sooner. */
-    archers: { range: 1, missiles: 1.05 },
+    archers: { range: 1, missiles: 1.12 },
     /** Close and throw: harder javelins, less armor. */
-    skirmishers: { missiles: 1.2, armor: 0.95 },
+    skirmishers: { missiles: 1.38, armor: 0.82 },
     /** Charge: a bigger charge and attack, less armor. */
-    cavalry: { charge: 1.8, attack: 1.3, armor: 0.75 },
+    cavalry: { charge: 1.8, attack: 1.22, armor: 0.8 },
   },
   skirmish: {
     /** Open order: shields up against missiles, much weaker in the press. */
-    spearmen: { shield: 0.1, armor: 0.6 },
+    spearmen: { shield: 0.33, armor: 0.48 },
     /** Locked shields: block missiles, strike far less. */
-    swordsmen: { shield: 0.25, attack: 0.6 },
+    swordsmen: { shield: 0.25, attack: 0.87 },
     /** Long range: a third round of arrows, less armor. */
-    archers: { range: 3, armor: 0.75 },
+    archers: { range: 3, armor: 0.66 },
     /** Harass: two throws of lighter javelins, weaker in melee. */
-    skirmishers: { range: 2, missiles: 0.7, attack: 0.8 },
+    skirmishers: { range: 2, missiles: 0.75, attack: 0.79 },
     /** Screen and harass: more armor, a smaller charge and attack. */
-    cavalry: { armor: 1.1, charge: 0.25, attack: 0.9 },
+    cavalry: { armor: 1.25, charge: 0.05, attack: 0.72 },
   },
 };
 
