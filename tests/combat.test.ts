@@ -4,7 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createRng } from "@/core/rng.js";
+import { createRng, type Rng } from "@/core/rng.js";
+import { GENERALS } from "@/data/generals.js";
 import { COMBAT, FORMATIONS, STANCES, type Stance } from "@/data/combat.js";
 import { LINE_UNITS, morale, regimentSize, UNITS, unitStats, type Tier, type UnitType } from "@/data/units.js";
 import { battleStrength, bestStance, breakingLosses, estimateBattle, inFormation, meleeBlow, missileBlow, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
@@ -165,13 +166,16 @@ describe("regiments in battle", () => {
   });
 
   it("spreads arrows over everyone, by soldiers", () => {
-    // Enough archers to break the defenders in the first volley, before any melee.
+    // Enough archers to break the defenders in the first volley, before any
+    // melee. Both units take the same share until the militia run at their
+    // morale; the rest of the volley falls on the swordsmen alone.
     const attackers = regiments("archers", 10 * regimentSize("archers"));
-    const defenders: Troops[] = [regiment("militia")[0], regiment("swordsmen")[0]];
+    const defenders: Troops[] = [...regiments("militia", 3 * regimentSize("militia")), regiment("swordsmen")[0]];
     const r = resolveBattle(attackers, defenders, ROUGH, null);
     assert.equal(r.rounds, 1);
     const lost = (i: number) => 1 - r.defenderSoldiers[i] / defenders[i].soldiers;
-    assert.ok(Math.abs(lost(0) - lost(1)) < 0.02, `militia lost ${lost(0).toFixed(2)}, swordsmen ${lost(1).toFixed(2)}`);
+    assert.ok(Math.abs(lost(0) - morale("militia")) < 0.01, `militia lost ${lost(0).toFixed(2)}`);
+    assert.ok(lost(3) >= lost(0) - 0.01, `militia lost ${lost(0).toFixed(2)}, swordsmen ${lost(3).toFixed(2)}`);
   });
 
   it("makes spearmen beat militia bought with the same gold", () => {
@@ -195,7 +199,7 @@ describe("a battle", () => {
     { unit: "archers", soldiers: 160, tier: 1 },
   ];
 
-  it("breaks the loser at its morale, and leaves both sides whole soldiers, the winner at least one", () => {
+  it("breaks the loser no later than its morale, and leaves both sides whole soldiers, the winner at least one", () => {
     const rng = createRng(7);
     const total = (side: Troops[]) => side.reduce((sum, t) => sum + t.soldiers, 0);
     for (let i = 0; i < 300; i++) {
@@ -207,7 +211,8 @@ describe("a battle", () => {
         ? [r.attackerSoldiers, r.defenderLosses, armyB]
         : [r.defenderSoldiers, r.attackerLosses, armyA];
       assert.ok(winner.some((n) => n > 0));
-      assert.ok(loserLosses >= breakingLosses(loserStart) - 0.02 * total(loserStart), `the loser lost ${loserLosses} of ${total(loserStart)}`);
+      // Each unit runs at its morale, or sooner if shaken by another's breaking.
+      assert.ok(loserLosses > 0 && loserLosses <= breakingLosses(loserStart) + 0.02 * total(loserStart), `the loser lost ${loserLosses} of ${total(loserStart)}`);
       assert.ok(r.rounds >= 1);
     }
   });
@@ -240,6 +245,93 @@ describe("a battle", () => {
     let won = 0;
     for (let i = 0; i < 1000; i++) if (resolveBattle(armyA, armyB, field, rng).attackerWins) won++;
     assert.ok(Math.abs(odds.winChance - won / 1000) < 0.07, `${odds.winChance} estimated, ${won / 1000} fought`);
+  });
+});
+
+describe("morale", () => {
+  const lost = (left: readonly number[], side: readonly Troops[], i: number) => 1 - left[i] / side[i].soldiers;
+  const bodyguard = (): Troops => ({ unit: "bodyguard", soldiers: GENERALS.bodyguardSize, general: { name: "Testus", traits: [] } });
+  const spears = (n: number) => regiments("spearmen", n * regimentSize("spearmen"));
+  const swords = (n: number) => regiments("swordsmen", n * regimentSize("swordsmen"));
+  /** Dice that roll `first` once, then 0.5 (no luck either way) for ever. */
+  const rolls = (first: number): Rng => {
+    let n = 0;
+    return { next: () => (n++ === 0 ? first : 0.5), state: 0 };
+  };
+
+  it("stops a lone regiment at its morale", () => {
+    const defenders = regiment("spearmen");
+    const r = resolveBattle(swords(6), defenders, ROUGH, null);
+    assert.equal(r.attackerWins, true);
+    assert.ok(Math.abs(lost(r.defenderSoldiers, defenders, 0) - morale("spearmen")) < 0.01);
+  });
+
+  it("breaks each unit on its own: the militia run first, and their break shakes the rest", () => {
+    const defenders: Troops[] = [...regiment("militia"), ...spears(3)];
+    const r = resolveBattle(swords(8), defenders, ROUGH, null);
+    assert.equal(r.attackerWins, true);
+    assert.ok(Math.abs(lost(r.defenderSoldiers, defenders, 0) - morale("militia")) < 0.01, "the militia run at their morale");
+    const share = defenders[0].soldiers / defenders.reduce((sum, t) => sum + t.soldiers, 0);
+    const shaken = morale("spearmen") - COMBAT.breakShock * share;
+    for (const i of [1, 2, 3]) {
+      assert.ok(Math.abs(lost(r.defenderSoldiers, defenders, i) - shaken) < 0.01, `spearmen lost ${lost(r.defenderSoldiers, defenders, i).toFixed(3)}, expected ${shaken.toFixed(3)}`);
+    }
+  });
+
+  it("lets a big unit's break take the rest with it", () => {
+    // Militia most of the side: their break shakes the few spearmen, who run far short of their own morale.
+    const defenders: Troops[] = [...regiments("militia", 6 * regimentSize("militia")), ...spears(1)];
+    const r = resolveBattle(swords(8), defenders, ROUGH, null);
+    assert.equal(r.attackerWins, true);
+    const spearmen = lost(r.defenderSoldiers, defenders, defenders.length - 1);
+    const share = 1 - defenders[defenders.length - 1].soldiers / defenders.reduce((sum, t) => sum + t.soldiers, 0);
+    const shaken = morale("spearmen") - COMBAT.breakShock * share;
+    assert.ok(spearmen <= shaken + 0.01, `spearmen fought on to ${spearmen.toFixed(3)} lost; shaken, they should run by ${shaken.toFixed(3)}`);
+  });
+
+  it("steadies a general's side while he's on the line", () => {
+    const defenders: Troops[] = [bodyguard(), ...spears(3)];
+    const r = resolveBattle(swords(10), defenders, ROUGH, null);
+    assert.equal(r.attackerWins, true);
+    assert.ok(Math.abs(lost(r.defenderSoldiers, defenders, 1) - (morale("spearmen") + GENERALS.moraleBonus)) < 0.01);
+  });
+
+  it("shakes his side hard when a general falls, and his bodyguard goes with him", () => {
+    const defenders: Troops[] = [bodyguard(), ...spears(3)];
+    const fell = resolveBattle(swords(10), defenders, ROUGH, rolls(0));
+    const stood = resolveBattle(swords(10), defenders, ROUGH, rolls(0.5));
+    assert.equal(fell.defenderSoldiers[0], 0);
+    assert.ok(stood.defenderSoldiers[0] > 0);
+    const shaken = morale("spearmen") - GENERALS.deathShock;
+    assert.ok(Math.abs(lost(fell.defenderSoldiers, defenders, 1) - shaken) < 0.01, `spearmen lost ${lost(fell.defenderSoldiers, defenders, 1).toFixed(3)}`);
+  });
+
+  it("can lose a battle by a general's fall", () => {
+    const defenders: Troops[] = [bodyguard(), ...spears(3)];
+    const turned = [2, 3, 4, 5, 6, 7, 8].some((n) =>
+      !resolveBattle(swords(n), defenders, ROUGH, rolls(0.5)).attackerWins && resolveBattle(swords(n), defenders, ROUGH, rolls(0)).attackerWins);
+    assert.ok(turned);
+  });
+
+  it("never kills a general in a battle fought without dice", () => {
+    const defenders: Troops[] = [bodyguard(), ...spears(3)];
+    const r = resolveBattle(regiment("militia"), defenders, OPEN, null);
+    assert.equal(r.attackerWins, false);
+    assert.ok(r.defenderSoldiers[0] > 0);
+  });
+
+  it("makes troops with nowhere to flee fight to the last, at a higher price", () => {
+    const defenders = spears(2);
+    const trapped: Battlefield = { ...ROUGH, escapes: { attackers: [true], defenders: defenders.map(() => false) } };
+    const free = resolveBattle(swords(8), defenders, ROUGH, null);
+    const last = resolveBattle(swords(8), defenders, trapped, null);
+    assert.equal(last.attackerWins, true);
+    assert.deepEqual(last.defenderSoldiers, [0, 0]);
+    assert.ok(last.attackerLosses > free.attackerLosses, `${last.attackerLosses} against ${free.attackerLosses}`);
+    // And the odds the AI and the battle panel use price it in.
+    const freeOdds = estimateBattle(swords(8), defenders, ROUGH, 1);
+    const lastOdds = estimateBattle(swords(8), defenders, trapped, 1);
+    assert.ok(lastOdds.lossesIfWin > freeOdds.lossesIfWin);
   });
 });
 

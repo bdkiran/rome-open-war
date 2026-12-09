@@ -274,7 +274,9 @@ export function revolt(state: GameState, city: City): GameState {
 
   if (garrison && garrison.owner === owner) {
     const rng = createRng(next.rngState);
-    const result = resolveBattle(rebels, garrison.regiments, battlefieldAt(next, city.tile), rng);
+    // The garrison has nowhere to flee in its own city: it fights to the last.
+    const field = { ...battlefieldAt(next, city.tile), escapes: { attackers: rebels.map(() => true), defenders: garrison.regiments.map(() => false) } };
+    const result = resolveBattle(rebels, garrison.regiments, field, rng);
     next = { ...next, rngState: rng.state };
     if (!result.attackerWins) {
       const kept = garrison.regiments.map((r, i) => ({ ...r, soldiers: result.defenderSoldiers[i] })).filter((r) => r.soldiers > 0);

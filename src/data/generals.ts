@@ -50,10 +50,15 @@ export const GENERALS = {
     { odds: 0.15, chance: 0.05 },
   ],
   /**
-   * Chance that a general who fights in a battle, won or lost, is killed in
-   * it, and his bodyguard with him. He also dies if his bodyguard is cut down.
+   * Chance, each round he's on the line, that a general falls in the battle,
+   * his bodyguard with him: about 5% over a battle of usual length. He also
+   * dies if his bodyguard is cut down.
    */
-  deathChance: 0.05,
+  fallPerRound: 0.0098,
+  /** Added to the morale of every unit on his side while a general is on the line (several don't add up). */
+  moraleBonus: 0.1,
+  /** Taken off the morale of every unit still fighting on his side when a general falls. */
+  deathShock: 0.25,
   /**
    * A bodyguard outrides the pursuit: when a beaten army flees, its share of
    * the rout's losses is multiplied by this (0 = it loses no riders fleeing).

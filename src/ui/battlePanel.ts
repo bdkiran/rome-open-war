@@ -90,11 +90,11 @@ export function showBattlePanel(
     ? `take ${escapeHtml(preview.cityAtStake)}`
     : preview.defendersCanFlee
       ? `they flee, losing about ${formatNumber(odds.defenderLossesIfBeaten)} of ${formatNumber(theirs)}`
-      : "destroy their army: they can't flee";
+      : "destroy their army: with nowhere to flee, they fight to the last";
   const win = `If you win, you'll likely lose about ${formatNumber(odds.lossesIfWin)} soldiers and ${outcome}.`;
   const lose = preview.attackersCanFlee
     ? `If you lose, your army flees, losing about ${formatNumber(odds.lossesIfBeaten)} of ${formatNumber(regimentTotal(preview.attackers))}; they lose about ${formatNumber(odds.defenderLossesIfHold)}.`
-    : `If you lose, all ${formatNumber(regimentTotal(preview.attackers))} of your attacking soldiers are lost: nowhere to flee. They lose about ${formatNumber(odds.defenderLossesIfHold)}.`;
+    : `If you lose, all ${formatNumber(regimentTotal(preview.attackers))} of your attacking soldiers fall: with nowhere to flee, they fight to the last. They lose about ${formatNumber(odds.defenderLossesIfHold)}.`;
 
   const mayWithdraw = preview.defendersMayWithdraw
     ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn, which it starts with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left you can follow.">They may withdraw.</p>`
@@ -151,7 +151,7 @@ export function showDefencePanel(
   const hold = `If you hold, you'll likely lose about ${formatNumber(odds.defenderLossesIfHold)} soldiers.`;
   const lose = preview.defendersCanFlee
     ? `If you're beaten, your army flees, losing about ${formatNumber(odds.defenderLossesIfBeaten)} of ${formatNumber(yours)}.`
-    : `If you're beaten, all ${formatNumber(yours)} are lost: nowhere to flee.`;
+    : `If you're beaten, all ${formatNumber(yours)} fall: with nowhere to flee, they fight to the last.`;
   const withdraw = fallBack !== null
     ? `<p class="battle-outcome" title="Once until your next turn. With movement left, they can follow and force a battle.">Withdraw: fall back ${escapeHtml(fallBack)}, losing nothing. They may follow. Next turn: ${Math.round(COMBAT.withdrawMovement * 100)}% movement.</p>`
     : "";

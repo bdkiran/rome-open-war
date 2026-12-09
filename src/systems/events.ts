@@ -274,7 +274,9 @@ export function marchCosts(ctx: GameContext, state: GameState, army: Army): Map<
 export function rebelWinChance(state: GameState, army: Army, city: City): number {
   const garrison = armyAt(state, city.tile);
   if (!garrison || garrison.owner === army.owner) return 1;
-  return estimateBattle(army.regiments, garrison.regiments, battlefieldAt(state, city.tile), state.rngState).winChance;
+  // A garrison stormed in its own city has nowhere to flee, and fights to the last.
+  const field = { ...battlefieldAt(state, city.tile), escapes: { attackers: army.regiments.map(() => true), defenders: garrison.regiments.map(() => false) } };
+  return estimateBattle(army.regiments, garrison.regiments, field, state.rngState).winChance;
 }
 
 /**
