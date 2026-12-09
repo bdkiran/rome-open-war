@@ -483,7 +483,7 @@ Militia are big, cheap regiments of poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
-| Militia  | 12       | 9.5    | 12.5  | —                        | 220 soldiers | 99 gold                   | about 3 gold a turn         | any city         |
+| Militia  | 12       | 9      | 12    | —                        | 220 soldiers | 99 gold                   | about 3 gold a turn         | any city         |
 | Spearmen | 12       | 21     | 22.5  | +85 against mounted; no shields up unless in Skirmish | 180 soldiers | 180 gold                  | about 5 gold a turn         | a Barracks       |
 | Swordsmen | 12      | 40     | 27.5  | Armor-piercing 40%       | 140 soldiers | 189 gold | about 4 gold a turn | a Barracks |
 | Skirmishers | 12    | 14     | 18.5  | Missiles 28.5, range 1 (javelins); shields block 80% of missiles | 160 soldiers | 160 gold | about 5 gold a turn | an Archery range |

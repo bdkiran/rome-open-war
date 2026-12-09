@@ -81,7 +81,7 @@ export interface UnitDef {
 export const UNITS: Record<UnitType, UnitDef> = {
   // A basic regiment costs 99 / 180 / 189 / 160 / 216 / 216 gold and about 2.8 / 4.6 / 4.2 / 4.8 / 4.8 / 5.1 gold a turn in upkeep.
   militia: {
-    name: "Militia", movement: 12, attack: 9.5, armor: 12.5, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0, mounted: false,
+    name: "Militia", movement: 12, attack: 9, armor: 12, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0, mounted: false,
     goldPerSoldier: 0.45, upkeep: 0.01275, regimentSize: 220, morale: 0.3, building: null,
   },
   // Cheap counter to horsemen: a long two-handed spear line, shields slung (raised only in open order,
