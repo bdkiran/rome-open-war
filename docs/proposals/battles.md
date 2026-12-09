@@ -58,14 +58,20 @@ one.
 
 | Ground | Line (regiments, each side) | Replaces the defender's |
 |---|---|---|
-| Plains, desert | 6 | (no bonus today) |
+| Plains, desert | 10: the whole stack fights, as today | (no bonus today) |
 | Hills | 5 | +11.25% |
 | Forest | 4 | +7.5% |
 | Mountains | 3 | +18.75% |
 | Each extra tile the attackers come from (joint battles) | attackers +2 | — |
 
-Starting numbers, to be found by a sweep (below). The battle's tile sets the line, as it
-sets the terrain bonus today.
+Starting numbers for rough ground, to be found by a sweep (below). The battle's tile sets
+the line, as it sets the terrain bonus today.
+
+**Open ground is the baseline (the player, 2026-12-09).** On plains and desert the line holds
+a full stack, so no one waits in reserve and those battles play exactly as they do now.
+The unit stats, stances and army numbers tuned in the morale retune stay valid. Frontage
+only bites in hills, forest and mountains, the same battles the terrain bonus touches
+today: one mechanism swapped for another, not a new layer on every battle.
 
 - `TERRAIN[].defenseBonus` goes. Each terrain gets `frontage` instead.
 - Regiments not on the line are in **reserve**. They take no melee blows and step in when a
@@ -73,6 +79,8 @@ sets the terrain bonus today.
 - **Formation is automatic:** melee regiments on the line, strongest first; archers and
   skirmishers in reserve. There's no override and nothing stored on the army. The battle
   panel shows who stands on the line and who waits.
+- These sub-rules (who stands on the line, archers shooting from reserve, reserves counting
+  toward breaking) are fixed, not dials, so they never enter a sweep.
 - **Archers in reserve still shoot** in the volleys, over the line.
 - **Breaking:** a unit counts its reserves in what it brought, so a unit mostly in reserve
   takes longer to reach its break point.
@@ -122,16 +130,24 @@ of the enemy waits in reserve.
      on open ground. Its terrain scoring (`ai.ts`, now the defense bonus) moves to the
      line, and the sweep checks it uses ground (how often the outnumbered side fights on
      rough ground, against today).
-   - Then a sweep of the line numbers per terrain, scored on:
-     - win rates on each terrain against today's for the same armies: big against small
-       and small against big, attacking and defending;
-     - the army report on each terrain (no single army best everywhere);
+   - Then a sweep of three numbers (the hills, forest and mountains lines) and the
+     extra-tile widening, with plains as the fixed reference. Scored on:
+     - win rates on each rough terrain against plains for the same armies: big against
+       small and small against big, attacking and defending;
+     - plains battles unchanged (the same results as before, bit for bit);
+     - the army report on each terrain (`npm run armies -- --terrain`, which gains hills and
+       mountains): no single army best everywhere;
      - stance use;
      - whole games.
 2. **The terrain rule:** the sea-crossing penalty.
 
 Each step is merged and measured on its own with `npm run compare` (8 seeds, both modes)
-and the stance benchmark, since frontage changes how much the stances matter.
+and the stance benchmark, since frontage changes how much the stances matter on rough
+ground. Built after [Balance round 2](balance-round-2.md): with plains untouched, that
+round's unit tuning still holds, and this step only has to land the rough-ground lines.
+
+The remaining risk is the AI rather than the numbers: it has to seek narrow ground when
+outnumbered. The sweep measures that.
 
 ## Open questions for review
 
