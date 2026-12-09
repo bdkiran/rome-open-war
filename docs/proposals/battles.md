@@ -8,7 +8,7 @@
   predate that and per-unit breaking, and must be measured again before either step is
   agreed. Frontage would now decide which units are on the line to break.
 - **Decides:** whether frontage by terrain (with reserves) **replaces** the terrain defense
-  bonuses, with the defender's edge in rough ground coming from a narrower attacking line;
+  bonuses, so the ground rewards whoever places their army well, attacker or defender;
   battles stay auto-resolved.
 - **Where it goes once agreed:** new entries under Combat in `docs/DECISIONS.md` with the
   measured numbers, and the Battles section of `README.md`.
@@ -39,26 +39,35 @@ Today:
   never breaks.
 
 **The point (the player, 2026-12-09):** replace the terrain bonus with a mechanic that's
-better to tune. Frontage gives two dials per terrain (each side's line) instead of one,
-and makes ground matter the way it should: a narrow pass lets a few good regiments hold
-a big army, and open plains let the big army use its numbers.
+better to tune and that **rewards placing an army well, not just defending**. Frontage
+makes ground matter the way it should: a narrow pass lets a few good regiments hold a big
+army, and open plains let the big army use its numbers. So each side has a reason to pick
+its ground:
+
+- **The smaller or better army** stands in forest, hills or mountains, where the enemy's
+  numbers wait in reserve.
+- **The bigger army** catches the enemy on plains, or comes at it from several tiles to
+  widen its line.
+
+Who attacks doesn't matter: a small elite army can attack into a pass as well as hold
+one.
 
 ## Proposal (starting numbers, to be measured again)
 
 ### 1. Frontage replaces the terrain bonus
 
-| Ground | Defender's line | Attacker's line | Replaces |
-|---|---|---|---|
-| Plains, desert | 6 | 6 | (no bonus today) |
-| Forest | 5 | 4 | +7.5% |
-| Hills | 5 | 4 | +11.25% |
-| Mountains | 4 | 3 | +18.75% |
-| Each extra tile the attackers come from (joint battles) | — | +2 | — |
+| Ground | Line (regiments, each side) | Replaces the defender's |
+|---|---|---|
+| Plains, desert | 6 | (no bonus today) |
+| Hills | 5 | +11.25% |
+| Forest | 4 | +7.5% |
+| Mountains | 3 | +18.75% |
+| Each extra tile the attackers come from (joint battles) | attackers +2 | — |
 
-Starting numbers, to be found by a sweep (below).
+Starting numbers, to be found by a sweep (below). The battle's tile sets the line, as it
+sets the terrain bonus today.
 
-- `TERRAIN[].defenseBonus` goes. Each terrain gets `frontage: { defender, attacker }`
-  instead.
+- `TERRAIN[].defenseBonus` goes. Each terrain gets `frontage` instead.
 - Regiments not on the line are in **reserve**. They take no melee blows and step in when a
   place frees up (a regiment broken or destroyed).
 - **Formation is automatic:** melee regiments on the line, strongest first; archers and
@@ -72,23 +81,27 @@ Starting numbers, to be found by a sweep (below).
 
 ### Choices
 
-1. **The defender's edge in rough ground**
-   - **a) A narrower attacking line, as in the table (recommended).** It's a plain rule
-     with two dials per terrain.
-   - **b) Same line for both,** with no defender edge outside cities. This is simpler,
-     but holding a hill would mean nothing.
-   - **c) Frontage, plus a smaller terrain bonus.** This keeps an edge for small armies
-     (see below), but it means two mechanics again.
-2. **Cities and walls**
+1. **Who the ground favors**
+   - **a) The same line for both sides, as in the table (recommended).** Ground favors the
+     smaller or better army, whoever attacks; the bigger army wants open ground or more
+     sides. One dial per terrain, plus the extra-tile widening.
+   - **b) A narrower line for the attacker** (e.g. hills 5 / 4). This keeps a defender's
+     edge, but rewards sitting still more than choosing ground.
+   - **c) Frontage, plus a smaller terrain bonus for the defender.** Two mechanics again.
+2. **Does the attacker's own tile count?**
+   - **a) No, only the battle's tile (recommended).** It's the plain rule, and the attacker
+     already places itself by choosing whom to attack, where, and from how many tiles.
+   - **b) Yes, the narrower of the two tiles sets the line.** Attacking out of a pass
+     would narrow the fight too: more placement, but harder to read from the map.
+3. **Cities and walls**
    - **a) Keep their percentages (recommended).** Sieges were just retuned around them.
-   - **b) Frontage for cities too** (defender 4 + 1 per wall level, attacker 3). One
-     mechanic everywhere, but it means re-tuning siege works and the storm odds as well.
-3. **Small armies.** The narrower line only helps a defender when the attacker has more
-   regiments than its line holds. A 3-against-3 fight in the hills gets no edge, where
-   today it gets +11.25%.
-   - **a) Accept it (recommended):** ground favors the outnumbered, which is what holding a
-     pass means.
-   - **b) Take choice 1c.**
+   - **b) Frontage for cities too** (4 + 1 per wall level). One mechanic everywhere, but
+     it means re-tuning siege works and the storm odds as well.
+
+**What changes for the defender:** a defender no longer gets an edge just for standing on
+rough ground. Against an equal or smaller army it gets none (3 against 3 in the hills:
++11.25% today, nothing then); against a bigger army it gets more than today, because most
+of the enemy waits in reserve.
 
 ### 2. Small terrain rule
 
@@ -102,11 +115,16 @@ Starting numbers, to be found by a sweep (below).
      terrain part of `defenseBonus`.
    - `resolveBattle` works the line out from the regiments and steps reserves in.
    - `battleSides` counts attacker tiles for the wider line.
-   - The battle panel shows line and reserve; the army and tile panels drop "+x% defense"
-     for terrain.
+   - The battle panel shows line and reserve; the army and tile panels show each tile's
+     line in place of "+x% defense".
+   - **The AI** places itself by the same rule: its battle estimates already go through
+     `resolveBattle`, so a weaker army should seek narrow ground and a stronger one attack
+     on open ground. Its terrain scoring (`ai.ts`, now the defense bonus) moves to the
+     line, and the sweep checks it uses ground (how often the outnumbered side fights on
+     rough ground, against today).
    - Then a sweep of the line numbers per terrain, scored on:
-     - win rates on each terrain against today's for the same armies (the defender's edge
-       roughly kept, unless we choose to change it);
+     - win rates on each terrain against today's for the same armies: big against small
+       and small against big, attacking and defending;
      - the army report on each terrain (no single army best everywhere);
      - stance use;
      - whole games.
@@ -117,7 +135,7 @@ and the stance benchmark, since frontage changes how much the stances matter.
 
 ## Open questions for review
 
-- The line numbers are starting points; the sweep finds them. What should the defender's
-  edge in mountains be worth, against today's +18.75%?
+- The line numbers are starting points; the sweep finds them. How much should a narrow
+  mountain line be worth to a small army against a full stack?
 - Is the sea-crossing penalty wanted? Sea crossings are the only way into Sicily, Africa
   and Britain.

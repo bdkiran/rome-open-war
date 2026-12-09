@@ -23,7 +23,7 @@ and its doc is deleted. This folder only holds open proposals.
 | [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
 | [Balance round 2](balance-round-2.md) | Proposed | Cavalry charging shooters as a rule, stance picks that hold under small number changes, army guards over 4 seeds; one more retune |
 | [Sieges and battle feel](sieges-and-battle-feel.md) | Proposed (playtest first) | Whether storming stays near-hopeless, longer battles, a general's fall at 25% or 40% |
-| [Battles](battles.md) | Proposed | Frontage by terrain (each side's line, with reserves) replaces the terrain defense bonuses; a sea-crossing penalty |
+| [Battles](battles.md) | Proposed | Frontage by terrain (the line each side fights with, the rest in reserve) replaces the terrain defense bonuses, rewarding placement for attacker and defender; a sea-crossing penalty |
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |
