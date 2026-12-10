@@ -18,7 +18,7 @@ and its doc is deleted. This folder only holds open proposals.
 | Proposal | Status | In short |
 |---|---|---|
 | [Culture traits](culture-traits.md) | Proposed | Each culture gets a unit edge, an economic edge and a drawback |
-| [Diplomacy](diplomacy.md) | Proposed | Everyone starts at peace; factions declare war, ally (defensive pacts) and sign trade pacts |
+| [Diplomacy](diplomacy.md) | Agreed, not built | Everyone starts at peace; attacking starts a war; factions ally (defensive pacts) and sign trade pacts; diplomats who bribe disloyal generals |
 | [Boats](boats.md) | Proposed | Transports trained in ports, three tiers, grouped into fleets that carry an army; step 1 before the sea crossings are removed |
 | [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
 | [Balance round 2](balance-round-2.md) | Proposed | Cavalry charging shooters as a rule, stance picks that hold under small number changes, army guards over 4 seeds; one more retune |
@@ -27,7 +27,8 @@ and its doc is deleted. This folder only holds open proposals.
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |
-| [Generals and politics](general-politics.md) | Proposed | Triumphs in the capital raise order; great generals left far away too long may rebel |
+| [Generals live longer](generals-live-longer.md) | Proposed | Two hit points: a general struck down is wounded first, killed the second time; beaten bodyguards no longer outride the pursuit |
+| [Generals as characters](generals-as-characters.md) | Proposed | Three stats (Command, Loyalty, Authority); good and bad traits from deeds; an event deck; rebellion and triumphs; aging; historical generals at the start |
 | [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden; the owner chooses whether to spring on an enemy who walks into them, who then fights unprepared. The AI moves only on what it sees |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |

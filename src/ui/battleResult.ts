@@ -1,4 +1,4 @@
-import { cityAt, getFaction, type BattleReport, type Forces, type GameState } from "@/core/state.js";
+import { cityAt, getFaction, type BattleEvent, type BattleReport, type Forces, type GameState } from "@/core/state.js";
 import { STANCE_NAMES } from "@/data/combat.js";
 import { ALL_UNITS, UNITS } from "@/data/units.js";
 import { formatNumber, formatYear } from "@/render/format.js";
@@ -13,7 +13,8 @@ export interface BattleResultElements {
 
 /**
  * Shows how a battle the player took part in turned out: who won, both sides'
- * forces, what each lost, and whether a city changed hands.
+ * forces, what each lost, whether a city changed hands, and how it went
+ * (units breaking, generals falling).
  */
 export function showBattleResult(el: BattleResultElements, state: GameState, report: BattleReport, playerId: string): void {
   const attacker = getFaction(state, report.attacker);
@@ -67,7 +68,8 @@ export function showBattleResult(el: BattleResultElements, state: GameState, rep
       ${side(playerAttacked ? "The defenders" : "Your forces", defender?.name ?? "", defender?.color ?? "#000",
         report.defenderForces, report.defenderLosses, !report.attackerWon,
         [report.defendingArmies > 1 ? `${report.defendingArmies} armies defending together` : "", bonus].filter(Boolean).join(". "))}
-    </div>`;
+    </div>
+    ${howItWent(report.events, playerAttacked ? "attacker" : "defender")}`;
 
   el.root.hidden = false;
   el.close.focus();
@@ -93,4 +95,31 @@ function side(heading: string, name: string, color: string, forces: Forces, loss
       <p class="side-verdict">${won ? "Won the field" : total - losses > 0 ? "Fled" : "Destroyed"}</p>
       ${note ? `<p class="side-note">${escapeHtml(note)}</p>` : ""}
     </section>`;
+}
+
+/**
+ * The battle's moments, round by round, from the player's side: "Round 3:
+ * their militia broke." Nothing if no unit broke and no general fell (the
+ * battle ran its rounds out, or a side was gone at once).
+ */
+function howItWent(events: readonly BattleEvent[], playerSide: BattleEvent["side"]): string {
+  if (events.length === 0) return "";
+  const lines = events.map((e) => {
+    const whose = e.side === playerSide ? "your" : "their";
+    const unit = e.unit === "bodyguard" ? "general's bodyguard" : UNITS[e.unit].name.toLowerCase();
+    const text =
+      e.what === "fell"
+        ? `${whose === "your" ? "Your" : "Their"} general${e.general ? ` ${escapeHtml(e.general)}` : ""} fell, and his side was shaken.`
+        : e.what === "cut down"
+          ? `${capital(whose)} ${unit} were cut down to the last man.`
+          : e.what === "shaken"
+            ? `${capital(whose)} ${unit}, shaken, broke early.`
+            : `${capital(whose)} ${unit} broke.`;
+    return `<li class="${e.side === playerSide ? "event-yours" : "event-theirs"}"><span class="event-round">Round ${e.round}</span> ${text}</li>`;
+  });
+  return `<section class="battle-events"><h3>How it went</h3><ol>${lines.join("")}</ol></section>`;
+}
+
+function capital(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }

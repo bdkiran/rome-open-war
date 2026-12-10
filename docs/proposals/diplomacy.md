@@ -1,9 +1,15 @@
 # Decision: diplomacy, a world at peace until someone attacks
 
-- **Status:** Proposed. Not implemented yet. The player's direction: no one is at war at
+- **Status:** Agreed (2026-12-10), not implemented yet. The player's direction: no one is at war at
   the start; factions can then ally, attack each other, or trade. Agreed since: an attack
   needs no declaration; the AI avoids overstretching, as a weighting, not a hard rule; a
-  quiet opening is fine. The choices marked *recommended* weren't agreed yet.
+  quiet opening is fine. Diplomats (2026-12-10): they carry every treaty offer and can
+  bribe a disloyal general, can't be caught, a bribed army joins the briber, and a bribe
+  starts no war. Also agreed (2026-12-10): +0.5× per war is the right weight against
+  overstretch; allies join each other's battles; tribute is an optional later step; and
+  every remaining choice as recommended (how a war ends, trade pacts, who can sign,
+  breaking faith). All choices are agreed: the proposal is ready to build, with its
+  numbers to be measured.
 - **Decides:** the starting relations, how a war starts and ends, what an alliance does,
   how factions trade, and when the AI does each.
 - **Where it goes once agreed:** a new Diplomacy section in `README.md`, and a Diplomacy
@@ -48,17 +54,17 @@ What this tells us:
 
 ## Choices
 
-| # | Question | Options | Recommended |
+| # | Question | Options | Decision |
 |---|---|---|---|
 | 1 | Starting relations | Everyone at peace. | **The player's direction.** Rebels stay at war with everyone. |
 | 2 | How a war starts | An attack or a siege on a faction at peace starts the war at once, with no declaration. | **Agreed.** There's no Declare war order: attacking is how a war starts. Since factions at peace put out no zone of control, an army can walk up to a border city and strike: surprise attacks are part of it. |
 | 3 | When the AI starts a war | Strength and greed: a city of theirs within reach (`chooseTarget` opened to them) and enough soldiers, where *enough* rises with each war it's already fighting. | **Agreed: avoid overstretch, but not a hard rule.** It needs 1.5× the target's soldiers (plus their allies') with no other war, 2× with one, 2.5× with two, and so on. The baseline says strength alone would start nearly every border war; the rising bar keeps most AIs to one or two fronts, and a far stronger AI can still take on a third. |
-| 4 | How a war ends | **a)** Peace, offered and accepted. **b)** Never. | **a)**: an AI accepts when it's losing (lost a city to them in the last 10 turns, or has under 2/3 of their soldiers) or is fighting two wars. Attacking within 10 turns of signing counts as breaking it (row 8). |
-| 5 | Alliance | **a)** Defensive pact. **b)** Full: allied armies join each other's battles. **c)** Sight only. | **a) Defensive pact**: whoever attacks one ally is at war with both. Allies share sight and can walk through each other's land. Battles stay two-sided (`battleSides` joins only one side's own armies), so b) waits. |
-| 6 | Trade | **a)** A trade pact: the two factions' cities can form trade routes under today's rules (roads or ports at both ends), each end paid as now. **b)** Automatic between any two at peace. **c)** Gold deals only. | **a)**: a pact is something to offer, accept and lose. War ends it and cuts the routes. b) would pay everyone from turn 1 and lift every economy at once. |
-| 7 | Who can sign | Any two factions, by the same rules. | **This one.** The AI keeps not caring which faction is human (DECISIONS, Backlog). |
-| 8 | Breaking a pact | Attacking an ally, a trade partner, or a faction it signed peace with under 10 turns ago ends the pact. AIs won't sign anything with that faction for 20 turns. | **This one.** Attacks are always allowed; breaking faith costs trust, not the move. |
-| 9 | How an offer reaches the player | A report with Accept and Decline. It never blocks End turn; unanswered, it lapses when the turn ends. | **This one** (matches *No pointless choices*: nothing blocks the turn). |
+| 4 | How a war ends | **a)** Peace, offered and accepted. **b)** Never. | **Agreed: a)**: an AI accepts when it's losing (lost a city to them in the last 10 turns, or has under 2/3 of their soldiers) or is fighting two wars. Attacking within 10 turns of signing counts as breaking it (row 8). |
+| 5 | Alliance | **a)** Defensive pact. **b)** Full: allied armies join each other's battles. **c)** Sight only. | **Agreed: a defensive pact whose armies fight together.** Whoever attacks one ally is at war with both. Allies share sight, walk through each other's land, and **an ally's army next to a battle joins it** (see Allies in battle). |
+| 6 | Trade | **a)** A trade pact: the two factions' cities can form trade routes under today's rules (roads or ports at both ends), each end paid as now. **b)** Automatic between any two at peace. **c)** Gold deals only. | **Agreed: a)**: a pact is something to offer, accept and lose. War ends it and cuts the routes. b) would pay everyone from turn 1 and lift every economy at once. |
+| 7 | Who can sign | Any two factions, by the same rules. | **Agreed.** The AI keeps not caring which faction is human (DECISIONS, Backlog). |
+| 8 | Breaking a pact | Attacking an ally, a trade partner, or a faction it signed peace with under 10 turns ago ends the pact. AIs won't sign anything with that faction for 20 turns. | **Agreed.** Attacks are always allowed; breaking faith costs trust, not the move. |
+| 9 | How an offer is made, and reaches the player | **Agreed: a diplomat carries it** (see Diplomats). It arrives as a report with Accept and Decline, never blocks End turn, and lapses unanswered when the turn ends. | **Agreed** (matches *No pointless choices*: nothing blocks the turn). |
 
 ## Proposed rules
 
@@ -69,9 +75,9 @@ What this tells us:
 | At peace | No zone of control between them. Armies and cities still block a tile (one army per tile). Armies may stand in the other's land. Attacking or laying siege is allowed and starts a war (below) |
 | Starting a war | An attack or a siege on a faction at peace: war at once, before the battle. Ends any alliance and trade pact between them. Calls the target's allies in: they're at war with the attacker too |
 | Peace treaty | Offered by either side, accepted on the other's turn. Lifts sieges between them. Attacking within 10 turns of it is breaking it |
-| Alliance | Offered and accepted. Shared sight; no zone of control between allies, so each crosses the other's land freely; armies still never share a tile. Lasts until one ally attacks the other |
+| Alliance | Offered and accepted. Shared sight; no zone of control between allies, so each crosses the other's land freely; armies still never share a tile. Allied armies join each other's battles (below). Lasts until one ally attacks the other |
 | Trade pact | Offered and accepted. Routes between their cities follow today's rules; foreign routes pay each end as own routes do. War cuts them at once |
-| Offers | One pending offer per pair, lapsing at the end of the receiver's next turn. An AI makes at most one offer a turn. After a refusal the pair waits 5 turns |
+| Offers | Made by a diplomat standing in the other faction's territory (see Diplomats). One pending offer per pair, lapsing at the end of the receiver's next turn. Answering needs no diplomat. An AI makes at most one offer a turn. After a refusal the pair waits 5 turns |
 | Breaking | Attacking an ally, a trade partner, or a faction within 10 turns of peace: AIs refuse every offer from that faction for 20 turns |
 
 ### AI rules (starting numbers)
@@ -85,6 +91,64 @@ The AI decides from its fogged view and the public scoreboard, never from unseen
 | **Offer and accept an alliance** | With a faction that borders the same stronger neighbour (one with 1.5× its soldiers), when neither is at war with the other's allies |
 | **Offer and accept a trade pact** | With any faction at peace that has a port or a bordering city with roads, so a route could form. Not with a faction it plans to attack (its war target) |
 
+## Allies in battle
+
+Agreed with the player (2026-12-10): allies fight together. Today every army next to the
+attacker or the defender joins its own side (`battleSides`, "Joint battles" in the
+rulebook). With alliances:
+
+- **Defending:** an ally's army next to the attacker or the defender joins the defenders.
+  It's at war with the attacker anyway: attacking one ally starts a war with both.
+- **Attacking:** an ally's army joins the attackers only if that ally is already at war
+  with the defender. Joining never drags an ally into a war; a defensive pact stays
+  defensive.
+- **After the battle:** each army's survivors go back to their own army, as joint battles
+  already do. A city taken goes to the leading army's owner. Each regiment earns its own
+  experience; a general may rise only in the leading army (as now).
+- **Fleeing:** each beaten army flees toward its own owner's home, by today's rule.
+- **The report and the battle panel** list every faction on each side ("Rome and
+  Massalia against Carthage").
+- **The AI's odds** (`estimateBattle`, `previewBattle`) count allies who would join, so it
+  doesn't attack into an allied wall, and counts on its own allies when defending.
+- **Stances:** each side has one stance, chosen by the faction whose army leads (attacker)
+  or is attacked (defender), as with joint battles today.
+
+## Tribute (optional, later)
+
+Agreed as optional (2026-12-10): it may improve peace, but diplomacy works without it, so
+it's built after the rest, if at all. A peace offer may carry gold either way: paid by
+the side offering ("Carthage offers peace and 200 gold") or asked of the other side. The
+AI offers gold when it's losing badly, accepts a peace it would otherwise refuse if the
+gold is at least `DIPLOMACY.tributePerCity` for each city it would have been expected to
+take, and asks for gold when it's winning. Offers stay one report with Accept and Decline.
+
+## Diplomats
+
+Agreed with the player (2026-12-10). Bribing was split out of
+[Generals as characters](generals-as-characters.md), where generals get a Loyalty stat.
+
+**Diplomats** are a new kind of agent, like scouts (`data/diplomats.ts`): not a regiment,
+trained in a city with a Market, with upkeep; they move on the map but never fight,
+block nothing and **can't be caught or killed**. Every faction starts with one in its
+capital (as with scouts), so treaties are possible from the first turns.
+
+- **Treaties:** every offer (peace, alliance, trade pact) is made by a diplomat standing
+  in the other faction's territory. Diplomacy happens on the map: reaching a far faction
+  takes turns. The diplomat stays where he is after the offer, and can make the next.
+  Answering an offer needs no diplomat.
+- **Bribe:** a diplomat next to another faction's army with a general can offer gold.
+  The price rises with the general's Authority and the army's size. The chance of success
+  rises as his Loyalty falls; a loyal general always refuses. **If he takes it, his army
+  joins the briber**, where it stands. The diplomat is used up either way.
+- **A bribe starts no war and breaks no faith,** even against a faction at peace. Only
+  attacks and sieges start wars.
+- **The AI** keeps diplomats as it keeps scouts (`AI.baseDiplomats`, e.g. 2), sends them
+  toward the factions it wants to offer something to, bribes when it can afford it
+  against disloyal generals it can see, and keeps its own generals loyal (Generals as
+  characters).
+- **Bribing needs Loyalty,** so it's built after Generals as characters' Loyalty step;
+  diplomats carrying treaties come with diplomacy itself.
+
 ## How it would be built
 
 1. **Data**: `src/data/diplomacy.ts`, `DIPLOMACY` with every number above.
@@ -92,6 +156,7 @@ The AI decides from its fogged view and the public scoreboard, never from unseen
    - `Relation { war: boolean; since: number; alliance: boolean; trade: boolean; startedBy?: FactionId }`.
    - `GameState.relations: Record<string, Relation>`, keyed by the sorted pair (`"carthage|rome"`).
    - `GameState.offers: Offer[]`, with `Offer { from; to; kind: "peace" | "alliance" | "trade"; expires }`.
+   - `GameState.diplomats: Record<DiplomatId, Diplomat>`, with `Diplomat { id; owner; tile; movementLeft }`, kept like scouts.
    - `GameState.distrust: Record<FactionId, number>`: the turn until which AIs refuse that faction.
    - Helpers in `core/state.ts`: `atWar(state, a, b)` (true for rebels, false for `a === b`), `allied(state, a, b)`, `trading(state, a, b)`.
 3. **`src/systems/diplomacy.ts`**: `startWar(state, attacker, target)` (allies called in, pacts
@@ -100,10 +165,13 @@ The AI decides from its fogged view and the public scoreboard, never from unseen
    `canPropose` / `propose`, `canAnswer` / `answer`, and `processDiplomacy(state, factionId)`
    at the end of a faction's turn: offers lapse. Every change is
    logged with `addLog(…, { kind: "war", factions, major: true })`.
-4. **Actions**: `proposeTreaty { to; kind }`, `answerOffer { offerId; accept }`. No declare-war action: `attack` and `besiege` start wars.
+4. **Actions**: `proposeTreaty { diplomatId; to; kind }` (the diplomat in `to`'s territory), `answerOffer { offerId; accept }`, `bribe { diplomatId; armyId }` (after Loyalty), and moving, training and dismissing diplomats as scouts are. No declare-war action: `attack` and `besiege` start wars.
 5. **Hostility checks.** 89 `owner ===` / `owner !==` checks in 18 files under `systems/`
    and `ai/`. Those that mean "enemy" become `atWar`, those that mean "friend for
    passage" become own-or-ally:
+   - joint battles (`battleSides` in `systems/combat.ts`): allies join as above; a battle
+     report holds every faction on each side (`BattleReport` gains `attackerAllies` and
+     `defenderAllies`; `SAVE_VERSION` bumped);
    - movement and zone of control (`systems/armies.ts`, `costToTarget` in
      `systems/pathfinding.ts`): only factions at war put out zone of control; allies'
      land is crossed freely;
@@ -122,8 +190,9 @@ The AI decides from its fogged view and the public scoreboard, never from unseen
    war, plus armies of factions at peace standing next to its cities, since an attack needs no
    warning.
 7. **UI**: the scoreboard (the Overview's Factions tab, `ui/overview.ts`) shows War / Peace / Ally and a trade mark
-   per faction, with Offer peace, Offer alliance, Offer trade in its
-   tooltip. Attacking a faction at peace asks once in the battle preview ("This starts a war
+   per faction. A selected diplomat in a faction's territory shows Offer peace, Offer
+   alliance, Offer trade in the bottom bar, and Bribe next to an army with a general
+   (with its price and chance). Attacking a faction at peace asks once in the battle preview ("This starts a war
    with Carthage and its ally Numidia"). Offers arrive as reports with Accept and Decline (`ui/reports.ts`). Attack
    and siege highlights on factions at peace use a warning colour.
 8. **Tools**: `tools/simulation.ts`: the passive player declines every offer and never
@@ -179,8 +248,19 @@ function facing(s: GameState, owner: string, foe: string): { state: GameState; a
   return { state: { ...s, armies: { ...s.armies, x: { id: "x", owner, tile, destination: null, regiments } } }, armyId: "x", target: enemy.tile };
 }
 const attack = (f: ReturnType<typeof facing>): Action => ({ type: "attack", armyId: f.armyId, regimentIds: ["x0", "x1", "x2"], target: f.target });
+/** Puts a diplomat of `from` in `to`'s territory (next to its capital). */
+function envoy(s: GameState, from: string, to: string): { state: GameState; diplomatId: string } {
+  const capital = Object.values(s.cities).find((c) => c.owner === to && c.capital)!;
+  const tile = ctx.topology.neighbors(capital.tile).find((t) => map.tiles[t].terrain !== "water")!;
+  const id = `d-${from}-${to}`;
+  return { state: { ...s, diplomats: { ...s.diplomats, [id]: { id, owner: from, tile, movementLeft: 0 } } }, diplomatId: id };
+}
+const offer = (s: GameState, from: string, to: string, kind: "peace" | "alliance" | "trade") => {
+  const e = envoy(s, from, to);
+  return apply(e.state, from, { type: "proposeTreaty", diplomatId: e.diplomatId, to, kind });
+};
 const sign = (s: GameState, from: string, to: string, kind: "peace" | "alliance" | "trade") => {
-  const offered = apply(s, from, { type: "proposeTreaty", to, kind });
+  const offered = offer(s, from, to, kind);
   return apply(offered, to, { type: "answerOffer", offerId: offered.offers[0].id, accept: true });
 };
 
@@ -215,13 +295,25 @@ describe("starting a war", () => {
     assert.equal(atWar(s, "rome", "numidia"), true);
   });
 
+  it("brings an ally's army next to the battle in on the defenders' side", () => {
+    let f = facing(sign(newGame(), "carthage", "numidia", "alliance"), "rome", "carthage");
+    // A Numidian army beside the Carthaginians.
+    const taken = new Set([...Object.values(f.state.armies), ...Object.values(f.state.cities)].map((x) => x.tile));
+    const tile = ctx.topology.neighbors(f.target).find((t) => map.tiles[t].terrain !== "water" && !taken.has(t))!;
+    const regiments = [{ id: "n0", unit: "cavalry" as const, tier: 1 as const, soldiers: regimentSize("cavalry"), experience: 0, movementLeft: 16, pinned: false }];
+    f = { ...f, state: { ...f.state, armies: { ...f.state.armies, n: { id: "n", owner: "numidia", tile, destination: null, regiments } } } };
+    const s = apply(f.state, "rome", attack(f));
+    const battle = s.battles.at(-1)!;
+    assert.deepEqual(battle.defenderAllies, ["numidia"]);
+  });
+
   it("ends a trade pact, and an AI won't sign with a faction that broke faith", () => {
     const f = facing(sign(newGame(), "rome", "carthage", "trade"), "rome", "carthage");
     assert.equal(trading(f.state, "rome", "carthage"), true);
     const s = apply(f.state, "rome", attack(f));
     assert.equal(trading(s, "rome", "carthage"), false);
     assert.ok(s.distrust.rome >= s.turn + DIPLOMACY.distrustTurns - 1);
-    const offered = apply(s, "rome", { type: "proposeTreaty", to: "numidia", kind: "trade" });
+    const offered = offer(s, "rome", "numidia", "trade");
     assert.deepEqual(nextAction(ctx, turnOf(offered, "numidia"), "numidia"), { type: "answerOffer", offerId: offered.offers[0].id, accept: false });
   });
 });
@@ -238,9 +330,17 @@ describe("peace", () => {
   });
 
   it("lapses an unanswered offer when the receiver's turn ends, without blocking it", () => {
-    let s = apply(newGame(), "carthage", { type: "proposeTreaty", to: "rome", kind: "trade" });
+    let s = offer(newGame(), "carthage", "rome", "trade");
     s = endTurn(ctx, turnOf(s, "rome"));
     assert.deepEqual(s.offers, []);
+  });
+});
+
+describe("diplomats", () => {
+  it("can't offer a treaty from outside the other faction's territory", () => {
+    const s = newGame();
+    const own = Object.values(s.diplomats).find((d) => d.owner === "rome")!;
+    assert.equal(try_(s, "rome", { type: "proposeTreaty", diplomatId: own.id, to: "carthage", kind: "trade" }).ok, false);
   });
 });
 
@@ -265,7 +365,7 @@ describe("the AI", () => {
   });
 
   it("answers every offer made to it before doing anything else", () => {
-    const s = apply(newGame(), "rome", { type: "proposeTreaty", to: "samnites", kind: "trade" });
+    const s = offer(newGame(), "rome", "samnites", "trade");
     const action = nextAction(ctx, turnOf(s, "samnites"), "samnites");
     assert.equal(action.type, "answerOffer");
   });
@@ -310,11 +410,14 @@ describe("the AI", () => {
 - **Sieges and peace.** Peace lifts a siege and refills supplies; the AI refuses peace
   while it's besieging the enemy, as in the earlier draft, so a city on its last turn
   can't buy a reset from the AI that's besieging it.
+- **Diplomats are slow.** An offer waits until a diplomat reaches the other faction's
+  land, so peace for a losing AI, and pacts with far factions, come later than with offers
+  from the scoreboard. The measurement adds: turns from an AI wanting peace to the offer
+  being made, and treaties signed with factions that don't border.
 - **Fog.** "Soldiers" in the AI rules come from the public scoreboard, as the player sees
   them, never from unseen armies.
 
 ## Open questions for review
 
-- Is +0.5× per war the right weight against overstretch?
-- Full alliances (armies joining each other's battles) later, or never?
-- Should tribute (gold for peace) come back as part of a peace offer?
+- None: every choice is agreed (2026-12-10). The numbers (1.5× and +0.5× per war, 10 and
+  20 turns, diplomats' price and upkeep) are starting points for the measurement.

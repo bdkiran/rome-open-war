@@ -735,6 +735,10 @@ A battle is fought in **rounds**:
    with nowhere to go) never break: they fight until the last of them
    falls or the enemy runs.
 
+The battle result tells **how it went**, round by round: each unit that
+broke, ran early because it was shaken, or was cut down to the last man, and
+any general who fell.
+
 **Routs.** A beaten army **flees** up to 3 tiles **toward home**: to its
 nearest own city in reach, or else to a tile nearer to one, as far from the
 enemy as it can get. Cut off from home, it flees wherever it can, but never

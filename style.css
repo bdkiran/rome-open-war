@@ -1018,6 +1018,12 @@ button.settle-card:focus-visible { background: rgba(224, 181, 79, 0.12); border-
 .side-won .side-verdict { color: #9ccc6f; }
 .side-lost .side-verdict { color: #f0806f; }
 .battle-result .modal-actions { margin-top: 22px; }
+.battle-events { margin: 18px 0 0; }
+.battle-events h3 { margin: 0 0 6px; font-size: 14px; color: var(--bone-dim); font-weight: 600; }
+.battle-events ol { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.6; }
+.event-round { display: inline-block; min-width: 68px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
+.event-yours { color: #f0b0a4; }
+.event-theirs { color: #bfdc9f; }
 .sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
