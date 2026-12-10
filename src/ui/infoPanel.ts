@@ -11,6 +11,7 @@ import {
   type RegimentId,
   type Scout,
   type ScoutId,
+  type DiplomatId,
 } from "@/core/state.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, LINE_UNITS, MERCENARIES, TIERS, UNIT_TYPES, UNITS, type UnitType, regimentSize, unitName } from "@/data/units.js";
@@ -30,10 +31,11 @@ import { enterCost, isRoadTile } from "@/systems/pathfinding.js";
 import { buildingSvg } from "@/ui/buildingArt.js";
 import type { TileId } from "@/map/topology.js";
 import { describeAttackArmor, describeSpecials, formatMultiplier, formatNumber, formatPercent } from "@/render/format.js";
-import { figureSvg, scoutSvg } from "@/render/figures.js";
+import { diplomatSvg, figureSvg, scoutSvg } from "@/render/figures.js";
 import { besiegedCity, mercenaryCost, regimentCost, upkeepFor } from "@/systems/armies.js";
 import { canHire, canTopUp, territoryOf, topUpPlan } from "@/systems/mercenaries.js";
-import { canRetrain, canTrain, canTrainScout, retrainCost, trainableOptions, unitUnlocked } from "@/systems/recruitment.js";
+import { canRetrain, canTrain, canTrainDiplomat, canTrainScout, retrainCost, trainableOptions, unitUnlocked } from "@/systems/recruitment.js";
+import { DIPLOMAT } from "@/data/diplomacy.js";
 import { besiegeTargets, maxSupplies } from "@/systems/siege.js";
 import { SIEGE } from "@/data/siege.js";
 import { ORDER, ORDER_BAND_NAMES, orderBand } from "@/data/order.js";
@@ -64,10 +66,14 @@ export interface InfoPanelInput {
   retrainQueue: ReadonlySet<RegimentId>;
   /** Regiments of the selected army that will move or attack together. */
   chosenRegiments: ReadonlySet<RegimentId>;
-  /** Whether the player's scout on the tile is ticked to take orders (its card in the Agents tab). */
-  scoutPicked: boolean;
+  /** Whether the player's agent on the tile (scout or diplomat, see agentKind) is ticked to take orders (its card in the Agents tab). */
+  agentPicked: boolean;
+  /** Which of the player's agents on the tile the Agents tab picks: the scout, or the diplomat. */
+  agentKind: "scout" | "diplomat";
   /** The player's scout taking orders, if one is: the bottom bar shows it, with Dismiss. */
   orderedScout: ScoutId | null;
+  /** The player's diplomat taking orders, if one is: the bottom bar shows his offers, and Dismiss. */
+  orderedDiplomat: DiplomatId | null;
   /** Dismiss was clicked once: the panel asks to confirm it. */
   confirmDismiss: boolean;
   /** Disband was clicked once for the ticked regiments: the bar asks to confirm it. */
@@ -450,6 +456,15 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
         <span class="unit-stat">${SCOUT.cost} gold</span>
       </button>`;
 
+  const diplomatCheck = canTrainDiplomat(state, humanId, city.id);
+  const diplomatBox = `
+      <button type="button" class="unit-box" data-train-diplomat="${city.id}" ${diplomatCheck.ok ? "" : "disabled"}
+        title="${escapeHtml(`Diplomat: ${DIPLOMAT.cost} gold, upkeep ${DIPLOMAT.upkeep} a turn. Move ${DIPLOMAT.movement}. In another faction's land, he offers it peace, an alliance or a trade pact. Never fights and can't be caught. ${diplomatCheck.ok ? "Click to queue one." : diplomatCheck.reason}`)}">
+        ${diplomatSvg(color)}
+        <span class="unit-name">Diplomat</span>
+        <span class="unit-stat">${DIPLOMAT.cost} gold</span>
+      </button>`;
+
   const checks = options.map(({ unit, tier }) => canTrain(input.ctx, state, humanId, city.id, unit, tier));
   const blocked = checks.find((c) => !c.ok);
   const note = checks.every((c) => !c.ok) && blocked && !blocked.ok ? escapeHtml(blocked.reason) : "";
@@ -466,7 +481,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
   }
 
   return `
-    <div class="box-grid units">${boxes}${scoutBox}</div>
+    <div class="box-grid units">${boxes}${scoutBox}${diplomatBox}</div>
     ${next ? `<p class="hint">${escapeHtml(next)}</p>` : ""}
     ${recruitQueue(city, color)}
     ${note ? `<p class="hint">${note}</p>` : ""}`;
@@ -586,15 +601,16 @@ function recruitQueue(city: City, color: string): string {
   const retrainPeople = people;
   let trainingAhead = 0;
   const items = city.recruitQueue.map((order, index) => {
-    if (order.kind === "scout") {
+    if (order.kind === "scout" || order.kind === "diplomat") {
       const when = city.besiegedBy ? "Halted by the siege" : trainingAhead === 0 ? "Next turn" : `In ${trainingAhead + 1} turns`;
       trainingAhead++;
+      const label = order.kind === "scout" ? "Scout" : "Diplomat";
       return `
-      <div class="queue-entry" title="${escapeHtml(`Training a scout: ${formatNumber(order.cost)} gold. Cancel to refund it.`)}">
-        ${scoutSvg(color)}
-        <span class="queue-entry-name">Scout</span>
+      <div class="queue-entry" title="${escapeHtml(`Training a ${label.toLowerCase()}: ${formatNumber(order.cost)} gold. Cancel to refund it.`)}">
+        ${order.kind === "scout" ? scoutSvg(color) : diplomatSvg(color)}
+        <span class="queue-entry-name">${label}</span>
         <span class="reg-status">${escapeHtml(when)}</span>
-        <button type="button" class="queue-cancel" data-cancel-recruit="${index}" aria-label="Cancel Scout">&times;</button>
+        <button type="button" class="queue-cancel" data-cancel-recruit="${index}" aria-label="Cancel ${label}">&times;</button>
       </div>`;
     }
     let when: string;

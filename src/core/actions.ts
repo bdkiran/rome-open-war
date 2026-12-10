@@ -2,6 +2,7 @@ import type { GameContext } from "@/core/context.js";
 import {
   addLog,
   armyAt,
+  cityAt,
   currentFaction,
   getFaction,
   type PendingAttack,
@@ -11,6 +12,8 @@ import {
   type GameState,
   type RegimentId,
   type ScoutId,
+  type DiplomatId,
+  type TreatyKind,
 } from "@/core/state.js";
 import { TAX_RATES, type TaxRate } from "@/data/economy.js";
 import type { Tier, UnitType } from "@/data/units.js";
@@ -36,14 +39,18 @@ import {
   canRetrain,
   canTrain,
   canTrainScout,
+  canTrainDiplomat,
   cancelRecruitOrder,
   dropStrayRetraining,
   queueRetraining,
   queueScout,
+  queueDiplomat,
   queueTraining,
 } from "@/systems/recruitment.js";
 import { canHire, canTopUp, hire, topUp } from "@/systems/mercenaries.js";
 import { canMoveScout, dismissScout, moveScout } from "@/systems/scouts.js";
+import { canMoveDiplomat, dismissDiplomat, moveDiplomat } from "@/systems/diplomats.js";
+import { answer, canAnswer, canPropose, propose, startWar } from "@/systems/diplomacy.js";
 import { canSettle, settleCity, unsettledCities } from "@/systems/conquest.js";
 import { canMoveCapital, setCapital } from "@/systems/cities.js";
 import type { SettlementChoice } from "@/data/conquest.js";
@@ -96,6 +103,16 @@ export type Action =
   | { type: "moveScout"; scoutId: ScoutId; to: TileId }
   /** Sends a scout home for good, ending its upkeep. */
   | { type: "dismissScout"; scoutId: ScoutId }
+  /** Queues a diplomat for training in a city. */
+  | { type: "trainDiplomat"; cityId: CityId }
+  /** Moves a diplomat. */
+  | { type: "moveDiplomat"; diplomatId: DiplomatId; to: TileId }
+  /** Sends a diplomat home for good, ending his upkeep. */
+  | { type: "dismissDiplomat"; diplomatId: DiplomatId }
+  /** A diplomat standing in another faction's land offers it a treaty. */
+  | { type: "proposeTreaty"; diplomatId: DiplomatId; to: FactionId; kind: TreatyKind }
+  /** Accepts or refuses a treaty offered to you. */
+  | { type: "answerOffer"; offerId: number; accept: boolean }
   /** Sets a city's tax rate. */
   | { type: "setTaxRate"; cityId: CityId; rate: TaxRate }
   /** Makes one of the faction's cities its capital. Free, and as often as it likes. */
@@ -233,9 +250,13 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
       if (!check.ok) return check;
       const stance = action.stance ?? "steady";
       if (!STANCES.includes(stance)) return { ok: false, reason: "That's not a stance." };
-      // The defender answers first, with its own stance (and may withdraw): the march up
-      // is made, the battle waits. The Rebels never answer: they fight Steady.
-      const staged = stageAttack(ctx, state, action.armyId, action.regimentIds, action.target, action.via);
+      // The march up is made first (at peace, nothing holds it up), then the attack on a
+      // faction at peace starts the war, before the battle: its allies join in.
+      const marched = stageAttack(ctx, state, action.armyId, action.regimentIds, action.target, action.via);
+      const foe = armyAt(marched.state, marched.target)?.owner ?? cityAt(marched.state, marched.target)?.owner;
+      const staged = { ...marched, state: foe ? startWar(marched.state, factionId, foe) : marched.state };
+      // The defender answers first, with its own stance (and may withdraw): the battle waits.
+      // The Rebels never answer: they fight Steady.
       const defending = armyAt(staged.state, staged.target);
       if (defending && !isRebels(defending.owner)) {
         const pendingAttack: PendingAttack = {
@@ -248,7 +269,7 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
         };
         return { ok: true, state: { ...staged.state, pendingAttack } };
       }
-      return { ok: true, state: fight(ctx, state, action.armyId, action.regimentIds, action.target, action.via, { attacker: stance, defender: "steady" }) };
+      return { ok: true, state: fight(ctx, staged.state, staged.armyId, staged.regimentIds, staged.target, undefined, { attacker: stance, defender: "steady" }) };
     }
 
     case "march": {
@@ -330,6 +351,35 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
       return { ok: true, state: dismissScout(state, action.scoutId) };
     }
 
+    case "trainDiplomat": {
+      const check = canTrainDiplomat(state, factionId, action.cityId);
+      if (!check.ok) return check;
+      return { ok: true, state: queueDiplomat(state, factionId, action.cityId) };
+    }
+
+    case "moveDiplomat": {
+      const check = canMoveDiplomat(ctx, state, factionId, action.diplomatId, action.to);
+      if (!check.ok) return check;
+      return { ok: true, state: moveDiplomat(ctx, state, action.diplomatId, action.to) };
+    }
+
+    case "dismissDiplomat": {
+      if (state.diplomats[action.diplomatId]?.owner !== factionId) return { ok: false, reason: "That diplomat isn't yours." };
+      return { ok: true, state: dismissDiplomat(state, action.diplomatId) };
+    }
+
+    case "proposeTreaty": {
+      const check = canPropose(state, factionId, action.diplomatId, action.to, action.kind);
+      if (!check.ok) return check;
+      return { ok: true, state: propose(state, factionId, action.to, action.kind) };
+    }
+
+    case "answerOffer": {
+      const check = canAnswer(state, factionId, action.offerId);
+      if (!check.ok) return check;
+      return { ok: true, state: answer(state, action.offerId, action.accept === true) };
+    }
+
     case "liftSiege": {
       const check = canLiftSiege(state, factionId, action.cityId);
       if (!check.ok) return check;
@@ -356,6 +406,8 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
       }
       const check = canBesiege(ctx, next, factionId, armyId, action.target);
       if (!check.ok) return check;
+      // Laying siege to a faction at peace starts the war.
+      next = startWar(next, factionId, cityAt(next, action.target)!.owner);
       return { ok: true, state: besiege(next, factionId, action.target) };
     }
 

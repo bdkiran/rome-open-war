@@ -11,10 +11,12 @@ import { WATCHTOWER } from "@/data/watchtowers.js";
 import { captureCity, tilesWithin } from "@/systems/cities.js";
 import { visibleTiles } from "@/systems/vision.js";
 import { canBuildWatchtower, towerOwner, towerSighter } from "@/systems/watchtowers.js";
+import { everyoneAtWar } from "./war.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
 const ctx: GameContext = { topology: map.topology };
-const newGame = (): GameState => createGame(ctx, map, ROMAN_WORLD);
+/** A new game with every faction at war: zones of control, blinded towers and threats come from enemies. */
+const newGame = (): GameState => everyoneAtWar(createGame(ctx, map, ROMAN_WORLD));
 const ROME = "rome";
 const CARTHAGE = "carthage";
 

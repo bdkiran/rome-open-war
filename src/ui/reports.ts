@@ -87,9 +87,10 @@ export function renderReportStack(unread: readonly Report[], read: ReadonlySet<n
 /**
  * The report screen: one report in full, under its kind's heading and
  * picture, with the factions it concerns and arrows to the others. Its
- * check mark dismisses it and opens the next.
+ * check mark dismisses it and opens the next. A treaty offered to the
+ * player that's still waiting carries Accept and Decline.
  */
-export function renderReportScreen(state: GameState, unread: readonly Report[], id: number): string {
+export function renderReportScreen(state: GameState, unread: readonly Report[], id: number, playerId: FactionId | null = null): string {
   const at = unread.findIndex((e) => e.id === id);
   const report = unread[at];
   if (!report) return "";
@@ -110,6 +111,14 @@ export function renderReportScreen(state: GameState, unread: readonly Report[], 
     .join("");
   const prev = unread[at - 1];
   const next = unread[at + 1];
+  // A treaty offered to the player, still waiting: answered here. Unanswered, it lapses when the turn ends.
+  const offer = !summary && playerId ? state.offers.find((o) => o.logId === entry.id && o.to === playerId) : undefined;
+  const answer = offer
+    ? `<div class="report-answer">
+        <button type="button" class="action" data-answer-offer="${offer.id}" data-accept="true" data-then-dismiss="${report.id}">Accept</button>
+        <button type="button" class="action secondary" data-answer-offer="${offer.id}" data-accept="false" data-then-dismiss="${report.id}">Decline</button>
+      </div>`
+    : "";
   return `
     <div class="report-card report-${entry.kind}" role="dialog" aria-labelledby="report-title">
       <header class="report-header">
@@ -119,6 +128,7 @@ export function renderReportScreen(state: GameState, unread: readonly Report[], 
       </header>
       <div class="report-picture" aria-hidden="true">${PICTURES[entry.kind]}</div>
       ${body}
+      ${answer}
       ${factions ? `<ul class="report-factions" aria-label="Factions concerned">${factions}</ul>` : ""}
       <footer class="report-footer">
         <div class="report-nav">

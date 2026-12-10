@@ -102,6 +102,10 @@ export function simulate(options: SimulationOptions): SimulationResult {
       for (const city of citiesOf(state, faction.id).filter((c) => c.unsettled)) {
         state = keep(mustApply(ctx, state, faction.id, { type: "settleCity", cityId: city.id, choice: "occupy" }));
       }
+      // It refuses every treaty offered to it, and never attacks: wars with it are the AIs' doing.
+      for (const offer of state.offers.filter((o) => o.to === faction.id)) {
+        state = keep(mustApply(ctx, state, faction.id, { type: "answerOffer", offerId: offer.id, accept: false }));
+      }
       state = keep(mustApply(ctx, state, faction.id, { type: "endTurn" }));
       continue;
     }

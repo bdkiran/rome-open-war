@@ -1,4 +1,6 @@
-import { armiesOf, armyAt, citiesOf, currentFaction, type GameState } from "@/core/state.js";
+import { armiesOf, armyAt, atWar, citiesOf, currentFaction, trading, type GameState } from "@/core/state.js";
+import { DIPLOMAT } from "@/data/diplomacy.js";
+import { tradeRoutes } from "@/systems/cities.js";
 import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
 import { STANCES } from "@/data/combat.js";
 import { EVENTS } from "@/data/events.js";
@@ -126,6 +128,36 @@ export function brokenRules(state: GameState): string[] {
     if (scoutSpots.has(spot)) broken.push(`${at}: two of ${scout.owner}'s scouts on ${scout.tile}`);
     scoutSpots.add(spot);
   }
+
+  const diplomatSpots = new Set<string>();
+  for (const diplomat of Object.values(state.diplomats)) {
+    if (!alive.has(diplomat.owner)) broken.push(`${at}: ${diplomat.id} belongs to fallen ${diplomat.owner}`);
+    if (!TERRAIN[state.tiles[diplomat.tile].terrain].passable) broken.push(`${at}: ${diplomat.id} stands on impassable ${diplomat.tile}`);
+    if (!(diplomat.movementLeft >= 0 && diplomat.movementLeft <= DIPLOMAT.movement)) broken.push(`${at}: ${diplomat.id} has ${diplomat.movementLeft} movement`);
+    const spot = `${diplomat.owner}@${diplomat.tile}`;
+    if (diplomatSpots.has(spot)) broken.push(`${at}: two of ${diplomat.owner}'s diplomats on ${diplomat.tile}`);
+    diplomatSpots.add(spot);
+  }
+
+  // Diplomacy: allies and trade partners are at peace; no siege or trade route between factions at peace or without a pact.
+  for (const [key, relation] of Object.entries(state.relations)) {
+    const [a, b] = key.split("|");
+    if (a >= b || isRebels(a) || isRebels(b)) broken.push(`${at}: relation key ${key} isn't a sorted pair of factions`);
+    if (relation.war && (relation.alliance || relation.trade)) broken.push(`${at}: ${a} and ${b} are at war with a pact`);
+  }
+  for (const city of Object.values(state.cities)) {
+    if (city.besiegedBy && !atWar(state, city.besiegedBy, city.owner)) {
+      broken.push(`${at}: ${city.besiegedBy} besieges ${city.name} of ${city.owner}, at peace`);
+    }
+    for (const route of tradeRoutes(state, city)) {
+      const partner = state.cities[route.partner].owner;
+      if (partner !== city.owner && !trading(state, city.owner, partner)) broken.push(`${at}: ${city.name} trades with ${partner} without a pact`);
+    }
+  }
+  for (const offer of state.offers) {
+    if (offer.from === offer.to || !alive.has(offer.from) || !alive.has(offer.to)) broken.push(`${at}: offer ${offer.id} between ${offer.from} and ${offer.to}`);
+  }
+  for (const f of state.factions) if (f.id !== REBELS.id && !atWar(state, f.id, REBELS.id)) broken.push(`${at}: ${f.id} at peace with the rebels`);
 
   for (const tile of Object.keys(state.watchtowers)) {
     if (!TERRAIN[state.tiles[tile].terrain].passable) broken.push(`${at}: watchtower on impassable ${tile}`);

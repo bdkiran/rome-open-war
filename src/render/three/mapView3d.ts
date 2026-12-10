@@ -11,7 +11,7 @@ import { isSpent } from "@/systems/armies.js";
 import { portTile, regionOwner, roadCut, roadsOf, tradeRoutes, type TradeRoute } from "@/systems/cities.js";
 import { towerOwner } from "@/systems/watchtowers.js";
 import { Camera3D } from "@/render/three/camera3d.js";
-import { buildArmy, buildCart, buildCity, buildPort, buildScout, buildShip, buildWatchtower, clashBurst, ModelLibrary, setFlagClock, WATCHTOWER_SPOT, type Figure } from "@/render/three/models.js";
+import { buildArmy, buildCart, buildCity, buildPort, buildScout, buildDiplomat, buildShip, buildWatchtower, clashBurst, ModelLibrary, setFlagClock, WATCHTOWER_SPOT, type Figure } from "@/render/three/models.js";
 import { hash, Terrain3D } from "@/render/three/terrain3d.js";
 import { buildSiegeWorks } from "@/render/three/town.js";
 
@@ -117,9 +117,9 @@ export class MapView3D {
   private regimentSpots = new Map<string, { tile: TileId; position: THREE.Vector3 }>();
   private readonly cities = new Map<string, { key: string; object: THREE.Object3D }>();
   /**
-   * Scouts on the map: they walk as armies do and stand in the middle of their
-   * tile. A scout on a tile with an army or a city is inside it and isn't drawn
-   * (the bottom bar's Agents tab shows it).
+   * Scouts and diplomats on the map: they walk as armies do and stand in the
+   * middle of their tile. One on a tile with an army or a city is inside it
+   * and isn't drawn (the bottom bar's Agents tab shows it).
    */
   private readonly scouts = new Map<string, { key: string; figure: Figure; tile: TileId; position: THREE.Vector3; walk: Walk | null }>();
   /** Battle clashes playing on the map. */
@@ -214,7 +214,7 @@ export class MapView3D {
   // ---- Tile colours: territory, fog and highlights ----------------------------
 
   private syncOverlay(state: GameState, view: ViewState): void {
-    const key = [state.territory, state.factions, view.visible, view.reachable, view.attackable, view.hovered];
+    const key = [state.territory, state.factions, view.visible, view.reachable, view.attackable, view.atPeace, view.hovered];
     if (key.every((k, i) => k === this.seen.overlay[i])) return;
     this.seen.overlay = key;
 
@@ -228,7 +228,7 @@ export class MapView3D {
       if (region) c = over(c, [...colors.get(region)!, claim ? 0.24 : 0.12]);
       if (view.visible && !view.visible.has(tile)) c = over(c, FOG);
       if (view.reachable.has(tile)) c = over(c, [0.96, 0.93, 0.87, 0.32]);
-      if (view.attackable.has(tile)) c = over(c, [0.84, 0.23, 0.17, 0.45]);
+      if (view.attackable.has(tile)) c = over(c, view.atPeace.has(tile) ? [0.93, 0.66, 0.16, 0.5] : [0.84, 0.23, 0.17, 0.45]);
       if (tile === view.hovered) c = over(c, [1, 1, 1, 0.16]);
       return c;
     });
@@ -1022,11 +1022,12 @@ export class MapView3D {
     this.clashes.push({ ...burst, start: this.lastTime });
   }
 
-  /** A figure for every scout in sight, walking to where it now stands, hidden once it's inside an army or a city. */
+  /** A figure for every scout and diplomat in sight, walking to where it now stands, hidden once it's inside an army or a city. */
   private syncScouts(state: GameState, view: ViewState, time: number, delta: number): void {
     const occupied = new Set([...Object.values(state.armies).map((a) => a.tile), ...Object.values(state.cities).map((c) => c.tile)]);
     const shown = new Set<string>();
-    for (const scout of Object.values(state.scouts)) {
+    // Diplomats walk the map as scouts do (their ids never clash with scouts').
+    for (const scout of [...Object.values(state.scouts), ...Object.values(state.diplomats)]) {
       const mine = scout.owner === view.activeFaction;
       if (view.visible && !mine && !view.visible.has(scout.tile)) continue;
       shown.add(scout.id);
@@ -1034,7 +1035,8 @@ export class MapView3D {
       const target = this.terrain.top(scout.tile);
       let entry = this.scouts.get(scout.id);
       if (!entry) {
-        const figure = buildScout(faction?.color ?? "#888888", faction?.culture ?? "roman", this.library);
+        const build = scout.id in state.diplomats ? buildDiplomat : buildScout;
+        const figure = build(faction?.color ?? "#888888", faction?.culture ?? "roman", this.library);
         figure.object.scale.setScalar(SCOUT_SCALE);
         entry = { key: scout.id, figure, tile: scout.tile, position: target.clone(), walk: null };
         this.scouts.set(scout.id, entry);

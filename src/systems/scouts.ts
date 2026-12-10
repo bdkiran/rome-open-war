@@ -21,8 +21,24 @@ export function scoutAt(state: GameState, tile: TileId, factionId: FactionId): S
  * too; it only can't stop where another of its faction's scouts stands.
  */
 export function reachableScoutTiles(ctx: GameContext, state: GameState, scout: Scout): Map<TileId, number> {
-  const best = new Map<TileId, number>([[scout.tile, scout.movementLeft]]);
-  const queue: TileId[] = [scout.tile];
+  return reachableAgentTiles(ctx, state, scout.tile, scout.movementLeft, scoutsOf(state, scout.owner).map((s) => s.tile));
+}
+
+/**
+ * The tiles a lone agent (a scout or a diplomat) standing on `from` can reach
+ * with `movementLeft`, and the movement it would have left: over any passable
+ * land, ignoring armies, cities and zones of control, but not stopping on
+ * `taken` (where another agent of its kind and faction stands).
+ */
+export function reachableAgentTiles(
+  ctx: GameContext,
+  state: GameState,
+  from: TileId,
+  movementLeft: number,
+  taken: readonly TileId[],
+): Map<TileId, number> {
+  const best = new Map<TileId, number>([[from, movementLeft]]);
+  const queue: TileId[] = [from];
   while (queue.length > 0) {
     // Expand the tile with the most movement left first (a small Dijkstra).
     queue.sort((a, b) => best.get(b)! - best.get(a)!);
@@ -37,8 +53,8 @@ export function reachableScoutTiles(ctx: GameContext, state: GameState, scout: S
       }
     }
   }
-  best.delete(scout.tile);
-  for (const other of scoutsOf(state, scout.owner)) best.delete(other.tile);
+  best.delete(from);
+  for (const tile of taken) best.delete(tile);
   return best;
 }
 

@@ -63,7 +63,7 @@ src/
                context.ts (fixed info: the map topology), rng.ts (seeded),
                calendar.ts (turns as years)
   data/        every tunable number: terrain, units, economy, buildings,
-               combat, experience, siege, conquest, order, rebels, vision, scouts, watchtowers, trade, ai,
+               combat, experience, siege, conquest, order, rebels, vision, scouts, watchtowers, trade, diplomacy, ai,
                gameSetup,
                cultures (how each faction's soldiers look); scenarios/
                romanWorld.ts (factions, cities, colours, cultures)
@@ -76,12 +76,14 @@ src/
                order: its target, revolts, what moving the capital does),
                rebels (who holds revolted cities), vision (fog),
                scouts (moving them), watchtowers (building them, who sees
-               through them),
+               through them), diplomacy (war and peace, alliances, trade
+               pacts, offers, breaking faith), diplomats (moving them),
                turn (start/end of each faction's turn), victory (last standing,
                key cities), chronicle (each round's snapshot, key moments),
                pathfinding
   ai/          ai.ts (nextAction: one action at a time), assess.ts (targets,
-               threats, relief of besieged cities)
+               threats, relief of besieged cities, whom to go to war with),
+               diplomacy.ts (offers, answers, diplomats)
   game/        controller.ts: holds the state, runs AI turns, notifies the UI;
                save.ts: saved games as JSON, with their checks
   map/         hex topology, sea crossings (europe/europeMapEngine.ts),
@@ -113,7 +115,8 @@ tests/         simulation.test.ts (whole games: invalid orders, debt, state
                flight.test.ts, crossings.test.ts, order.test.ts,
                controller.test.ts, playbackBanner.test.ts, aiGovernment.test.ts,
                movement.test.ts, playerFaction.test.ts, chronicle.test.ts,
-               save.test.ts (rules checked directly),
+               save.test.ts, diplomacy.test.ts (rules checked directly;
+               war.ts puts factions at war for tests about fighting),
                balance.test.ts (no tax policy or conquest choice dominates)
 tools/         build_europe_map.py (map generator), simulation.ts (plays a
                game in Node), simulate.ts (the balance report), compare.ts

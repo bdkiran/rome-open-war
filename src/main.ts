@@ -4,9 +4,12 @@ import type { GameContext } from "@/core/context.js";
 import { createGame, randomFaction } from "@/core/setup.js";
 import {
   armyAt,
+  atWar,
   cityAt,
   type BattleReport,
   type Scout,
+  type Diplomat,
+  type TreatyKind,
   citiesOf,
   currentFaction,
   getFaction,
@@ -29,11 +32,13 @@ import { MapView3D } from "@/render/three/mapView3d.js";
 import { SIEGE } from "@/data/siege.js";
 import { armyHolding, attackOptions, marchRoute, marchSchedule, reachableTiles, siegeWorksPerTurn, stormBlocked as wallsBlocking } from "@/systems/armies.js";
 import { reachableScoutTiles, scoutAt } from "@/systems/scouts.js";
+import { diplomatAt, reachableDiplomatTiles } from "@/systems/diplomats.js";
+import { warWith } from "@/systems/diplomacy.js";
 import { fogged, visibleTiles } from "@/systems/vision.js";
 import { renderCityScreen, type CityTab } from "@/ui/infoPanel.js";
 import { renderDock, renderDockPopup, type DockPopup, type DockTab } from "@/ui/dock.js";
 import { patchHtml } from "@/ui/patchHtml.js";
-import { hideBattlePanel, showBattlePanel, showDefencePanel } from "@/ui/battlePanel.js";
+import { hideBattlePanel, showBattlePanel, showDefencePanel, warWarningText } from "@/ui/battlePanel.js";
 import { hideSiegePanel, showSiegePanel } from "@/ui/siegePanel.js";
 import { hideBattleResult, showBattleResult } from "@/ui/battleResult.js";
 import { describeStep } from "@/ui/playbackBanner.js";
@@ -166,6 +171,7 @@ const view: ViewState = {
   hovered: null,
   reachable: new Set(),
   attackable: new Set(),
+  atPeace: new Set(),
   activeFaction: humanId,
   visible: null,
   route: [],
@@ -183,9 +189,11 @@ let overviewTab: OverviewTab = "factions";
 let barTab: DockTab = "army";
 /** The panel an order button opened over the bottom bar (mercenaries, or which city to besiege). */
 let popup: DockPopup = null;
-/** Whether the player's scout on the selected tile is ticked to take orders (its card in the Agents tab). */
-let scoutPicked = true;
-/** Dismiss was clicked once for the selected scout: the bar asks to confirm it. */
+/** Whether the player's agent on the selected tile is ticked to take orders (its card in the Agents tab). */
+let agentPicked = true;
+/** Which of the player's agents on the selected tile is picked: the scout, or the diplomat. */
+let agentKind: "scout" | "diplomat" = "scout";
+/** Dismiss was clicked once for the selected scout or diplomat: the bar asks to confirm it. */
 let confirmDismiss = false;
 /**
  * Disband was clicked once: the army and ticked regiments it was clicked for.
@@ -256,10 +264,23 @@ function selectedArmy(state: GameState): Army | undefined {
  * army or a town, the army or town comes first otherwise.
  */
 function selectedScout(state: GameState): Scout | undefined {
-  if (!humanId || !view.selected || !scoutPicked) return undefined;
+  if (!humanId || !view.selected || !agentPicked || agentKind !== "scout") return undefined;
   const scout = scoutAt(state, view.selected, humanId);
   if (!scout) return undefined;
   return barTab === "agents" || (!armyAt(state, view.selected) && !cityAt(state, view.selected)) ? scout : undefined;
+}
+
+/** The player's diplomat on the selected tile, if orders go to him: as for scouts (selectedScout). */
+function selectedDiplomat(state: GameState): Diplomat | undefined {
+  if (!humanId || !view.selected || !agentPicked || agentKind !== "diplomat") return undefined;
+  const diplomat = diplomatAt(state, view.selected, humanId);
+  if (!diplomat) return undefined;
+  return barTab === "agents" || (!armyAt(state, view.selected) && !cityAt(state, view.selected)) ? diplomat : undefined;
+}
+
+/** The agent the Agents tab picks first on a tile: the player's scout if one stands there, else the diplomat. */
+function firstAgentKind(state: GameState, tile: TileId | null): "scout" | "diplomat" {
+  return tile && humanId && !scoutAt(state, tile, humanId) && diplomatAt(state, tile, humanId) ? "diplomat" : "scout";
 }
 
 /**
@@ -301,17 +322,38 @@ function deselect(): void {
   chosenFor = null;
 }
 
+/** Factions the player has been warned about attacking this turn ("turn:faction"): a second order goes ahead. */
+const warWarned = new Set<string>();
+
+/**
+ * Whether an order against `target` may go ahead: always if you're already
+ * at war with it; otherwise the first such order this turn only says what it
+ * would start (the war, its allies joining, broken faith), and the next one goes.
+ */
+function confirmWar(state: GameState, target: string): boolean {
+  if (!humanId || warWith(state, humanId, target).length === 0) return true;
+  const key = `${state.turn}:${target}`;
+  if (warWarned.has(key)) return true;
+  warWarned.add(key);
+  const text = warWarningText(state, humanId, target);
+  showNotice(`${text} Give the order again to go to war.`);
+  return false;
+}
+
 /** Recompute move and attack highlights for the chosen regiments, and the selected army's march route. */
 function refreshHighlights(state: GameState): void {
   syncBarTab();
   const seen = playerView(state);
   const scout = selectedScout(state);
-  if (scout) {
+  const diplomat = selectedDiplomat(state);
+  if (scout || diplomat) {
     view.route = [];
     view.routeTurns = [];
     attackVia = new Map();
-    view.reachable = isPlayerTurn() ? new Set(reachableScoutTiles(ctx, state, scout).keys()) : new Set();
+    const reach = scout ? reachableScoutTiles(ctx, state, scout) : reachableDiplomatTiles(ctx, state, diplomat!);
+    view.reachable = isPlayerTurn() ? new Set(reach.keys()) : new Set();
     view.attackable = new Set();
+    view.atPeace = new Set();
     return;
   }
   const army = selectedArmy(seen);
@@ -328,10 +370,17 @@ function refreshHighlights(state: GameState): void {
       if (topology.neighbors(city.tile).some((t) => t === army.tile || view.reachable.has(t))) attackable.add(city.tile);
     }
     view.attackable = attackable;
+    // Targets of factions at peace: attacking one starts a war.
+    const owner = (t: TileId) => armyAt(seen, t)?.owner ?? cityAt(seen, t)?.owner;
+    view.atPeace = new Set([...attackable].filter((t) => {
+      const o = owner(t);
+      return o !== undefined && !atWar(seen, army.owner, o);
+    }));
   } else {
     attackVia = new Map();
     view.reachable = new Set();
     view.attackable = new Set();
+    view.atPeace = new Set();
   }
 }
 
@@ -447,6 +496,9 @@ function handleTileClick(tile: TileId | null): void {
 function openAttack(state: GameState, army: Army, regimentIds: RegimentId[], tile: TileId): void {
   const seen = playerView(state);
   const via = attackVia.get(tile);
+  // A city of a faction at peace: asked once before going to war (an army's battle panel says it instead).
+  const peaceful = cityAt(seen, tile);
+  if (peaceful && !armyAt(seen, tile) && !confirmWar(state, peaceful.owner)) return;
 
   // Out of reach from here: march up first, and decide on what can be seen from there.
   // An army or an empty city in sight is attacked from `via`; any other enemy city is
@@ -646,8 +698,10 @@ function order(action: Action, from: TileId, regimentIds: RegimentId[]): boolean
 function handleRightClick(tile: TileId | null): void {
   const state = controller.getState();
   const scout = selectedScout(state);
-  if (scout) {
-    if (tile && isPlayerTurn() && view.reachable.has(tile) && dispatch({ type: "moveScout", scoutId: scout.id, to: tile })) {
+  const diplomat = selectedDiplomat(state);
+  if (scout || diplomat) {
+    const move: Action = scout ? { type: "moveScout", scoutId: scout.id, to: tile ?? "" } : { type: "moveDiplomat", diplomatId: diplomat!.id, to: tile ?? "" };
+    if (tile && isPlayerTurn() && view.reachable.has(tile) && dispatch(move)) {
       view.selected = tile;
       barTab = "agents";
       barTabFor = tile;
@@ -814,7 +868,7 @@ function clearReports(): void {
 function drawReports(): void {
   if (openReport !== null && !unreadReports.some((e) => e.id === openReport)) openReport = null;
   reportStack.innerHTML = renderReportStack(unreadReports, readReports, openReport);
-  reportScreen.innerHTML = openReport === null ? "" : renderReportScreen(controller.getState(), unreadReports, openReport);
+  reportScreen.innerHTML = openReport === null ? "" : renderReportScreen(controller.getState(), unreadReports, openReport, humanId);
   reportScreen.hidden = openReport === null;
 }
 
@@ -846,7 +900,11 @@ reportStack.addEventListener("click", (e) => {
 reportScreen.addEventListener("click", (e) => {
   const target = e.target instanceof Element ? e.target.closest<HTMLElement>("button") : null;
   if (!target) return;
-  if (target.dataset.reportDismiss) dismissReport(Number(target.dataset.reportDismiss));
+  if (target.dataset.answerOffer) {
+    if (dispatch({ type: "answerOffer", offerId: Number(target.dataset.answerOffer), accept: target.dataset.accept === "true" })) {
+      dismissReport(Number(target.dataset.thenDismiss));
+    }
+  } else if (target.dataset.reportDismiss) dismissReport(Number(target.dataset.reportDismiss));
   else if (target.dataset.reportClose !== undefined) showReport(null);
   else if (target.dataset.report) showReport(Number(target.dataset.report));
 });
@@ -1024,8 +1082,8 @@ function handlePanelClick(e: MouseEvent): void {
     renderInfo(state);
   } else if (target.dataset.barTab) {
     barTab = target.dataset.barTab as DockTab;
-    // Opening the Agents tab picks the scout up for orders, as selecting an army ticks its regiments.
-    if (barTab === "agents") scoutPicked = true;
+    // Opening the Agents tab picks an agent up for orders, as selecting an army ticks its regiments.
+    if (barTab === "agents") agentPicked = true;
     confirmDismiss = false;
     refreshHighlights(state);
     renderInfo(state);
@@ -1034,8 +1092,12 @@ function handlePanelClick(e: MouseEvent): void {
     dispatch({ type: "moveCapital", cityId: target.dataset.makeCapital });
   } else if (target.dataset.trainScout) {
     dispatch({ type: "trainScout", cityId: target.dataset.trainScout });
-  } else if (target.dataset.pickScout) {
-    scoutPicked = !scoutPicked;
+  } else if (target.dataset.trainDiplomat) {
+    dispatch({ type: "trainDiplomat", cityId: target.dataset.trainDiplomat });
+  } else if (target.dataset.pickScout || target.dataset.pickDiplomat) {
+    const kind = target.dataset.pickScout ? "scout" : "diplomat";
+    agentPicked = agentKind === kind ? !agentPicked : true;
+    agentKind = kind;
     confirmDismiss = false;
     refreshHighlights(state);
     renderInfo(state);
@@ -1049,6 +1111,13 @@ function handlePanelClick(e: MouseEvent): void {
   } else if (target.dataset.dismissScout) {
     confirmDismiss = false;
     dispatch({ type: "dismissScout", scoutId: target.dataset.dismissScout });
+  } else if (target.dataset.dismissDiplomat) {
+    confirmDismiss = false;
+    dispatch({ type: "dismissDiplomat", diplomatId: target.dataset.dismissDiplomat });
+  } else if (target.dataset.propose && target.dataset.diplomat && target.dataset.to) {
+    dispatch({ type: "proposeTreaty", diplomatId: target.dataset.diplomat, to: target.dataset.to, kind: target.dataset.propose as TreatyKind });
+  } else if (target.dataset.answerOffer) {
+    dispatch({ type: "answerOffer", offerId: Number(target.dataset.answerOffer), accept: target.dataset.accept === "true" });
   } else if (target.dataset.cityTab) {
     const tab = target.dataset.cityTab as CityTab;
     const switched = tab !== cityTab;
@@ -1127,7 +1196,7 @@ function handlePanelClick(e: MouseEvent): void {
     const army = selectedArmy(state);
     const besieged = cityAt(state, target.dataset.besiege);
     popup = null;
-    if (army && besieged && dispatch({ type: "besiege", armyId: army.id, target: besieged.tile })) {
+    if (army && besieged && confirmWar(state, besieged.owner) && dispatch({ type: "besiege", armyId: army.id, target: besieged.tile })) {
       refreshAll(controller.getState());
       openSiegePanel(besieged.id, army.regiments.filter((r) => chosen.has(r.id)).map((r) => r.id));
     }
@@ -1151,8 +1220,10 @@ function infoInput(state: GameState) {
     cityTab,
     retrainQueue,
     chosenRegiments: chosen,
-    scoutPicked,
+    agentPicked,
+    agentKind,
     orderedScout: selectedScout(state)?.id ?? null,
+    orderedDiplomat: selectedDiplomat(state)?.id ?? null,
     confirmDismiss,
     confirmDisband: confirmDisband !== null && confirmDisband === disbandKey(state),
   };
@@ -1170,7 +1241,8 @@ function syncBarTab(): void {
   if (view.selected !== barTabFor) {
     barTab = "army";
     barTabFor = view.selected;
-    scoutPicked = true;
+    agentPicked = true;
+    agentKind = firstAgentKind(controller.getState(), view.selected);
     confirmDismiss = false;
     confirmDisband = null;
     popup = null;

@@ -8,12 +8,14 @@ import { BUILDING_EFFECTS, type BuildingType } from "@/data/buildings.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { TRADE } from "@/data/trade.js";
 import { cityStats, processCities, roadsOf, tradeRoutes } from "@/systems/cities.js";
+import { everyoneAtWar } from "./war.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
 const ctx: GameContext = { topology: map.topology };
 
+/** A new game with every faction at war, so a rival's army cuts roads. */
 function newGame(): GameState {
-  return createGame(ctx, map, ROMAN_WORLD);
+  return everyoneAtWar(createGame(ctx, map, ROMAN_WORLD));
 }
 
 function build(state: GameState, ids: CityId[], buildings: Partial<Record<BuildingType, number>>): GameState {

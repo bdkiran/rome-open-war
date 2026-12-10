@@ -1,4 +1,7 @@
-import { armyAt, cityAt, getFaction, type Army, type City, type Faction, type GameState, type Scout } from "@/core/state.js";
+import { armyAt, atWar, cityAt, getFaction, relationOf, type Army, type City, type Diplomat, type Faction, type GameState, type Scout, type TreatyKind } from "@/core/state.js";
+import { DIPLOMAT } from "@/data/diplomacy.js";
+import { canPropose } from "@/systems/diplomacy.js";
+import { diplomatAt } from "@/systems/diplomats.js";
 import { BUILDING_ORDER, BUILDINGS, CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
 import { experienceLevel, MAX_EXPERIENCE_LEVEL } from "@/data/experience.js";
 import { TRAIT_INFO } from "@/data/generals.js";
@@ -11,7 +14,7 @@ import { TAX_RATES } from "@/data/economy.js";
 import type { TileId } from "@/map/topology.js";
 import { describeAttackArmor, describeSpecials, formatNumber } from "@/render/format.js";
 import { portraitSvg } from "@/render/portraits.js";
-import { scoutSvg } from "@/render/figures.js";
+import { diplomatSvg, scoutSvg } from "@/render/figures.js";
 import { besiegedCity, canDisband, canMerge, disbandCity, regimentUpkeep } from "@/systems/armies.js";
 import { cityLevel } from "@/systems/buildings.js";
 import { cityStats } from "@/systems/cities.js";
@@ -45,8 +48,8 @@ export type DockPopup = "hire" | "besiege" | null;
 /**
  * The tabs the bar's middle offers for a tile: Army for an army or any city
  * (its garrison, empty or out of sight), Town for a city's buildings, Agents
- * for the player's scout inside an army or a town. A scout on its own, an
- * empty tile or no selection has no tabs.
+ * for the player's scout or diplomat inside an army or a town. An agent on
+ * its own, an empty tile or no selection has no tabs.
  */
 export function dockTabs(input: InfoPanelInput, tile: TileId | null): DockTab[] {
   if (!tile) return [];
@@ -54,7 +57,8 @@ export function dockTabs(input: InfoPanelInput, tile: TileId | null): DockTab[] 
   const tabs: DockTab[] = [];
   if (armyAt(input.state, tile) || city) tabs.push("army");
   if (city) tabs.push("town");
-  if (tabs.length > 0 && input.humanId && scoutAt(input.state, tile, input.humanId)) tabs.push("agents");
+  const agent = input.humanId && (scoutAt(input.state, tile, input.humanId) || diplomatAt(input.state, tile, input.humanId));
+  if (tabs.length > 0 && agent) tabs.push("agents");
   return tabs;
 }
 
@@ -70,6 +74,7 @@ export function renderDock(input: InfoPanelInput, tab: DockTab): string {
   const tabs = dockTabs(input, tile);
   const shown = tabs.includes(tab) ? tab : tabs[0];
   const scout = input.orderedScout ? input.state.scouts[input.orderedScout] : undefined;
+  const diplomat = input.orderedDiplomat ? input.state.diplomats[input.orderedDiplomat] : undefined;
   const city = tile ? cityAt(input.state, tile) : undefined;
   const army = tile ? armyAt(input.state, tile) : undefined;
 
@@ -82,8 +87,16 @@ export function renderDock(input: InfoPanelInput, tab: DockTab): string {
     orders = emptySlots(4);
   } else if (scout && (shown === "agents" || tabs.length === 0)) {
     selection = scoutFacts(input, scout);
-    middle = tabs.length > 0 ? tabbed(input, tabs, "agents", scoutSlot(input, scout)) : `<p class="dock-note">${scout.movementLeft > 0 ? "Right-click a highlighted tile to move the scout." : "No moves left this turn."}</p>`;
+    middle = tabs.length > 0 || diplomatAt(input.state, tile, scout.owner)
+      ? tabbed(input, tabs, "agents", agentSlots(input, tile))
+      : `<p class="dock-note">${scout.movementLeft > 0 ? "Right-click a highlighted tile to move the scout." : "No moves left this turn."}</p>`;
     orders = scoutOrders(input, scout);
+  } else if (diplomat && (shown === "agents" || tabs.length === 0)) {
+    selection = diplomatFacts(input, diplomat);
+    middle = tabs.length > 0 || scoutAt(input.state, tile, diplomat.owner)
+      ? tabbed(input, tabs, "agents", agentSlots(input, tile))
+      : `<p class="dock-note">${diplomat.movementLeft > 0 ? "Right-click a highlighted tile to move the diplomat. In another faction's land, he can offer it a treaty." : "No moves left this turn."}</p>`;
+    orders = diplomatOrders(input, diplomat);
   } else if (city) {
     selection = cityFacts(input, city);
     middle = tabbed(input, tabs, shown, shown === "town" ? townSlots(city) : armySlots(input, army, city));
@@ -222,6 +235,30 @@ function scoutFacts(input: InfoPanelInput, scout: Scout): string {
     ])}`;
 }
 
+/** The player's diplomat: where he is, his moves and upkeep, and where the faction whose land he's in stands with you. */
+function diplomatFacts(input: InfoPanelInput, diplomat: Diplomat): string {
+  const { state } = input;
+  const owner = getFaction(state, diplomat.owner);
+  const host = getFaction(state, state.territory[diplomat.tile]?.owner ?? "");
+  const rows: [string, string][] = [
+    ["Moves", `${diplomat.movementLeft}/${DIPLOMAT.movement}`],
+    ["Upkeep", `−${DIPLOMAT.upkeep}`],
+  ];
+  if (host && host.id !== diplomat.owner) rows.push(["In", `${host.shortName}: ${standing(state, diplomat.owner, host.id)}`]);
+  return `
+    <div class="dock-heading"><h2>Diplomat</h2></div>
+    ${ownerChip(owner, placeName(state, diplomat.tile))}
+    ${facts(rows)}`;
+}
+
+/** Where two factions stand, in a word or two: "War", "Peace", "Ally", with "trade" if they have a pact. */
+export function standing(state: GameState, a: string, b: string): string {
+  if (atWar(state, a, b)) return "War";
+  const r = relationOf(state, a, b);
+  const base = r.alliance ? "Ally" : "Peace";
+  return r.trade ? `${base}, trade` : base;
+}
+
 /** A tile with no army, city or scout of yours: its terrain, whose land it is, and anything else there. */
 function tileFacts(input: InfoPanelInput, tile: TileId): string {
   const { state } = input;
@@ -243,6 +280,8 @@ function tileFacts(input: InfoPanelInput, tile: TileId): string {
   }
   const strangers = Object.values(state.scouts).filter((s) => s.tile === tile && s.owner !== input.humanId);
   if (strangers.length > 0) extras.push(`${strangers.map((s) => `Scout (${getFaction(state, s.owner)?.shortName ?? "enemy"})`).join(", ")}.`);
+  const envoys = Object.values(state.diplomats).filter((d) => d.tile === tile && d.owner !== input.humanId);
+  if (envoys.length > 0) extras.push(`${envoys.map((d) => `Diplomat (${getFaction(state, d.owner)?.shortName ?? "foreign"})`).join(", ")}.`);
   if (input.ctx.topology.links?.().some(([a, b]) => a === tile || b === tile)) extras.push("Sea crossing.");
   return `
     <div class="dock-heading" title="${escapeHtml(`Supports ${formatNumber(terrain.capacity)} people, ${Math.round(terrain.growth * 1000) / 10}% growth.${terrain.mineable ? " A city's mine earns gold here." : ""}`)}"><h2>${escapeHtml(terrain.name)}</h2></div>
@@ -366,20 +405,46 @@ function townSlots(city: City): string {
   return fill(cards, BUILDING_ORDER.length);
 }
 
-/** The player's scout as a box, in the Agents tab: ticked, it takes the orders. */
+/** The player's scout and diplomat on the tile as boxes, in the Agents tab: the ticked one takes the orders. */
+function agentSlots(input: InfoPanelInput, tile: TileId): string {
+  const cards: string[] = [];
+  const scout = input.humanId ? scoutAt(input.state, tile, input.humanId) : undefined;
+  const diplomat = input.humanId ? diplomatAt(input.state, tile, input.humanId) : undefined;
+  if (scout) cards.push(scoutSlot(input, scout));
+  if (diplomat) cards.push(diplomatSlot(input, diplomat));
+  return fill(cards, ARMY_RULES.maxRegiments);
+}
+
+/** The player's scout as a box: ticked, it takes the orders. */
 function scoutSlot(input: InfoPanelInput, scout: Scout): string {
   const color = getFaction(input.state, scout.owner)?.color ?? "#888888";
   const canOrder = input.playerTurn;
   const title = `Scout: sees ${VISION.scout} tiles, goes anywhere, never fights and can't be killed. Upkeep ${SCOUT.upkeep} a turn, ${scout.movementLeft} of ${SCOUT.movement} movement.${canOrder ? " Click to tick or untick it." : ""}`;
   const tag = canOrder ? "button" : "div";
-  const attrs = canOrder ? `type="button" data-pick-scout="${scout.id}" aria-pressed="${input.scoutPicked}"` : "";
-  const card = `
+  const picked = input.agentPicked && input.agentKind === "scout";
+  const attrs = canOrder ? `type="button" data-pick-scout="${scout.id}" aria-pressed="${picked}"` : "";
+  return `
     <${tag} ${attrs} class="reg-box${scout.movementLeft <= 0 ? " dim" : ""}" title="${escapeHtml(title)}">
       ${scoutSvg(color)}
       <span class="reg-count">Scout</span>
       <span class="reg-status">${scout.movementLeft}/${SCOUT.movement}</span>
     </${tag}>`;
-  return fill([card], ARMY_RULES.maxRegiments);
+}
+
+/** The player's diplomat as a box: ticked, he takes the orders. */
+function diplomatSlot(input: InfoPanelInput, diplomat: Diplomat): string {
+  const color = getFaction(input.state, diplomat.owner)?.color ?? "#888888";
+  const canOrder = input.playerTurn;
+  const title = `Diplomat: offers treaties to the faction whose land he stands in. Goes anywhere, never fights and can't be caught. Upkeep ${DIPLOMAT.upkeep} a turn, ${diplomat.movementLeft} of ${DIPLOMAT.movement} movement.${canOrder ? " Click to tick or untick him." : ""}`;
+  const tag = canOrder ? "button" : "div";
+  const picked = input.agentPicked && input.agentKind === "diplomat";
+  const attrs = canOrder ? `type="button" data-pick-diplomat="${diplomat.id}" aria-pressed="${picked}"` : "";
+  return `
+    <${tag} ${attrs} class="reg-box${diplomat.movementLeft <= 0 ? " dim" : ""}" title="${escapeHtml(title)}">
+      ${diplomatSvg(color)}
+      <span class="reg-count">Diplomat</span>
+      <span class="reg-status">${diplomat.movementLeft}/${DIPLOMAT.movement}</span>
+    </${tag}>`;
 }
 
 // ---- The right: orders ------------------------------------------------------
@@ -392,6 +457,7 @@ const ICONS = {
   tower: `<path d="M8 21V9h8v12"></path><path d="M6 9V4h2v2h3V4h2v2h3V4h2v5z"></path><path d="M11 21v-4h2v4"></path>`,
   siege: `<path d="M4 20h16"></path><path d="M6 20V10l3-2 3 2 3-2 3 2v10"></path><path d="M10 20v-4h4v4"></path>`,
   cancel: `<circle cx="12" cy="12" r="8"></circle><path d="M9 9l6 6M15 9l-6 6"></path>`,
+  treaty: `<path d="M6 4h10a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2z"></path><path d="M9 9h6M9 12h6M9 15h4"></path>`,
 };
 
 /** One order slot: an icon, a label and a short line under it. Disabled with the reason as its tooltip. */
@@ -484,6 +550,40 @@ function scoutOrders(input: InfoPanelInput, scout: Scout): string {
     orderButton({ icon: "cancel", label: "Dismiss", sub: "No refund", attr: "data-ask-dismiss", title: `Send this scout home for good, ending its ${SCOUT.upkeep} gold upkeep. No refund.`, enabled: true }) +
     emptySlots(3)
   );
+}
+
+/**
+ * A diplomat's orders: offer peace, an alliance or a trade pact to the
+ * faction whose land he stands in (each disabled with the reason when it
+ * can't be offered), and Dismiss, which asks first.
+ */
+function diplomatOrders(input: InfoPanelInput, diplomat: Diplomat): string {
+  const { state } = input;
+  if (input.confirmDismiss && input.playerTurn) {
+    return (
+      orderButton({ icon: "cancel", label: "Dismiss", sub: "For good", attr: `data-dismiss-diplomat="${diplomat.id}"`, title: "Dismiss this diplomat for good. No refund.", enabled: true, pressed: true }) +
+      orderButton({ icon: "retrain", label: "Keep", sub: "Keep him", attr: "data-keep-scout", title: "Keep the diplomat", enabled: true }) +
+      emptySlots(2)
+    );
+  }
+  const host = state.territory[diplomat.tile]?.owner;
+  const hostName = host ? getFaction(state, host)?.shortName ?? "them" : "";
+  const offer = (kind: TreatyKind, label: string) => {
+    let why: string | null = input.playerTurn ? null : "Not your turn";
+    if (!why && (!host || host === diplomat.owner)) why = "Stand in another faction's land to offer it a treaty.";
+    if (!why) {
+      const check = canPropose(state, diplomat.owner, diplomat.id, host!, kind);
+      if (!check.ok) why = check.reason;
+    }
+    const titles: Record<TreatyKind, string> = {
+      peace: `Offer ${hostName} peace: the war ends, and sieges between you are lifted.`,
+      alliance: `Offer ${hostName} an alliance: shared sight, free passage, and each other's armies join battles you're attacked in.`,
+      trade: `Offer ${hostName} a trade pact: your cities and theirs can trade by road and sea.`,
+    };
+    return orderButton({ icon: "treaty", label, sub: host && host !== diplomat.owner ? hostName : "Treaty", attr: `data-propose="${kind}" data-diplomat="${diplomat.id}" data-to="${host ?? ""}"`, title: why ?? titles[kind], enabled: why === null });
+  };
+  const dismiss = orderButton({ icon: "cancel", label: "Dismiss", sub: "No refund", attr: "data-ask-dismiss", title: `Send this diplomat home for good, ending his ${DIPLOMAT.upkeep} gold upkeep. No refund.`, enabled: input.playerTurn });
+  return offer("peace", "Peace") + offer("alliance", "Alliance") + offer("trade", "Trade") + dismiss;
 }
 
 /** An empty tile's one order: a watchtower, offered only where the player could build one. */

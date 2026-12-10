@@ -62,10 +62,10 @@ export function showBattleResult(el: BattleResultElements, state: GameState, rep
     <p class="battle-headline">${headline} ${report.rounds === 1 ? "One round" : `${report.rounds} rounds`} of fighting.</p>
     <p class="battle-stances">You fought ${STANCE_NAMES[yours]}; they fought ${STANCE_NAMES[theirs]}.</p>
     <div class="sides">
-      ${side(playerAttacked ? "Your forces" : "The attackers", attacker?.name ?? "", attacker?.color ?? "#000",
+      ${side(playerAttacked ? "Your forces" : "The attackers", withAllies(state, attacker?.name ?? "", report.attackerAllies), attacker?.color ?? "#000",
         report.attackerForces, report.attackerLosses, report.attackerWon,
         report.attackingArmies > 1 ? `${report.attackingArmies} armies attacking together` : "")}
-      ${side(playerAttacked ? "The defenders" : "Your forces", defender?.name ?? "", defender?.color ?? "#000",
+      ${side(playerAttacked ? "The defenders" : "Your forces", withAllies(state, defender?.name ?? "", report.defenderAllies), defender?.color ?? "#000",
         report.defenderForces, report.defenderLosses, !report.attackerWon,
         [report.defendingArmies > 1 ? `${report.defendingArmies} armies defending together` : "", bonus].filter(Boolean).join(". "))}
     </div>
@@ -73,6 +73,12 @@ export function showBattleResult(el: BattleResultElements, state: GameState, rep
 
   el.root.hidden = false;
   el.close.focus();
+}
+
+/** A side's name with its allies who fought, e.g. "Carthage and Numidia". */
+function withAllies(state: GameState, name: string, allies: readonly string[] = []): string {
+  const names = [name, ...allies.map((id) => getFaction(state, id)?.name ?? id)];
+  return names.length <= 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 export function hideBattleResult(el: BattleResultElements): void {

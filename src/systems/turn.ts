@@ -12,6 +12,7 @@ import { processEvents, rebelTurn } from "@/systems/events.js";
 import { raiseRebelMilitia } from "@/systems/rebels.js";
 import { trackKeyCities } from "@/systems/victory.js";
 import { recordHistory } from "@/systems/chronicle.js";
+import { lapseOffers } from "@/systems/diplomacy.js";
 
 /**
  * Ends the current faction's turn: runs its end-of-turn processing, then
@@ -47,7 +48,7 @@ export function endTurn(ctx: GameContext, state: GameState): GameState {
  * its sieges tighten (or lift, if it has walked away), its cities may have a
  * good or poor harvest, cities in Unrest
  * riot or revolt, its army is paid, and
- * its hold on the key cities is counted.
+ * its hold on the key cities is counted, and the offers made to it lapse.
  * Doing it here gives every faction exactly one tick per round, whatever its
  * turn order.
  */
@@ -60,7 +61,8 @@ function endFactionTurn(ctx: GameContext, state: GameState, factionId: FactionId
   next = processSieges(ctx, next, factionId);
   next = processEvents(ctx, next, factionId);
   next = processOrder(ctx, next, factionId);
-  return trackKeyCities(payUpkeep(next, factionId), factionId);
+  // Offers made to it lapse unanswered: nothing ever holds up a turn.
+  return lapseOffers(trackKeyCities(payUpkeep(next, factionId), factionId), factionId);
 }
 
 /** Runs at the start of each faction's turn: its armies get their movement back, and its generals' bodyguards some riders. */

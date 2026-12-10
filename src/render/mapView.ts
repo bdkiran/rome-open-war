@@ -8,6 +8,8 @@ export interface ViewState {
   reachable: ReadonlySet<TileId>;
   /** Tiles the selected army can attack. */
   attackable: ReadonlySet<TileId>;
+  /** Of those, the ones held by a faction at peace with the player: attacking starts a war, so they're marked in a warning colour. */
+  atPeace: ReadonlySet<TileId>;
   /** This faction's armies are drawn faded once they've used up their movement. */
   activeFaction: string | null;
   /** Tiles the player can see; others are dimmed and enemy armies there are hidden. Null shows everything. */
