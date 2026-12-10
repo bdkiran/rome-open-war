@@ -23,6 +23,7 @@ import { battlefieldAt, resolveBattle } from "@/systems/combat.js";
 import { reportFallen, woundGenerals } from "@/systems/generals.js";
 import { rebelMilitia, rebelRegiments } from "@/systems/rebels.js";
 import { isKeyCity } from "@/systems/victory.js";
+import { authorityOrder } from "@/systems/generals.js";
 
 /** What makes up a city's order, cause by cause. */
 export interface OrderBreakdown {
@@ -47,6 +48,8 @@ export interface OrderBreakdown {
   squalor: number;
   /** The city's temple (+). */
   temples: number;
+  /** The Authority of the best general in its garrison (+; none when the garrison is assumed away). */
+  general: number;
   /** Every cause added up, before rounding and the 0 to 100 limits. */
   sum: number;
   /** The sum rounded, kept within 0 to 100: the city's order. */
@@ -131,6 +134,7 @@ export function cityOrder(ctx: GameContext, state: GameState, city: City, assume
     garrison: garrisonOrder(soldiers, city.population),
     squalor: squalorMalus(city.buildings.government, city.population),
     temples: templeOrder(city),
+    general: assume.soldiers === 0 ? 0 : authorityOrder(state, city.tile, city.owner),
   };
   // One sum of every part, so a cause added above can't be left out of the total.
   const sum = Object.values(parts).reduce((a, b) => a + b, 0);

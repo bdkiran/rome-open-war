@@ -61,6 +61,12 @@ export function brokenRules(state: GameState): string[] {
       }
       if (r.mercenary && r.tier !== 1) broken.push(`${at}: mercenary regiment ${r.id} is tier ${r.tier}`);
       if ((r.unit === "bodyguard") !== (r.general !== undefined)) broken.push(`${at}: regiment ${r.id} is ${r.unit} with general ${r.general?.name}`);
+      if (r.general && [r.general.command, r.general.authority, r.general.loyalty].some((n) => !Number.isInteger(n) || n < 0 || n > GENERALS.statCap)) {
+        broken.push(`${at}: general ${r.general.name} has stats ${r.general.command}/${r.general.authority}/${r.general.loyalty}`);
+      }
+      if (r.general && (r.general.born > state.turn || r.general.traits.includes("scarred") !== (r.general.wounds ?? 0) > 0)) {
+        broken.push(`${at}: general ${r.general.name} born ${r.general.born}, wounds ${r.general.wounds ?? 0}, traits ${r.general.traits.join(",")}`);
+      }
       if (r.general && (r.general.traits.length === 0 || new Set(r.general.traits).size !== r.general.traits.length)) {
         broken.push(`${at}: general ${r.general.name} has traits ${r.general.traits.join(",")}`);
       }

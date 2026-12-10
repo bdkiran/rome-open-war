@@ -60,7 +60,7 @@ function garrisoned(state: GameState, city: City, regiments: number, generals = 
     experience: 0,
     movementLeft: 0,
     pinned: false,
-    ...(unit === "bodyguard" ? { general: { name: `General ${i}`, traits: ["fierce"] } } : {}),
+    ...(unit === "bodyguard" ? { general: { name: `General ${i}`, traits: ["wary" as const], command: 0, authority: 0, loyalty: 6, born: 0 } } : {}),
   });
   const regs = [
     ...Array.from({ length: regiments }, (_, i) => regiment(i, "militia")),

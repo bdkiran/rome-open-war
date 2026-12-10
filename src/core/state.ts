@@ -163,6 +163,14 @@ export interface General {
   traits: GeneralTrait[];
   /** Times he's been wounded in battle (none if absent); at GENERALS.hitPoints − 1 the next blow kills him. */
   wounds?: number;
+  /** His side's melee and morale in battle, and its losses defending (see data/generals.ts). 0 to GENERALS.statCap. */
+  command: number;
+  /** Order in his faction's city where his army stands, and experience his men earn. 0 to GENERALS.statCap. */
+  authority: number;
+  /** How faithful he is to his faction (no effect yet). 0 to GENERALS.statCap. */
+  loyalty: number;
+  /** The turn he rose. */
+  born: number;
 }
 
 /**

@@ -614,13 +614,15 @@ He's never trained, hired, retrained or merged. His bodyguard gets 6 riders
 back at the start of each of your turns, free, while it's in your own
 territory; abroad it stays as worn down as it is. He's paid a
 flat 6 gold a turn in wages. While he's on the field he **steadies** his
-side: every unit in the battle gets +10% morale (several generals on a side
-don't add up). Each round he may be **struck down**, about 5% of the time
+side: every unit in the battle gets +9% morale, and +0.5% more for each point
+of his Command (+10% for a general of Command 2; several generals on a side
+don't add up: the best counts). Each round he may be **struck down**, about 5% of the time
 over a battle of usual length (more in long ones). The first time, he's
 **wounded**: carried off the field with his bodyguard, riders kept. The
 second time, he **falls**, and his bodyguard with him. Either way his side
-loses his +10%, and every unit still fighting is **shaken** by another 25%,
-which can break it. A wound never heals: his card marks him Wounded. He
+loses his steadying, and every unit still fighting is **shaken** by another 25%,
+which can break it. A wound never heals: his card marks him Wounded, and the
+first one leaves him **Scarred** (1 less Command, 1 more Authority). He
 also dies if his bodyguard is wiped out, as when his whole army is
 destroyed. When his army is beaten and flees, his bodyguard loses riders on
 the way like any regiment; if the pursuit would cut it down, he gets away
@@ -628,11 +630,21 @@ the way like any regiment; if the pursuit would cut it down, he gets away
 bodyguard never merges with another general's. A side that loses a general in a battle
 doesn't gain a new one from it.
 
-He starts with one trait, and each battle his side wins may teach him
-another, until he has all six. The harder the win, the better the chance, by
-the beaten enemy's strength against his side's:
+**Stats.** Every general has three stats, from 0 to 10, shown on his card
+(his card's tooltip says what each does):
 
-| Beaten enemy's strength | Chance of a new trait |
+| Stat      | A new general | Effect |
+|-----------|---------------|--------|
+| Command   | 1–3 | Per point, his army deals 1.5% more in melee and takes 1.5% less when defending; it also adds to his steadying (above) |
+| Authority | 1–3 | +1 order per point in your city his army stands in; his regiments gain 1 more experience point from a battle for every 5 points |
+| Loyalty   | 5–8 | No effect yet |
+
+He also starts with one **trait**, and each battle his side wins may teach
+him something: a trait he hasn't got, or a point of Command or Authority,
+rolled among what's left. The harder the win, the better the chance, by the
+beaten enemy's strength against his side's:
+
+| Beaten enemy's strength | Chance he learns something |
 |---|---|
 | 80% of his side's or more | 50% |
 | 50–80% | 25% |
@@ -640,20 +652,19 @@ the beaten enemy's strength against his side's:
 | 15–25% | 5% |
 | Under 15% (stragglers) | None |
 
-His traits work for his whole army while he leads it. An army can have several generals, like
-any other regiment, but only its leader's traits count: the most senior
-general, the one with the most traits, then the most experience, then the one
-who has been in the army longest. In a battle fought by several armies, the
-side's most senior general leads it:
+His stats and traits work for his whole army while he leads it. An army can
+have several generals, like any other regiment, but only its leader's count:
+the one with the most Command, then the most traits, then the most
+experience, then the one who has been in the army longest. In a battle fought
+by several armies, the side's best general leads it (his Authority counts
+for the order of a city wherever he stands in it, leading or not):
 
 | Trait       | Effect |
 |-------------|--------|
-| Fierce      | His army deals 15% more in melee |
-| Stubborn    | His army takes 15% less when defending |
 | Swift       | His army moves 3 points further a turn (never above 16) |
 | Besieger    | Walls count 15% less when his army storms a city |
-| Drillmaster | His regiments gain 1 more experience point from a battle in which they earn any |
 | Wary        | His army loses 40% fewer soldiers while fleeing |
+| Scarred     | From his first wound: 1 less Command, 1 more Authority |
 
 **Merging.** Damaged regiments of the same type and tier can be merged into fuller
 ones: 120 and 140 Spearmen become 180 and 80. Full regiments are left alone.

@@ -30,7 +30,7 @@ import { besiegeTargets, maxSupplies } from "@/systems/siege.js";
 import { canBuildWatchtower, towerOwner, towerSighter } from "@/systems/watchtowers.js";
 import { buildingSvg } from "@/ui/buildingArt.js";
 import { levelPips, regimentBox } from "@/ui/boxes.js";
-import { generalTitle, traitEffects } from "@/ui/generalCard.js";
+import { generalTitle, statLine, traitEffects } from "@/ui/generalCard.js";
 import { escapeHtml } from "@/ui/html.js";
 import {
   mercenarySection,
@@ -206,7 +206,8 @@ function armyFacts(input: InfoPanelInput, army: Army): string {
         <span class="dock-portrait" style="border-color:${owner?.color ?? "#888888"}">${portraitSvg(lead.name, owner?.culture ?? "roman", owner?.color ?? "#888888")}</span>
         <div class="dock-general-text">
           <h2>${escapeHtml(lead.name)}</h2>
-          <span class="rank">General${lead.traits.length ? ` · ${escapeHtml(lead.traits.map((t) => TRAIT_INFO[t].name).join(", "))}` : ""}</span>
+          <span class="rank">${escapeHtml(statLine(lead))}</span>
+          ${lead.traits.length ? `<span class="rank">${escapeHtml(lead.traits.map((t) => TRAIT_INFO[t].name).join(", "))}</span>` : ""}
           ${ownerChip(owner, placeName(state, army.tile))}
         </div>
       </div>`

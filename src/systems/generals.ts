@@ -12,7 +12,7 @@ import {
   type General,
   type Regiment,
 } from "@/core/state.js";
-import { GENERAL_NAMES, GENERAL_TRAITS, GENERALS, TRAIT_INFO, type GeneralTrait } from "@/data/generals.js";
+import { GENERAL_NAMES, GENERAL_TRAITS, GENERALS, TRAIT_INFO, type GeneralStat, type GeneralTrait } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
 import { ARMY_RULES, UNITS } from "@/data/units.js";
 import { involvesPlayer } from "@/systems/chronicle.js";
@@ -20,9 +20,9 @@ import { involvesPlayer } from "@/systems/chronicle.js";
 // A general rides with his army in a bodyguard regiment of his own, so he
 // follows it wherever its regiments go, and dies when his bodyguard does. An
 // army can hold several, like any other regiment, but only its leader's
-// traits count: the most senior general, by most traits, then most
-// experience, then whoever has been in it longest. In a battle fought by
-// several armies, the side's leader is its most senior general across them.
+// stats and traits count: the best commander, by most Command, then most
+// traits, then most experience, then whoever has been in it longest. In a
+// battle fought by several armies, the side's leader is its best across them.
 
 /** Whether a regiment is a general's bodyguard. */
 export function isGeneral(r: { general?: General }): boolean {
@@ -30,17 +30,29 @@ export function isGeneral(r: { general?: General }): boolean {
 }
 
 /**
- * The bodyguard of the general leading these regiments, if any: the most
- * senior, by most traits, then most experience, then the first among them.
+ * The bodyguard of the general leading these regiments, if any: the best
+ * commander, by most Command, then most traits, then most experience, then
+ * the first among them.
  */
 export function generalOf<T extends { general?: General; experience?: number }>(regiments: readonly T[]): T | undefined {
   let lead: T | undefined;
+  const rank = (r: T) => [r.general!.command, r.general!.traits.length, r.experience ?? 0];
   for (const r of regiments) {
     if (!r.general) continue;
-    if (!lead || r.general.traits.length > lead.general!.traits.length
-      || (r.general.traits.length === lead.general!.traits.length && (r.experience ?? 0) > (lead.experience ?? 0))) lead = r;
+    if (!lead) {
+      lead = r;
+      continue;
+    }
+    const [a, b] = [rank(r), rank(lead)];
+    const i = a.findIndex((x, j) => x !== b[j]);
+    if (i !== -1 && a[i] > b[i]) lead = r;
   }
   return lead;
+}
+
+/** The morale a general of this Command adds to every unit on his side's line. */
+export function generalMorale(command: number): number {
+  return GENERALS.moraleBase + GENERALS.moralePerCommand * command;
 }
 
 /** Whether an army has a general. */
@@ -69,15 +81,27 @@ export interface Leadership {
 
 /** What the general leading a side (its most senior), if any, does for it. */
 export function leadershipOf(side: readonly { general?: General; experience?: number }[]): Leadership {
-  const traits = generalOf(side)?.general?.traits ?? [];
-  const has = (t: GeneralTrait) => traits.includes(t);
+  const general = generalOf(side)?.general;
+  const has = (t: GeneralTrait) => general?.traits.includes(t) ?? false;
+  const command = general?.command ?? 0;
   return {
-    meleeDealt: has("fierce") ? 1 + GENERALS.fierce : 1,
-    takenWhenDefending: has("stubborn") ? 1 - GENERALS.stubborn : 1,
+    meleeDealt: 1 + GENERALS.meleePerCommand * command,
+    takenWhenDefending: 1 - GENERALS.defencePerCommand * command,
     wallsCut: has("besieger") ? GENERALS.besieger : 0,
     routFactor: has("wary") ? GENERALS.wary : 1,
-    drill: has("drillmaster") ? GENERALS.drillmaster : 0,
+    drill: Math.floor((general?.authority ?? 0) / GENERALS.authorityPerDrill),
   };
+}
+
+/**
+ * The order the best general's Authority adds to a city: of the generals in
+ * the army standing in it, if it's the city owner's (GENERALS.orderPerAuthority a point).
+ */
+export function authorityOrder(state: GameState, cityTile: string, owner: FactionId): number {
+  const army = Object.values(state.armies).find((a) => a.tile === cityTile);
+  if (!army || army.owner !== owner) return 0;
+  const best = Math.max(0, ...army.regiments.map((r) => r.general?.authority ?? 0));
+  return best * GENERALS.orderPerAuthority;
 }
 
 /** A regiment's movement for a fresh turn: its unit's, plus what a Swift general in its army adds. */
@@ -197,6 +221,11 @@ export function newGeneral(state: GameState, rng: Rng, owner: FactionId): Regime
   const pool = free.length > 0 ? free : names;
   const name = pool[Math.floor(rng.next() * pool.length)];
   const trait = GENERAL_TRAITS[Math.floor(rng.next() * GENERAL_TRAITS.length)];
+  const roll = (stat: GeneralStat) => {
+    const [low, high] = GENERALS.newStats[stat];
+    return low + Math.floor(rng.next() * (high - low + 1));
+  };
+  const stats = { command: roll("command"), authority: roll("authority"), loyalty: roll("loyalty") };
   return {
     id: `reg${state.nextRegimentNumber}`,
     unit: "bodyguard",
@@ -205,24 +234,48 @@ export function newGeneral(state: GameState, rng: Rng, owner: FactionId): Regime
     experience: 0,
     movementLeft: 0,
     pinned: false,
-    general: { name, traits: [trait] },
+    general: { name, traits: [trait], ...stats, born: state.turn },
   };
 }
 
-/** A general learns a rolled trait he doesn't have yet. */
+/**
+ * A hard win teaches a general something, rolled among what he can still
+ * gain: a trait he doesn't have, or a point of Command or Authority (below
+ * GENERALS.statCap). Command and Authority took the place of the Fierce,
+ * Stubborn and Drillmaster traits, so a win teaches as often as before.
+ */
 function learnTrait(state: GameState, rng: Rng, regimentId: string): GameState {
   for (const army of Object.values(state.armies)) {
     const r = army.regiments.find((x) => x.id === regimentId);
     if (!r?.general) continue;
-    const missing = GENERAL_TRAITS.filter((t) => !r.general!.traits.includes(t));
-    if (missing.length === 0) return state;
-    const trait = missing[Math.floor(rng.next() * missing.length)];
-    const general = { ...r.general, traits: [...r.general.traits, trait] };
+    const g = r.general;
+    const options: (GeneralTrait | "command" | "authority")[] = [
+      ...GENERAL_TRAITS.filter((t) => !g.traits.includes(t)),
+      ...(g.command < GENERALS.statCap ? ["command" as const] : []),
+      ...(g.authority < GENERALS.statCap ? ["authority" as const] : []),
+    ];
+    if (options.length === 0) return state;
+    const pick = options[Math.floor(rng.next() * options.length)];
+    const general: General = pick === "command" || pick === "authority" ? { ...g, [pick]: g[pick] + 1 } : { ...g, traits: [...g.traits, pick] };
     const regiments = army.regiments.map((x) => (x.id === regimentId ? { ...x, general } : x));
     const next = { ...state, armies: { ...state.armies, [army.id]: { ...army, regiments } } };
-    return addLog(next, `${general.name} is now ${TRAIT_INFO[trait].name.toLowerCase()}.`, { kind: "battle", factions: [army.owner] });
+    const text = pick === "command" || pick === "authority"
+      ? `${g.name}'s ${pick === "command" ? "Command" : "Authority"} rises to ${general[pick]}.`
+      : `${g.name} is now ${TRAIT_INFO[pick].name.toLowerCase()}.`;
+    return addLog(next, text, { kind: "battle", factions: [army.owner] });
   }
   return state;
+}
+
+/** A general's stats changed by `by`, each kept within 0 and GENERALS.statCap. */
+function adjusted(general: General, by: Partial<Record<GeneralStat, number>>): General {
+  const clamp = (n: number) => Math.max(0, Math.min(GENERALS.statCap, n));
+  return {
+    ...general,
+    command: clamp(general.command + (by.command ?? 0)),
+    authority: clamp(general.authority + (by.authority ?? 0)),
+    loyalty: clamp(general.loyalty + (by.loyalty ?? 0)),
+  };
 }
 
 /**
@@ -236,7 +289,12 @@ export function woundGenerals(state: GameState, wounded: readonly Regiment[], pl
     if (!w.general) continue;
     const army = Object.values(next.armies).find((a) => a.regiments.some((r) => r.id === w.id));
     if (!army) continue;
-    const regiments = army.regiments.map((r) => (r.id === w.id && r.general ? { ...r, general: { ...r.general, wounds: (r.general.wounds ?? 0) + 1 } } : r));
+    // His first wound leaves him Scarred: less dash, more presence.
+    const wound = (g: General): General => {
+      const hurt = { ...g, wounds: (g.wounds ?? 0) + 1 };
+      return g.traits.includes("scarred") ? hurt : { ...adjusted(hurt, GENERALS.scarred), traits: [...g.traits, "scarred"] };
+    };
+    const regiments = army.regiments.map((r) => (r.id === w.id && r.general ? { ...r, general: wound(r.general) } : r));
     next = { ...next, armies: { ...next.armies, [army.id]: { ...army, regiments } } };
     next = addLog(next, `${w.general.name} was wounded ${place}.`, { kind: "battle", factions, chronicle: involvesPlayer(next, factions) });
   }
