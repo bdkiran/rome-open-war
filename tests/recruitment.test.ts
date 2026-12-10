@@ -10,7 +10,7 @@ import { createGame } from "@/core/setup.js";
 import { armyAt, type City, type GameState } from "@/core/state.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { regimentSize, TIERS, UNITS } from "@/data/units.js";
-import { mergeRegiments, regimentCost, upkeepFor, wholeGold } from "@/systems/armies.js";
+import { canMerge, mergeRegiments, regimentCost, upkeepFor, wholeGold } from "@/systems/armies.js";
 import { buildingAvailable } from "@/systems/buildings.js";
 import { canRetrain, canTrain, retrainCost, trainableOptions, trainableUnits } from "@/systems/recruitment.js";
 
@@ -119,6 +119,18 @@ describe("recruitment", () => {
       merged.map((r) => `${r.tier}:${r.soldiers}`).sort(),
       ["1:100", "2:180", "2:20"],
     );
+  });
+
+  it("never merges generals' bodyguards, however worn down: each is his general's alone", () => {
+    let state = newGame();
+    const roma = cityNamed(state, "Roma");
+    const army = armyAt(state, roma.tile)!;
+    const base = army.regiments[0];
+    const guard = (id: string, name: string) => ({ ...base, id, unit: "bodyguard" as const, tier: 1 as const, soldiers: 20, general: { name, traits: [] } });
+    state = { ...state, armies: { ...state.armies, [army.id]: { ...army, regiments: [guard("g1", "Primus"), guard("g2", "Secundus")] } } };
+    assert.equal(canMerge(state.armies[army.id]), false);
+    const merged = mergeRegiments(state, army.id).armies[army.id].regiments;
+    assert.deepEqual(merged.map((r) => r.general?.name), ["Primus", "Secundus"]);
   });
 });
 

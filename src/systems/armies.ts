@@ -110,7 +110,8 @@ export function placeNewArmy(state: GameState, owner: FactionId, tile: TileId, r
 // ---- Merging and replenishing ------------------------------------------
 
 /** Regiments that can merge: the same unit and tier, and both hired or both trained. */
-const mergeKind = (r: Regiment) => `${r.unit}/${r.tier}/${r.mercenary ? "hired" : "trained"}`;
+/** What may merge with what: same unit, tier and kind of service. A general's bodyguard is his alone and never merges. */
+const mergeKind = (r: Regiment) => (r.general ? `general/${r.id}` : `${r.unit}/${r.tier}/${r.mercenary ? "hired" : "trained"}`);
 
 /** Whether merging would do anything: some unit type in the army has two or more under-strength regiments. */
 export function canMerge(army: Army): boolean {

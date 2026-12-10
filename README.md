@@ -621,7 +621,9 @@ loses his +10%, and every unit still fighting is **shaken** by another 25%,
 which can break it. A wound never heals: his card marks him Wounded. He
 also dies if his bodyguard is wiped out, as when his whole army is
 destroyed. When his army is beaten and flees, his bodyguard loses riders on
-the way like any regiment. A side that loses a general in a battle
+the way like any regiment; if the pursuit would cut it down, he gets away
+**wounded** with 10 riders instead, unless he's wounded already. His
+bodyguard never merges with another general's. A side that loses a general in a battle
 doesn't gain a new one from it.
 
 He starts with one trait, and each battle his side wins may teach him

@@ -65,6 +65,12 @@ export const GENERALS = {
    * bodyguard, riders kept; the last kills him. Wounds never heal.
    */
   hitPoints: 2,
+  /**
+   * Riders a general gets away with when the pursuit would cut his bodyguard
+   * down and he has a hit point to spare: the rout wounds him instead, as a
+   * blow in battle does.
+   */
+  routEscapeRiders: 10,
   /** Fierce: his army's melee blows deal this much more, e.g. 0.15 = +15%. */
   fierce: 0.15,
   /** Stubborn: his army takes this much less when it defends. */

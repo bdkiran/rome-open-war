@@ -1253,7 +1253,20 @@ so.
   bodyguard, riders kept, his side shaken by `deathShock` as before. The second time he
   falls. Wounds never heal (his card says Wounded). A wiped-out bodyguard still kills
   him, wounded or not, so no general reappears elsewhere. A beaten bodyguard now takes
-  its share of the rout like any regiment (`bodyguardRoutShare` removed).
+  its share of the rout like any regiment (`bodyguardRoutShare` removed), and the rout
+  follows the same two hit points: if the pursuit would cut his bodyguard down, he gets
+  away wounded with `routEscapeRiders` 10, unless he's wounded already.
+  - **Bug fixed on the way:** "merge damaged regiments" merged two worn-down bodyguards in
+    one army, and the second general vanished unreported (about 6 a game). Bodyguards now
+    never merge, as the rulebook already said.
+  - **What kills generals** (8 games, every death traced to its cause): 90% die in a city
+    garrison that's stormed, 7% beaten in the field (cut down or caught in the rout), 3%
+    fighting to the death with nowhere to flee. Storming works in play: 80% of assaults on
+    garrisoned cities succeed, because the AI attacks at a median 2.5 soldiers to 1, and
+    the garrisons that fall with a general are mostly 1–3 regiments. So neither the second
+    hit point nor the rout rule moves lifetimes much. **Escaping a stormed city wounded**
+    (to a free tile next to it) was offered and declined: dying with the city is right.
+    Halving the strike chance (below) also changed nothing (9 → 8 / 9 → 9 turns).
   - **Halving the strike chance as well** (to about 2.5%) was offered: with two hit
     points it would leave almost no deaths in battle. The player kept 5%, so being struck
     down still shakes as many battles as before.

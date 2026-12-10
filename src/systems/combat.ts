@@ -801,6 +801,8 @@ interface Routed {
   pursued: number;
   /** Whether any of it got away. */
   fled: boolean;
+  /** Generals the pursuit would have cut down, wounded instead and got away (see GENERALS.routEscapeRiders). */
+  woundedInRout: Regiment[];
 }
 
 /**
@@ -820,6 +822,7 @@ function rout(
   enemy: TileId,
   enemyFaction: FactionId,
   stormed: TileId | null,
+  woundedInBattle: ReadonlySet<RegimentId>,
 ): Routed {
   const survivors = new Map(regiments.map((r, i) => [r.id, { ...r, soldiers: left[i], movementLeft: 0 }]));
 
@@ -861,6 +864,16 @@ function rout(
   const lost = routLosses(fleeing, winners, factor);
   const pursued = Math.min(lost, Math.round(pursuers(winners) * COMBAT.cavalryPursuit * factor));
   const spread = routSpread(away, lost).map((n, i) => scatter(away[i], n));
+  // Two hit points, as in battle: a general the pursuit would cut down gets
+  // away wounded with a few riders, unless that blow is his last.
+  const woundedInRout: Regiment[] = [];
+  away.forEach((r, i) => {
+    if (!r.general || spread[i] > 0) return;
+    const wounds = (r.general.wounds ?? 0) + (woundedInBattle.has(r.id) ? 1 : 0);
+    if (wounds + 1 >= GENERALS.hitPoints) return;
+    spread[i] = Math.min(r.soldiers, GENERALS.routEscapeRiders);
+    woundedInRout.push(r);
+  });
   const after = new Map(away.map((r, i) => [r.id, spread[i]]));
   const armiesAfter = { ...next.armies };
   for (const army of Object.values(next.armies)) {
@@ -876,7 +889,7 @@ function rout(
 
   const total = regiments.reduce((sum, r) => sum + r.soldiers, 0);
   const kept = spread.reduce((sum, n) => sum + n, 0);
-  return { state: { ...next, armies: armiesAfter }, losses: total - kept, pursued, fled: kept > 0 };
+  return { state: { ...next, armies: armiesAfter }, losses: total - kept, pursued, fled: kept > 0, woundedInRout };
 }
 
 /**
@@ -1159,9 +1172,11 @@ export function attack(
 
   // The losers are routed: they flee, or fight to the death.
   const city = cityAt(state, target);
+  const woundedInBattle = [...fighting.filter((_, i) => result.attackerWounded[i]), ...holding.filter((_, i) => result.defenderWounded[i])];
+  const hurt = new Set(woundedInBattle.map((r) => r.id));
   const routed = won
-    ? rout(ctx, { ...state, armies }, defending, holding, result.defenderSoldiers, winners, army.tile, army.owner, city ? target : null)
-    : rout(ctx, { ...state, armies }, sides, fighting, result.attackerSoldiers, winners, target, defender.owner, null);
+    ? rout(ctx, { ...state, armies }, defending, holding, result.defenderSoldiers, winners, army.tile, army.owner, city ? target : null, hurt)
+    : rout(ctx, { ...state, armies }, sides, fighting, result.attackerSoldiers, winners, target, defender.owner, null, hurt);
   const attackerLosses = won ? result.attackerLosses : routed.losses;
   const defenderLosses = won ? routed.losses : result.defenderLosses;
 
@@ -1185,8 +1200,7 @@ export function attack(
   const place = placeName(state, target);
   let afterBattle = addLog(seasoned, report, { kind: "battle", factions: [army.owner, defender.owner] });
   // Generals wounded in the battle (carried off, still alive), then those who fell (their bodyguards came out of it with no one left).
-  const wounded = [...fighting.filter((_, i) => result.attackerWounded[i]), ...holding.filter((_, i) => result.defenderWounded[i])];
-  afterBattle = woundGenerals(afterBattle, wounded, place, [army.owner, defender.owner]);
+  afterBattle = woundGenerals(afterBattle, [...woundedInBattle, ...routed.woundedInRout], place, [army.owner, defender.owner]);
   afterBattle = reportFallen(afterBattle, [...fighting, ...holding], place, [army.owner, defender.owner]);
   // A win can make a general of the winners' leader, and teach their generals: likelier the stronger the beaten enemy was.
   const winning = won ? fighting : holding;
@@ -1455,7 +1469,7 @@ function escapes(
   stormed: TileId | null,
 ): boolean[] {
   const regiments = group.flatMap((s) => s.regiments);
-  const routed = rout(ctx, state, group, regiments, regiments.map((r) => r.soldiers), [], enemy, enemyFaction, stormed);
+  const routed = rout(ctx, state, group, regiments, regiments.map((r) => r.soldiers), [], enemy, enemyFaction, stormed, new Set());
   const alive = new Set(Object.values(routed.state.armies).flatMap((a) => a.regiments.map((r) => r.id)));
   return regiments.map((r) => alive.has(r.id));
 }

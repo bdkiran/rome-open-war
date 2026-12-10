@@ -227,13 +227,35 @@ describe("gaining and losing generals", () => {
   });
 
   it("he dies with his bodyguard, and both sides hear of it", () => {
-    const { state, attacker, target } = standoff([general(["fierce"], 10), regiment("militia", 10)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
+    const wounded = { ...general(["fierce"], 10), general: { name: "Testus", traits: ["fierce" as GeneralTrait], wounds: GENERALS.hitPoints - 1 } };
+    const { state, attacker, target } = standoff([wounded, regiment("militia", 10)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
     const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
     assert.ok(result.ok);
     assert.equal(generalCount(result.state, "rome"), 0);
     const entry = result.state.log.find((e) => e.text.startsWith("Testus fell"))!;
     assert.equal(entry.major, false, "only the two sides hear of it");
     assert.deepEqual(entry.factions, ["rome", "carthage"]);
+  });
+
+  it("the rout wounds him rather than cutting him down, unless he's wounded already", () => {
+    const beaten = (wounds: number) => {
+      const guard = { ...general(["fierce"], 6), general: { name: "Testus", traits: ["fierce" as GeneralTrait], wounds } };
+      const mine = [guard, regiment("spearmen"), regiment("spearmen"), regiment("spearmen")];
+      const theirs = Array.from({ length: 8 }, () => regiment("cavalry"));
+      const { state, attacker, target } = standoff(theirs, mine);
+      const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
+      assert.ok(result.ok);
+      const after = Object.values(result.state.armies).flatMap((a) => a.regiments).find((r) => r.id === guard.id);
+      return { after, log: result.state.log.map((e) => e.text) };
+    };
+    const fresh = beaten(0);
+    assert.ok(fresh.after, "he got away");
+    assert.equal(fresh.after!.general!.wounds, 1);
+    assert.ok(fresh.after!.soldiers <= GENERALS.routEscapeRiders);
+    assert.ok(fresh.log.some((t) => t.startsWith("Testus was wounded")));
+    const scarred = beaten(GENERALS.hitPoints - 1);
+    assert.equal(scarred.after, undefined, "a wounded general caught in the rout dies");
+    assert.ok(scarred.log.some((t) => t.startsWith("Testus fell")));
   });
 
   it("a side that lost a general in the battle doesn't raise a new one from it", () => {
