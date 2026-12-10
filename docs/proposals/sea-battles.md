@@ -1,13 +1,13 @@
 # Decision: sea battles
 
 - **Status:** Proposed, as a concept only. Not measured or prototyped. It builds on
-  [Boats](boats.md), which must ship first. Numbers here are placeholders to tune when
+  boats (built: see `docs/DECISIONS.md`, Armies and recruitment), which had to ship first. Numbers here are placeholders to tune when
   it's written up in full.
 - **Decides:** how fleets fight, what the number of boats and their tier do, and what
   happens to the army aboard a fleet that loses.
 - **Where it goes once agreed:** a Sea battles entry in `docs/DECISIONS.md` (Combat), and
   the Battles section of `README.md`.
-- **Related:** [Boats](boats.md) (fleets, tiers, the army aboard), [Diplomacy](diplomacy.md)
+- **Related:** Boats (`README.md`; fleets, tiers, the army aboard), [Diplomacy](diplomacy.md)
   (who's at war at sea, as on land).
 
 ## Context

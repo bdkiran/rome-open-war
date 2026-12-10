@@ -23,6 +23,7 @@ const WOOD = "#7d5530";
 const LEATHER = "#5a3e26";
 const LEGS = "#2f3a40";
 const BOOTS = "#3b2c1e";
+const SEA_LINE = "#5f8ea3";
 const HAIR = "#5b3b22";
 const HORSE = "#7a5232";
 const HORSE_SHADE = "#5e3d24";
@@ -305,6 +306,19 @@ export function figureSvg(unit: UnitType, color: string, tier: Tier = 1, classNa
 }
 
 /** A scout as an inline SVG string: a spy on foot in a long dark hooded cloak, unarmed. */
+/** A boat for the panels: a hull with oars and a sail in its faction's colour, and a pennant per tier above basic. */
+export function boatSvg(color: string, tier: 1 | 2 | 3 = 1, className = "figure"): string {
+  return svgOf((p) => {
+    p.path("M6 50 Q32 46 58 50", null, SEA_LINE, 2);
+    p.path("M6 56 Q32 52 58 56", null, SEA_LINE, 1.5);
+    for (let x = 16; x <= 46; x += 6) p.line(x, 42, x - 4, 52, LEATHER, 1.5);
+    p.path("M6 36 L58 36 L52 46 L12 46 Z", WOOD, BOOTS, 1.5);
+    p.line(32, 4, 32, 37, BOOTS, 2);
+    p.path("M19 12 Q32 9 45 12 L43 32 Q32 29 21 32 Z", color, INK, 1);
+    for (let i = 1; i < tier; i++) p.path(`M32 ${i * 4 - 2} L41 ${i * 4} L32 ${i * 4 + 2} Z`, BRONZE, null);
+  }, className);
+}
+
 export function scoutSvg(color: string, className = "figure"): string {
   return svgOf((p) => drawSpy(p, color), className);
 }

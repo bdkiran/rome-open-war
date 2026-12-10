@@ -14,6 +14,8 @@ export type CityId = string;
 export type ArmyId = string;
 export type ScoutId = string;
 export type DiplomatId = string;
+export type FleetId = string;
+export type BoatId = string;
 export type RegimentId = string;
 
 export interface Faction {
@@ -105,7 +107,9 @@ export type RecruitOrder =
   | { kind: "train"; unit: UnitType; tier: Tier; cost: number }
   | { kind: "retrain"; unit: UnitType; regimentId: RegimentId; soldiers: number; cost: number }
   | { kind: "scout"; cost: number }
-  | { kind: "diplomat"; cost: number };
+  | { kind: "diplomat"; cost: number }
+  /** A boat: launched after BOAT.turns ends of turn at the front of the queue (turnsLeft counts them down). */
+  | { kind: "boat"; tier: Tier; cost: number; turnsLeft: number };
 
 export interface Construction {
   building: BuildingType;
@@ -215,6 +219,34 @@ export interface Offer {
   logId: number;
 }
 
+/** A transport (see data/boats.ts): one of up to BOAT.maxBoats in a fleet. */
+export interface Boat {
+  id: BoatId;
+  /** Barges, Transports or Galleys: sets its speed. */
+  tier: Tier;
+}
+
+/**
+ * Boats on one sea tile (one fleet per tile), carrying at most one army. A
+ * fleet never fights: it can't attack or be attacked, puts out no zone of
+ * control, and only blocks other fleets (see systems/boats.ts).
+ */
+export interface Fleet {
+  id: FleetId;
+  owner: FactionId;
+  /** Always a sea tile. */
+  tile: TileId;
+  boats: Boat[];
+  /** Sea tiles it can still sail this turn: its slowest boat's speed, refilled at the start of the owner's turn. */
+  movementLeft: number;
+  /**
+   * The army aboard, if any: its regiments, id and general as they were on
+   * land. Its tile is the fleet's while aboard. It can't be attacked, fight,
+   * be replenished or retrained there, but pays upkeep as usual.
+   */
+  cargo: Army | null;
+}
+
 /** A stack of regiments on one tile. At most one army per tile. */
 export interface Army {
   id: ArmyId;
@@ -234,6 +266,11 @@ export interface Army {
    * then (cleared at the start of the owner's turn). Absent otherwise.
    */
   fled?: true;
+  /**
+   * Landed from a fleet this turn: it can't attack or lay siege until its
+   * owner's next turn (cleared then). Absent otherwise.
+   */
+  landed?: true;
 }
 
 /**
@@ -393,6 +430,10 @@ export interface GameState {
   nextOfferNumber: number;
   /** By faction: the turn until which AIs refuse its offers, after it broke faith. */
   distrust: Record<FactionId, number>;
+  /** Fleets on the sea, each with the army it carries, if any (see systems/boats.ts). */
+  fleets: Record<FleetId, Fleet>;
+  nextFleetNumber: number;
+  nextBoatNumber: number;
   /** Used to give each new city and army a unique id. */
   nextCityNumber: number;
   nextArmyNumber: number;
@@ -504,6 +545,21 @@ export function armiesOf(state: GameState, factionId: FactionId): Army[] {
 
 export function armyAt(state: GameState, tile: TileId): Army | undefined {
   return Object.values(state.armies).find((a) => a.tile === tile);
+}
+
+/**
+ * A faction's armies, ashore and aboard its fleets: for everything that counts
+ * or pays for every regiment it has (upkeep, the scoreboard, generals, caps).
+ * Anything about the map (sight, battles, zone of control) wants armiesOf.
+ */
+export function allArmiesOf(state: GameState, factionId: FactionId): Army[] {
+  const aboard = Object.values(state.fleets).flatMap((f) => (f.owner === factionId && f.cargo ? [f.cargo] : []));
+  return [...armiesOf(state, factionId), ...aboard];
+}
+
+/** Every army in the game, ashore and aboard (see allArmiesOf). */
+export function everyArmy(state: GameState): Army[] {
+  return [...Object.values(state.armies), ...Object.values(state.fleets).flatMap((f) => (f.cargo ? [f.cargo] : []))];
 }
 
 export function armySoldiers(army: Army): number {

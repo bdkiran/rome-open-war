@@ -2,10 +2,11 @@ import type { GameContext } from "@/core/context.js";
 import { GENERALS } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
 import { TAX_RATES } from "@/data/economy.js";
+import { BOAT } from "@/data/boats.js";
 import { SCOUT } from "@/data/scouts.js";
 import { VICTORY } from "@/data/gameSetup.js";
 import {
-  armiesOf,
+  allArmiesOf,
   armySoldiers,
   cityAt,
   citiesOf,
@@ -85,7 +86,7 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
   const rows = state.factions.filter((faction) => !isRebels(faction.id)).map((faction) => {
     const alive = faction.alive;
     const held = alive && keysInPlay ? keyCitiesHeld(state, faction.id) : 0;
-    const soldiers = armiesOf(state, faction.id).reduce((sum, a) => sum + armySoldiers(a), 0);
+    const soldiers = allArmiesOf(state, faction.id).reduce((sum, a) => sum + armySoldiers(a), 0);
     const classes = [faction.id === current.id ? "current" : "", alive ? "" : "defeated"].filter(Boolean).join(" ");
     return `
       <tr${classes ? ` class="${classes}"` : ""}${faction.id === current.id ? ' aria-current="true"' : ""}>
@@ -135,8 +136,9 @@ function moneyBreakdown(ctx: GameContext, state: GameState, factionId: FactionId
       </tr>`;
   }).join("");
 
-  const armies = armiesOf(state, factionId).map((army) => {
-    const where = cityAt(state, army.tile)?.name ?? placeName(state, army.tile).replace(/^(at|near|in) /, "");
+  const armies = allArmiesOf(state, factionId).map((army) => {
+    const aboard = state.tiles[army.tile].terrain === "water";
+    const where = aboard ? "At sea" : cityAt(state, army.tile)?.name ?? placeName(state, army.tile).replace(/^(at|near|in) /, "");
     const cost = army.regiments.reduce((sum, r) => sum + regimentUpkeep(r), 0);
     const hired = army.regiments.filter((r) => r.mercenary);
     const hiredCost = hired.reduce((sum, r) => sum + regimentUpkeep(r), 0);
@@ -159,6 +161,14 @@ function moneyBreakdown(ctx: GameContext, state: GameState, factionId: FactionId
         <td class="amount negative">−${formatNumber(scouts * SCOUT.upkeep)}</td>
       </tr>`;
 
+  const boats = Object.values(state.fleets).filter((f) => f.owner === factionId).flatMap((f) => f.boats);
+  const boatRow = boats.length === 0 ? "" : `
+      <tr>
+        <th scope="row">Boats</th>
+        <td class="how">${boats.length} boat${boats.length === 1 ? "" : "s"}</td>
+        <td class="amount negative">−${formatNumber(boats.reduce((sum, b) => sum + BOAT.upkeep(b.tier), 0))}</td>
+      </tr>`;
+
   const income = factionIncome(ctx, state, factionId);
   const upkeep = factionUpkeep(state, factionId);
   return `
@@ -170,7 +180,7 @@ function moneyBreakdown(ctx: GameContext, state: GameState, factionId: FactionId
     </table>
     <table>
       <caption>Upkeep</caption>
-      ${armies || scoutRow ? `${armies}${scoutRow}` : `<tr><td colspan="3">No armies.</td></tr>`}
+      ${armies || scoutRow || boatRow ? `${armies}${scoutRow}${boatRow}` : `<tr><td colspan="3">No armies.</td></tr>`}
       <tr class="sum"><th scope="row">Total</th><td></td><td class="amount negative">−${formatNumber(Math.round(upkeep))}</td></tr>
     </table>
     <p class="net">Each turn: ${signed(Math.round(income - upkeep))} gold</p>

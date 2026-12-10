@@ -41,6 +41,7 @@ export function canBesiege(ctx: GameContext, state: GameState, factionId: Factio
   const army = state.armies[armyId];
   if (!army || army.owner !== factionId) return { ok: false, reason: "That army isn't yours." };
   if (besiegedCity(state, army)) return { ok: false, reason: SHUT_IN };
+  if (army.landed) return { ok: false, reason: "The army landed this turn: it can lay siege next turn." };
   const city = besiegeTargets(ctx, state, army).find((c) => c.tile === cityTile);
   if (!city) return { ok: false, reason: "Armies can only besiege an enemy city next to them." };
   if (city.besiegedBy === factionId) return { ok: false, reason: `You're already besieging ${city.name}.` };

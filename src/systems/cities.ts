@@ -337,6 +337,14 @@ function coastTiles(ctx: GameContext, state: GameState, city: City): Set<TileId>
 }
 
 /**
+ * A city's coast, nearest the city first (ties the same way every game):
+ * where its finished boats are launched.
+ */
+export function coastByDistance(ctx: GameContext, state: GameState, city: City): TileId[] {
+  return [...coastTiles(ctx, state, city)].sort((a, b) => ctx.topology.distance(city.tile, a) - ctx.topology.distance(city.tile, b) || (a < b ? -1 : 1));
+}
+
+/**
  * Where a city's port stands on the map: the sea tile of its coast nearest
  * the city (ties go the same way every game), or null for a city with no
  * coast. Only the map uses it.
@@ -711,6 +719,8 @@ export function eliminateIfDefeated(state: GameState, factionId: FactionId): Gam
 
   const armies = Object.fromEntries(Object.entries(state.armies).filter(([, a]) => a.owner !== factionId));
   const scouts = Object.fromEntries(Object.entries(state.scouts).filter(([, s]) => s.owner !== factionId));
+  // Its fleets go with it, and any army aboard.
+  const fleets = Object.fromEntries(Object.entries(state.fleets).filter(([, f]) => f.owner !== factionId));
   const cities = { ...state.cities };
   const freed: City[] = [];
   for (const city of Object.values(state.cities)) {
@@ -724,7 +734,7 @@ export function eliminateIfDefeated(state: GameState, factionId: FactionId): Gam
   const relations = Object.fromEntries(
     Object.entries(state.relations).map(([key, r]) => [key, key.split("|").includes(factionId) ? { ...r, alliance: false, trade: false } : r]),
   );
-  let next = updateFaction({ ...state, armies, scouts, cities, diplomats, offers, relations }, factionId, (f) => ({ ...f, alive: false }));
+  let next = updateFaction({ ...state, armies, scouts, fleets, cities, diplomats, offers, relations }, factionId, (f) => ({ ...f, alive: false }));
   next = addLog(next, `${faction.name} has fallen.`, { kind: "war", factions: [factionId], major: true, chronicle: true });
   for (const city of freed) next = addLog(next, `The siege of ${city.name} is over.`, { kind: "siege", factions: [city.owner] });
   return next;

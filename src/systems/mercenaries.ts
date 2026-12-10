@@ -1,4 +1,5 @@
 import {
+  allArmiesOf,
   addLog,
   armiesOf,
   armyAt,
@@ -181,5 +182,5 @@ export function refillMercenaries(state: GameState): GameState {
 
 /** Mercenary regiments a faction has in the field. */
 export function mercenaryRegiments(state: GameState, factionId: FactionId): number {
-  return armiesOf(state, factionId).reduce((n, a) => n + a.regiments.filter((r) => r.mercenary).length, 0);
+  return allArmiesOf(state, factionId).reduce((n, a) => n + a.regiments.filter((r) => r.mercenary).length, 0);
 }

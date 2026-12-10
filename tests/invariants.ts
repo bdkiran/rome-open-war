@@ -1,4 +1,5 @@
-import { armiesOf, armyAt, atWar, citiesOf, currentFaction, trading, type GameState } from "@/core/state.js";
+import { armiesOf, armyAt, atWar, citiesOf, currentFaction, everyArmy, trading, type GameState } from "@/core/state.js";
+import { BOAT } from "@/data/boats.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
 import { tradeRoutes } from "@/systems/cities.js";
 import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
@@ -70,7 +71,31 @@ export function brokenRules(state: GameState): string[] {
     }
   }
 
-  const regimentIds = Object.values(state.armies).flatMap((a) => a.regiments.map((r) => r.id));
+  // Fleets: on the sea, one a tile, at most BOAT.maxBoats boats, one army aboard at most, ashore nowhere.
+  const fleetOnTile = new Map<string, string>();
+  for (const [id, fleet] of Object.entries(state.fleets)) {
+    if (fleet.id !== id) broken.push(`${at}: fleet ${fleet.id} is filed as ${id}`);
+    const n = /^fleet(\d+)$/.exec(id);
+    if (n && Number(n[1]) >= state.nextFleetNumber) broken.push(`${at}: fleet ${id} is ahead of the counter`);
+    if (state.tiles[fleet.tile].terrain !== "water") broken.push(`${at}: ${fleet.id} is on land at ${fleet.tile}`);
+    if (armyOnTile.has(fleet.tile)) broken.push(`${at}: an army stands on ${fleet.id}'s sea tile`);
+    const other = fleetOnTile.get(fleet.tile);
+    if (other) broken.push(`${at}: ${fleet.id} and ${other} share tile ${fleet.tile}`);
+    fleetOnTile.set(fleet.tile, fleet.id);
+    if (!alive.has(fleet.owner)) broken.push(`${at}: ${fleet.id} belongs to fallen ${fleet.owner}`);
+    if (fleet.boats.length === 0 || fleet.boats.length > BOAT.maxBoats) broken.push(`${at}: ${fleet.id} has ${fleet.boats.length} boats`);
+    if (!(fleet.movementLeft >= 0 && fleet.movementLeft <= Math.max(...Object.values(BOAT.speed)))) broken.push(`${at}: ${fleet.id} has ${fleet.movementLeft} movement`);
+    const cargo = fleet.cargo;
+    if (cargo) {
+      if (cargo.owner !== fleet.owner || cargo.tile !== fleet.tile) broken.push(`${at}: ${fleet.id} carries ${cargo.id} of ${cargo.owner} at ${cargo.tile}`);
+      if (cargo.regiments.length === 0 || cargo.regiments.length > ARMY_RULES.maxRegiments) broken.push(`${at}: ${fleet.id} carries ${cargo.regiments.length} regiments`);
+      if (state.armies[cargo.id]) broken.push(`${at}: ${cargo.id} is both ashore and aboard`);
+    }
+  }
+  const boatIds = Object.values(state.fleets).flatMap((f) => f.boats.map((b) => b.id));
+  if (new Set(boatIds).size !== boatIds.length) broken.push(`${at}: a boat is in two fleets`);
+
+  const regimentIds = everyArmy(state).flatMap((a) => a.regiments.map((r) => r.id));
   if (new Set(regimentIds).size !== regimentIds.length) broken.push(`${at}: a regiment is in two armies`);
   // Ids come from the counters, so a new regiment or army (an escaped general's included) never takes a future one.
   for (const id of regimentIds) {

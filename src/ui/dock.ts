@@ -1,10 +1,11 @@
-import { armyAt, atWar, cityAt, getFaction, relationOf, type Army, type City, type Diplomat, type Faction, type GameState, type Scout, type TreatyKind } from "@/core/state.js";
+import { armyAt, armySoldiers, atWar, cityAt, getFaction, relationOf, type Army, type City, type Diplomat, type Faction, type Fleet, type GameState, type Scout, type TreatyKind } from "@/core/state.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
 import { canPropose } from "@/systems/diplomacy.js";
 import { diplomatAt } from "@/systems/diplomats.js";
 import { BUILDING_ORDER, BUILDINGS, CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
 import { experienceLevel, MAX_EXPERIENCE_LEVEL } from "@/data/experience.js";
 import { TRAIT_INFO } from "@/data/generals.js";
+import { BOAT } from "@/data/boats.js";
 import { SCOUT } from "@/data/scouts.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, regimentSize, unitName } from "@/data/units.js";
@@ -14,7 +15,7 @@ import { TAX_RATES } from "@/data/economy.js";
 import type { TileId } from "@/map/topology.js";
 import { describeAttackArmor, describeSpecials, formatNumber } from "@/render/format.js";
 import { portraitSvg } from "@/render/portraits.js";
-import { diplomatSvg, scoutSvg } from "@/render/figures.js";
+import { boatSvg, diplomatSvg, scoutSvg } from "@/render/figures.js";
 import { besiegedCity, canDisband, canMerge, disbandCity, regimentUpkeep } from "@/systems/armies.js";
 import { cityLevel } from "@/systems/buildings.js";
 import { cityStats } from "@/systems/cities.js";
@@ -24,6 +25,7 @@ import { territoryOf } from "@/systems/mercenaries.js";
 import { enterCost } from "@/systems/pathfinding.js";
 import { isRebels } from "@/data/rebels.js";
 import { scoutAt } from "@/systems/scouts.js";
+import { fleetAt, fleetSpeed } from "@/systems/boats.js";
 import { besiegeTargets, maxSupplies } from "@/systems/siege.js";
 import { canBuildWatchtower, towerOwner, towerSighter } from "@/systems/watchtowers.js";
 import { buildingSvg } from "@/ui/buildingArt.js";
@@ -77,6 +79,7 @@ export function renderDock(input: InfoPanelInput, tab: DockTab): string {
   const diplomat = input.orderedDiplomat ? input.state.diplomats[input.orderedDiplomat] : undefined;
   const city = tile ? cityAt(input.state, tile) : undefined;
   const army = tile ? armyAt(input.state, tile) : undefined;
+  const fleet = tile ? fleetAt(input.state, tile) : undefined;
 
   let selection: string;
   let middle: string;
@@ -105,6 +108,10 @@ export function renderDock(input: InfoPanelInput, tab: DockTab): string {
     selection = armyFacts(input, army);
     middle = tabbed(input, tabs, shown, armySlots(input, army, undefined));
     orders = armyOrders(input, army);
+  } else if (fleet) {
+    selection = fleetFacts(input, fleet);
+    middle = fleetSlots(input, fleet);
+    orders = emptySlots(4);
   } else {
     selection = tileFacts(input, tile);
     middle = "";
@@ -257,6 +264,44 @@ export function standing(state: GameState, a: string, b: string): string {
   const r = relationOf(state, a, b);
   const base = r.alliance ? "Ally" : "Peace";
   return r.trade ? `${base}, trade` : base;
+}
+
+/** A fleet: whose, where, its moves, upkeep and the army aboard. */
+function fleetFacts(input: InfoPanelInput, fleet: Fleet): string {
+  const { state } = input;
+  const owner = getFaction(state, fleet.owner);
+  const mine = fleet.owner === input.humanId;
+  const cargo = fleet.cargo;
+  const aboard = cargo ? `${cargo.regiments.length} regiment${cargo.regiments.length === 1 ? "" : "s"}` : "None";
+  const rows: [string, string][] = [["Aboard", aboard]];
+  const soldiers = cargo ? ` title="${formatNumber(armySoldiers(cargo))} soldiers aboard"` : "";
+  if (mine) {
+    rows.unshift(["Moves", `${fleet.movementLeft}/${fleetSpeed(fleet.boats)}`]);
+    rows.push(["Upkeep", `−${fleet.boats.reduce((n, b) => n + BOAT.upkeep(b.tier), 0)}`]);
+  }
+  const hint = !mine
+    ? ""
+    : cargo
+      ? cargo.regiments.some((r) => r.movementLeft <= 0) ? "Boarded this turn: it lands next turn." : "Right-click a highlighted shore to land (it takes the army's turn)."
+      : "Right-click a highlighted sea tile to sail. An army boards from the shore next to it.";
+  return `
+    <div class="dock-heading"><h2>Fleet</h2></div>
+    ${ownerChip(owner, `${fleet.boats.length} boat${fleet.boats.length === 1 ? "" : "s"}, at sea`)}
+    <div${soldiers}>${facts(rows)}</div>
+    ${hint ? `<p class="dock-status">${escapeHtml(hint)}</p>` : ""}`;
+}
+
+/** A fleet's boats as boxes in the middle's slots. */
+function fleetSlots(input: InfoPanelInput, fleet: Fleet): string {
+  const color = getFaction(input.state, fleet.owner)?.color ?? "#888888";
+  const boats = fleet.boats.map((b) => `
+    <div class="reg-box" title="${escapeHtml(`${BOAT.names[b.tier]}: sails ${BOAT.speed[b.tier]} sea tiles a turn, upkeep ${BOAT.upkeep(b.tier)}.`)}">
+      ${boatSvg(color, b.tier)}
+      <span class="reg-name">${escapeHtml(BOAT.names[b.tier])}</span>
+    </div>`);
+  return `
+    <div class="dock-tabs" role="tablist"><span class="dock-tab" aria-selected="true">Boats</span></div>
+    <div class="dock-slots">${fill(boats, BOAT.maxBoats)}</div>`;
 }
 
 /** A tile with no army, city or scout of yours: its terrain, whose land it is, and anything else there. */

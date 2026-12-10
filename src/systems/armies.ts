@@ -1,6 +1,7 @@
 import type { GameContext } from "@/core/context.js";
 import {
   addLog,
+  allArmiesOf,
   armiesOf,
   armyAt,
   armySoldiers,
@@ -18,6 +19,7 @@ import {
   type Regiment,
   type RegimentId,
 } from "@/core/state.js";
+import { BOAT } from "@/data/boats.js";
 import { COMBAT } from "@/data/combat.js";
 import { GENERALS } from "@/data/generals.js";
 import { SCOUT } from "@/data/scouts.js";
@@ -26,6 +28,7 @@ import { SIEGE } from "@/data/siege.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, MERCENARIES, TIERS, UNITS, regimentSize, type Tier, type UnitType } from "@/data/units.js";
 import type { TileId } from "@/map/topology.js";
+import { refreshFleets } from "@/systems/boats.js";
 import { freshMovement, hasTrait, isGeneral } from "@/systems/generals.js";
 import { costToTarget, enterCost } from "@/systems/pathfinding.js";
 import { fogged, visibleTiles } from "@/systems/vision.js";
@@ -73,11 +76,15 @@ export function regimentUpkeep(r: Regiment): number {
 /** Total gold per turn a faction pays for all its regiments, rounded. */
 export function factionUpkeep(state: GameState, factionId: FactionId): number {
   let total = 0;
-  for (const army of armiesOf(state, factionId)) {
+  // Regiments aboard a fleet pay as they would ashore.
+  for (const army of allArmiesOf(state, factionId)) {
     for (const r of army.regiments) total += regimentUpkeep(r);
   }
   total += Object.values(state.scouts).filter((s) => s.owner === factionId).length * SCOUT.upkeep;
   total += Object.values(state.diplomats).filter((d) => d.owner === factionId).length * DIPLOMAT.upkeep;
+  for (const fleet of Object.values(state.fleets)) {
+    if (fleet.owner === factionId) for (const boat of fleet.boats) total += BOAT.upkeep(boat.tier);
+  }
   return Math.round(total);
 }
 
@@ -403,17 +410,18 @@ export function zoneOfControl(ctx: GameContext, state: GameState, owner: Faction
  * of its movement, rounded down to half points. Runs at the start of its turn.
  */
 export function refreshMovement(state: GameState, factionId: FactionId): GameState {
-  const armies = { ...state.armies };
-  for (const army of armiesOf(state, factionId)) {
+  const fresh = (army: Army): Army => {
     const swift = hasTrait(army.regiments, "swift");
-    // Its turn has come: an army that withdrew or fled may withdraw again.
-    const { withdrew, fled: _fled, ...rest } = army;
+    // Its turn has come: an army that withdrew or fled may withdraw again, and one that landed may fight.
+    const { withdrew, fled: _fled, landed: _landed, ...rest } = army;
     const share = withdrew ? COMBAT.withdrawMovement : 1;
-    armies[army.id] = {
+    return {
       ...rest,
       regiments: army.regiments.map((r) => ({ ...r, movementLeft: Math.floor(freshMovement(r, swift) * share * 2) / 2, pinned: false })),
     };
-  }
+  };
+  const armies = { ...state.armies };
+  for (const army of armiesOf(state, factionId)) armies[army.id] = fresh(army);
   const scouts = { ...state.scouts };
   for (const scout of Object.values(state.scouts)) {
     if (scout.owner === factionId) scouts[scout.id] = { ...scout, movementLeft: SCOUT.movement };
@@ -422,7 +430,8 @@ export function refreshMovement(state: GameState, factionId: FactionId): GameSta
   for (const diplomat of Object.values(state.diplomats)) {
     if (diplomat.owner === factionId) diplomats[diplomat.id] = { ...diplomat, movementLeft: DIPLOMAT.movement };
   }
-  return { ...state, armies, scouts, diplomats };
+  // Fleets refill too, and so does the army aboard: with full movement, it can land.
+  return refreshFleets({ ...state, armies, scouts, diplomats }, factionId, fresh);
 }
 
 // ---- March orders -------------------------------------------------------

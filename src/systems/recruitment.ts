@@ -14,6 +14,7 @@ import {
   type Regiment,
   type RegimentId,
 } from "@/core/state.js";
+import { BOAT } from "@/data/boats.js";
 import { BUILDINGS } from "@/data/buildings.js";
 import { SCOUT } from "@/data/scouts.js";
 import { ARMY_RULES, UNIT_TYPES, UNITS, regimentSize, unitName, type Tier, type UnitType } from "@/data/units.js";
@@ -21,6 +22,8 @@ import { placeNewArmy, regimentCost, trainingCost } from "@/systems/armies.js";
 import { scoutAt } from "@/systems/scouts.js";
 import { diplomatAt } from "@/systems/diplomats.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
+import { launchBoat, launchTile } from "@/systems/boats.js";
+import { coastByDistance } from "@/systems/cities.js";
 
 /**
  * Each city has a recruitment queue shared by training and retraining. Orders
@@ -118,6 +121,26 @@ export function canTrainScout(state: GameState, factionId: FactionId, cityId: Ci
     return { ok: false, reason: "Scouts need a Market square." };
   }
   return queueCheck(state, factionId, cityId, 1, SCOUT.cost);
+}
+
+/**
+ * Whether a city can queue a boat of a tier: a Port at least that level (a
+ * Jetty builds basic boats, a Harbour advanced, a Great harbour elite), room
+ * in its queue, not besieged, and the gold.
+ */
+export function canTrainBoat(state: GameState, factionId: FactionId, cityId: CityId, tier: Tier): Check {
+  const city = state.cities[cityId];
+  if (city && city.owner === factionId && city.buildings.port < tier) {
+    const level = BUILDINGS.port.levels[tier - 1].name;
+    return { ok: false, reason: `${BOAT.names[tier]} need ${/^[AEIOU]/.test(level) ? "an" : "a"} ${level} (Port level ${tier}).` };
+  }
+  return queueCheck(state, factionId, cityId, 1, BOAT.cost(tier));
+}
+
+/** Pays for a boat and queues it. Call canTrainBoat first. */
+export function queueBoat(state: GameState, factionId: FactionId, cityId: CityId, tier: Tier): GameState {
+  const cost = BOAT.cost(tier);
+  return addOrders(state, factionId, cityId, [{ kind: "boat", tier, cost, turnsLeft: BOAT.turns }], cost);
 }
 
 /** Pays for a scout and queues it. Call canTrainScout first. */
@@ -266,6 +289,7 @@ function trainNext(ctx: GameContext, state: GameState, factionId: FactionId, cit
   const order = city.recruitQueue[index];
   if (order.kind === "scout") return trainScout(next, factionId, cityId, index);
   if (order.kind === "diplomat") return trainDiplomat(next, factionId, cityId, index);
+  if (order.kind === "boat") return trainBoat(ctx, next, factionId, cityId, index);
   if (order.kind !== "train") return next;
 
   const army = armyAt(next, city.tile);
@@ -315,6 +339,25 @@ function trainDiplomat(state: GameState, factionId: FactionId, cityId: CityId, i
   });
 }
 
+/**
+ * A queued boat takes BOAT.turns ends of turn at the front of the queue; then
+ * it's launched on the city's coast (see launchTile), or waits there if every
+ * sea tile nearby is taken.
+ */
+function trainBoat(ctx: GameContext, state: GameState, factionId: FactionId, cityId: CityId, index: number): GameState {
+  const city = state.cities[cityId];
+  const order = city.recruitQueue[index];
+  if (order.kind !== "boat") return state;
+  if (order.turnsLeft > 1) {
+    const queue = city.recruitQueue.map((o, i) => (i === index ? { ...order, turnsLeft: order.turnsLeft - 1 } : o));
+    return setCity(state, { ...city, recruitQueue: queue });
+  }
+  const tile = launchTile(ctx, state, coastByDistance(ctx, state, city), factionId);
+  if (!tile) return state;
+  const next = setCity(state, { ...city, recruitQueue: city.recruitQueue.filter((_, i) => i !== index) });
+  return launchBoat(next, factionId, tile, order.tier, city.name);
+}
+
 /** A queued scout rides out of its city, unless another of ours is still standing there: then it waits. */
 function trainScout(state: GameState, factionId: FactionId, cityId: CityId, index: number): GameState {
   const city = state.cities[cityId];
@@ -354,7 +397,7 @@ export function dropStrayRetraining(state: GameState): GameState {
 /** People the orders in a city's queue will take when they're completed. */
 export function queuedPeople(city: City): number {
   return city.recruitQueue.reduce(
-    (sum, o) => sum + (o.kind === "scout" || o.kind === "diplomat" ? 0 : o.kind === "train" ? regimentSize(o.unit) : o.soldiers) * ARMY_RULES.populationPerSoldier,
+    (sum, o) => sum + (o.kind === "scout" || o.kind === "diplomat" || o.kind === "boat" ? 0 : o.kind === "train" ? regimentSize(o.unit) : o.soldiers) * ARMY_RULES.populationPerSoldier,
     0,
   );
 }

@@ -11,7 +11,7 @@ import { isSpent } from "@/systems/armies.js";
 import { portTile, regionOwner, roadCut, roadsOf, tradeRoutes, type TradeRoute } from "@/systems/cities.js";
 import { towerOwner } from "@/systems/watchtowers.js";
 import { Camera3D } from "@/render/three/camera3d.js";
-import { buildArmy, buildCart, buildCity, buildPort, buildScout, buildDiplomat, buildShip, buildWatchtower, clashBurst, ModelLibrary, setFlagClock, WATCHTOWER_SPOT, type Figure } from "@/render/three/models.js";
+import { buildArmy, buildCart, buildCity, buildFleet, buildPort, buildScout, buildDiplomat, buildShip, buildWatchtower, clashBurst, ModelLibrary, setFlagClock, WATCHTOWER_SPOT, type Figure } from "@/render/three/models.js";
 import { hash, Terrain3D } from "@/render/three/terrain3d.js";
 import { buildSiegeWorks } from "@/render/three/town.js";
 
@@ -49,6 +49,10 @@ const PORT_OFFSHORE = 0.55;
 const SEA_LANE = { color: "#a9d8e8", width: 1.6, lift: 0.9, opacity: 0.35 };
 /** Trading ships: their size, and their speed in map units a second. */
 const SHIP_SCALE = 0.9;
+/** A fleet's figure: bigger than the trade ships, so it reads as a piece. */
+const FLEET_SCALE = 2.6;
+/** Seconds a fleet takes to glide to the tile it sailed to. */
+const FLEET_SAIL_SECONDS = 0.9;
 const SHIP_SPEED = 16;
 /** Trading carts on the roads: their size, their speed, and how far short of each town they turn round. */
 const CART_SCALE = 1.1;
@@ -121,6 +125,8 @@ export class MapView3D {
    * middle of their tile. One on a tile with an army or a city is inside it
    * and isn't drawn (the bottom bar's Agents tab shows it).
    */
+  /** Fleets on the sea, rebuilt when their boats or cargo change, gliding from tile to tile. */
+  private readonly fleets = new Map<string, { look: string; object: THREE.Object3D; tile: TileId; from: THREE.Vector3; to: THREE.Vector3; start: number }>();
   private readonly scouts = new Map<string, { key: string; figure: Figure; tile: TileId; position: THREE.Vector3; walk: Walk | null }>();
   /** Battle clashes playing on the map. */
   private readonly clashes: { object: THREE.Object3D; update(progress: number): void; start: number }[] = [];
@@ -203,6 +209,7 @@ export class MapView3D {
     this.syncPorts(state);
     this.syncArmies(state, view, time, delta);
     this.syncScouts(state, view, time, delta);
+    this.syncFleets(state, view, time);
     this.syncClashes(time);
 
     this.renderer.render(this.scene, this.camera.three);
@@ -1065,6 +1072,50 @@ export class MapView3D {
       if (shown.has(id)) continue;
       this.scene.remove(entry.figure.object);
       this.scouts.delete(id);
+    }
+  }
+
+  /** Draws every fleet in sight: one figure per fleet, gliding to its new tile when it sails. */
+  private syncFleets(state: GameState, view: ViewState, time: number): void {
+    const shown = new Set<string>();
+    for (const fleet of Object.values(state.fleets)) {
+      if (view.visible && fleet.owner !== view.activeFaction && !view.visible.has(fleet.tile)) continue;
+      shown.add(fleet.id);
+      const look = `${fleet.boats.length}|${fleet.cargo ? 1 : 0}`;
+      const target = this.terrain.top(fleet.tile);
+      let entry = this.fleets.get(fleet.id);
+      if (entry && entry.look !== look) {
+        this.scene.remove(entry.object);
+        const object = buildFleet(getFaction(state, fleet.owner)?.color ?? "#888888", fleet.boats.length, !!fleet.cargo);
+        object.scale.setScalar(FLEET_SCALE);
+        object.rotation.y = entry.object.rotation.y;
+        this.scene.add(object);
+        entry = { ...entry, look, object };
+        this.fleets.set(fleet.id, entry);
+      }
+      if (!entry) {
+        const object = buildFleet(getFaction(state, fleet.owner)?.color ?? "#888888", fleet.boats.length, !!fleet.cargo);
+        object.scale.setScalar(FLEET_SCALE);
+        object.rotation.y = (hash(fleet.id) % 6) * (Math.PI / 3);
+        this.scene.add(object);
+        entry = { look, object, tile: fleet.tile, from: target.clone(), to: target.clone(), start: time };
+        this.fleets.set(fleet.id, entry);
+      }
+      if (entry.tile !== fleet.tile) {
+        entry.from = entry.object.position.clone();
+        entry.to = target.clone();
+        entry.start = time;
+        entry.tile = fleet.tile;
+        // Bow toward where it's going (the model sails along +x).
+        entry.object.rotation.y = Math.atan2(-(entry.to.z - entry.from.z), entry.to.x - entry.from.x);
+      }
+      const t = Math.min(1, (time - entry.start) / FLEET_SAIL_SECONDS);
+      entry.object.position.lerpVectors(entry.from, entry.to, t * t * (3 - 2 * t));
+    }
+    for (const [id, entry] of this.fleets) {
+      if (shown.has(id)) continue;
+      this.scene.remove(entry.object);
+      this.fleets.delete(id);
     }
   }
 

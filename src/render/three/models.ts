@@ -558,6 +558,34 @@ export function buildShip(color: string): THREE.Object3D {
 }
 
 /**
+ * A fleet on the map, sailing along +x: a warship-sized ship in the owner's
+ * colour, one smaller ship astern for each further boat (up to two shown),
+ * and, while it carries an army, a row of shields along the deck.
+ */
+export function buildFleet(color: string, boats: number, carrying: boolean): THREE.Object3D {
+  const g = new THREE.Group();
+  const flagship = buildShip(color);
+  g.add(flagship);
+  for (let i = 1; i < Math.min(boats, 3); i++) {
+    const escort = buildShip(color);
+    escort.scale.setScalar(0.7);
+    escort.position.set(-9 * i, 0, i % 2 ? 6 : -6);
+    g.add(escort);
+  }
+  if (carrying) {
+    for (let x = -4; x <= 4; x += 2) {
+      for (const z of [-1.6, 1.6]) {
+        const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.3, 8), mat(color));
+        shield.rotation.x = Math.PI / 2;
+        shield.position.set(x, 2.6, z);
+        g.add(shield);
+      }
+    }
+  }
+  return g;
+}
+
+/**
  * A trading cart, heading along +x: an ox in front, and behind it a cart on
  * two wheels with a covered load in the owner's colour. About 12 long in
  * model units, standing on y = 0.

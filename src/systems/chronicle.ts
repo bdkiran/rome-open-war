@@ -3,7 +3,7 @@
  * soldiers every round) and the game's key moments (added through addLog with
  * `chronicle`), shown when the game ends.
  */
-import { armySoldiers, getFaction, type FactionId, type GameState, type HistorySnapshot } from "@/core/state.js";
+import { everyArmy, armySoldiers, getFaction, type FactionId, type GameState, type HistorySnapshot } from "@/core/state.js";
 import { isRebels } from "@/data/rebels.js";
 
 /** Each faction's cities and soldiers now. The rebels and factions with nothing are left out. */
@@ -13,7 +13,7 @@ export function snapshotOf(state: GameState): HistorySnapshot {
   for (const city of Object.values(state.cities)) {
     if (!isRebels(city.owner)) cities[city.owner] = (cities[city.owner] ?? 0) + 1;
   }
-  for (const army of Object.values(state.armies)) {
+  for (const army of everyArmy(state)) {
     if (!isRebels(army.owner)) soldiers[army.owner] = (soldiers[army.owner] ?? 0) + armySoldiers(army);
   }
   return { turn: state.turn, cities, soldiers };
