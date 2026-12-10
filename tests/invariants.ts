@@ -168,6 +168,10 @@ export function brokenRules(state: GameState): string[] {
     if (!STANCES.includes(battle.attackerStance) || !STANCES.includes(battle.defenderStance)) {
       broken.push(`${at}: battle ${battle.id} has stances ${battle.attackerStance} / ${battle.defenderStance}`);
     }
+    // Its account: each moment in a round that was fought.
+    for (const e of battle.events) {
+      if (e.round < 1 || e.round > battle.rounds) broken.push(`${at}: battle ${battle.id} tells of round ${e.round} of ${battle.rounds}`);
+    }
   }
   return broken;
 }

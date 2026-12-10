@@ -209,6 +209,23 @@ export interface PendingAttack {
 /** Soldiers of each unit type, e.g. { spearmen: 300, cavalry: 100 }. */
 export type Forces = Partial<Record<UnitType, number>>;
 
+/**
+ * A moment in a battle, for the result's account of how it went:
+ * - broke: the unit lost enough men to run;
+ * - shaken: it ran early, shaken by others breaking or a general's fall;
+ * - cut down: it fell to the last man (trapped, it never ran);
+ * - fell: a general fell (his bodyguard went with him).
+ */
+export interface BattleEvent {
+  /** The round it happened in, counted from 1. */
+  round: number;
+  side: "attacker" | "defender";
+  what: "broke" | "shaken" | "cut down" | "fell";
+  unit: UnitType;
+  /** The general's name, when one fell. */
+  general?: string;
+}
+
 /** What happened in one battle, kept so the player can be shown the result. */
 export interface BattleReport {
   id: number;
@@ -238,6 +255,8 @@ export interface BattleReport {
   /** How each side fought (data/combat.ts, FORMATIONS). */
   attackerStance: Stance;
   defenderStance: Stance;
+  /** Units breaking and generals falling, in the order they happened. */
+  events: BattleEvent[];
 }
 
 /** A line in the game's event log, e.g. a battle report. */

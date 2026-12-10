@@ -2051,5 +2051,6 @@ in detail, and `npm run levers` covers the economy.
 - The AI doesn't single out the player as such; it targets whoever is
   cheapest to take, and gangs up on the leader (most cities), player or not.
 - Territory can straddle a sea crossing (cosmetic).
-- The test suite plays whole games and checks invariants; there are no unit
-  tests of single rules yet, and no automated browser checks.
+- The test suite plays whole games and checks invariants, and tests single
+  rules directly (combat, sieges, order and the rest under `tests/`); there are
+  no automated browser checks.

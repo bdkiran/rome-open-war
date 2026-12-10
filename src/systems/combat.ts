@@ -7,6 +7,7 @@ import {
   getFaction,
   type Army,
   type ArmyId,
+  type BattleEvent,
   type BattleReport,
   type Check,
   type Forces,
@@ -152,6 +153,8 @@ interface Kind {
   fallen: boolean;
   /** With nowhere to flee: it never breaks, and fights to the last soldier. */
   trapped: boolean;
+  /** The general's name, on a general's bodyguard. */
+  name?: string;
 }
 
 /** Pools a side's troops into kinds, and which kind each troop belongs to. */
@@ -169,6 +172,7 @@ function kindsOf(side: readonly Troops[], stance: Stance = "steady", free?: read
       kinds.push({
         unit: t.unit, stats: inFormation(t.unit, unitStats(t.unit, tier, level), stance), drill: TIERS[tier].stats,
         soldiers: 0, start: 0, morale: morale(t.unit, tier), general: Boolean(t.general), out: false, fallen: false, trapped,
+        ...(t.general ? { name: t.general.name } : {}),
       });
     }
     kinds[i].soldiers += t.soldiers;
@@ -283,6 +287,8 @@ export interface BattleResult {
   defenderKills: number[];
   /** Rounds fought before one side broke. */
   rounds: number;
+  /** Units breaking and generals falling, in order. */
+  events: BattleEvent[];
 }
 
 /**
@@ -310,6 +316,13 @@ export function resolveBattle(
   const defendLine = lineOf(d.kinds);
   let rounds = 0;
   let attackerWins = defenderStart === 0;
+  // What happened, for the report: `now` is the round being fought, from 1.
+  const events: BattleEvent[] = [];
+  let now = 1;
+  const told = (side: BattleEvent["side"]) => (unit: UnitType, what: BattleEvent["what"]) =>
+    events.push({ round: now, side, what, unit });
+  const toldAttackers = told("attacker");
+  const toldDefenders = told("defender");
   // What each kind has dealt, for sharing out the kills at the end.
   const attackerDealt = a.kinds.map(() => 0);
   const defenderDealt = d.kinds.map(() => 0);
@@ -324,20 +337,26 @@ export function resolveBattle(
   battle: while (attackerStart > 0 && defenderStart > 0) {
     // A general on the line may fall: his side is shaken, and may break.
     if (rng) {
-      for (const line of [attackLine, defendLine]) {
+      for (const [line, side, tell] of [[attackLine, "attacker", toldAttackers], [defendLine, "defender", toldDefenders]] as const) {
         for (const k of line.kinds) {
           if (!k.general || k.out || rng.next() >= GENERALS.fallPerRound) continue;
           k.out = k.fallen = true;
           k.soldiers = 0;
+          events.push({ round: now, side, what: "fell", unit: k.unit, ...(k.name ? { general: k.name } : {}) });
           for (const u of line.units) if (!u.broken) u.shaken += GENERALS.deathShock;
-          breakUnits(line);
+          breakUnits(line, tell);
         }
       }
-      if (decided()) break;
+      // Lost to a general's fall at the start of a round: that round counts as fought.
+      if (decided()) {
+        rounds = now;
+        break;
+      }
     }
     const attackLuck = luck();
     const defendLuck = luck();
     const round = rounds++;
+    now = rounds;
     const melee = round >= phase;
     const attackFactor = (attackLuck / edge) * (melee ? attackLead.meleeDealt : 1) * defendLead.takenWhenDefending;
     const defendFactor = defendLuck * edge * (melee ? defendLead.meleeDealt : 1);
@@ -355,10 +374,11 @@ export function resolveBattle(
       d.kinds.forEach((k, i) => (k.soldiers = Math.max(0, k.soldiers - toDefenders[i] * lasts)));
       a.kinds.forEach((k, i) => (k.soldiers = Math.max(0, k.soldiers - toAttackers[i] * lasts)));
       left -= lasts;
-      breakUnits(attackLine);
-      breakUnits(defendLine);
+      breakUnits(attackLine, toldAttackers);
+      breakUnits(defendLine, toldDefenders);
       if (decided()) break battle;
     }
+    now = rounds + 1;
     if (rounds >= COMBAT.maxRounds) {
       attackerWins = soldiersIn(d.kinds) / defenderStart < soldiersIn(a.kinds) / attackerStart;
       break;
@@ -379,6 +399,7 @@ export function resolveBattle(
     attackerKills: killsOf(attackers, a.kindOf, attackerDealt, defenderLosses),
     defenderKills: killsOf(defenders, d.kindOf, defenderDealt, attackerLosses),
     rounds,
+    events,
   };
 }
 
@@ -457,9 +478,12 @@ function nextBreak(line: Line, losses: readonly number[]): number {
 /**
  * Breaks every unit on a side at or past its breaking point: it leaves the
  * line, and each unit still fighting is shaken by COMBAT.breakShock times the
- * broken unit's share of the side, which may break it in turn.
+ * broken unit's share of the side, which may break it in turn. Tells `tell`
+ * how each went: cut down to the last man, broken early by the shaking, or
+ * broken by its losses. A bodyguard gone with its fallen general isn't told
+ * again.
  */
-function breakUnits(line: Line): void {
+function breakUnits(line: Line, tell?: (unit: UnitType, what: BattleEvent["what"]) => void): void {
   for (let again = true; again; ) {
     again = false;
     for (const u of line.units) {
@@ -467,6 +491,10 @@ function breakUnits(line: Line): void {
       const { start, lost } = unitCount(u);
       const onTheLine = u.kinds.some(onLine);
       if (onTheLine && lost < breakingPoint(line, u, start) - 1e-6) continue;
+      if (start > 0) {
+        const steady = breakingPoint(line, { ...u, shaken: 0 }, start);
+        tell?.(u.kinds[0].unit, !onTheLine || lost >= start - 1e-6 ? "cut down" : lost < steady - 1e-6 ? "shaken" : "broke");
+      }
       u.broken = true;
       for (const k of u.kinds) k.out = true;
       for (const other of line.units) if (!other.broken) other.shaken += (COMBAT.breakShock * start) / line.start;
@@ -1187,6 +1215,7 @@ export function attack(
     cityCaptured: captured,
     attackerStance: stances.attacker,
     defenderStance: stances.defender,
+    events: result.events,
   });
 }
 

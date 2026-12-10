@@ -333,6 +333,30 @@ describe("morale", () => {
     const lastOdds = estimateBattle(swords(8), defenders, trapped, 1);
     assert.ok(lastOdds.lossesIfWin > freeOdds.lossesIfWin);
   });
+  describe("the battle's account", () => {
+    const told = (r: ReturnType<typeof resolveBattle>) => r.events.map((e) => `${e.side} ${e.unit} ${e.what}`);
+
+    it("tells which units broke, and which ran early, shaken", () => {
+      const defenders: Troops[] = [...regiments("militia", 6 * regimentSize("militia")), ...spears(1)];
+      const r = resolveBattle(swords(8), defenders, ROUGH, null);
+      assert.deepEqual(told(r), ["defender militia broke", "defender spearmen shaken"]);
+      assert.ok(r.events[0].round <= r.events[1].round);
+      assert.ok(r.events.every((e) => e.round >= 1 && e.round <= r.rounds));
+    });
+
+    it("tells troops with nowhere to flee were cut down", () => {
+      const defenders = spears(2);
+      const trapped: Battlefield = { ...ROUGH, escapes: { attackers: [true], defenders: defenders.map(() => false) } };
+      assert.deepEqual(told(resolveBattle(swords(8), defenders, trapped, null)), ["defender spearmen cut down"]);
+    });
+
+    it("tells a general fell, by name, before his side broke", () => {
+      const r = resolveBattle(swords(10), [bodyguard(), ...spears(3)], ROUGH, rolls(0));
+      assert.deepEqual(r.events[0], { round: 1, side: "defender", what: "fell", unit: "bodyguard", general: "Testus" });
+      assert.ok(!told(r).includes("defender bodyguard broke"), "his bodyguard isn't told again");
+      assert.equal(told(r).at(-1), "defender spearmen shaken", "shaken by his fall, they ran early");
+    });
+  });
 });
 
 describe("battle stances", () => {
