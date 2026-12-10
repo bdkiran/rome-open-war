@@ -20,7 +20,7 @@ import { REBELS } from "@/data/rebels.js";
 import { placeNewArmy } from "@/systems/armies.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
 import { battlefieldAt, resolveBattle } from "@/systems/combat.js";
-import { reportFallen } from "@/systems/generals.js";
+import { reportFallen, woundGenerals } from "@/systems/generals.js";
 import { rebelMilitia, rebelRegiments } from "@/systems/rebels.js";
 import { isKeyCity } from "@/systems/victory.js";
 
@@ -284,9 +284,9 @@ export function revolt(state: GameState, city: City): GameState {
       if (kept.length > 0) armies[garrison.id] = { ...garrison, regiments: kept };
       else delete armies[garrison.id];
       const fallen = Math.min(result.attackerLosses, city.population - 1);
+      next = woundGenerals({ ...next, armies }, garrison.regiments.filter((_, i) => result.defenderWounded[i]), `at ${city.name}`, [owner]);
       next = {
         ...next,
-        armies,
         cities: {
           ...next.cities,
           [city.id]: { ...city, unrestTurns: 0, cowedOn: next.turn, population: city.population - fallen },

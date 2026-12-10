@@ -163,6 +163,14 @@ export function brokenRules(state: GameState): string[] {
     if (isRebels(pending.defender)) broken.push(`${at}: an attack waits on the Rebels, who never answer`);
   }
 
+  // Generals: a living general has fewer wounds than hit points (the last blow kills him).
+  for (const army of Object.values(state.armies)) {
+    for (const r of army.regiments) {
+      const wounds = r.general?.wounds ?? 0;
+      if (wounds < 0 || wounds >= GENERALS.hitPoints) broken.push(`${at}: general ${r.general?.name} lives with ${wounds} wounds`);
+    }
+  }
+
   // Battle stances: every battle fought records a valid stance for each side.
   for (const battle of state.battles) {
     if (!STANCES.includes(battle.attackerStance) || !STANCES.includes(battle.defenderStance)) {

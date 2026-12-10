@@ -60,10 +60,17 @@ export const GENERALS = {
   /** Taken off the morale of every unit still fighting on his side when a general falls. */
   deathShock: 0.25,
   /**
-   * A bodyguard outrides the pursuit: when a beaten army flees, its share of
-   * the rout's losses is multiplied by this (0 = it loses no riders fleeing).
+   * Times a general can be struck down in battle (the per-round roll): each
+   * but the last only wounds him, and he's carried off the field with his
+   * bodyguard, riders kept; the last kills him. Wounds never heal.
    */
-  bodyguardRoutShare: 0,
+  hitPoints: 2,
+  /**
+   * Riders a general gets away with when the pursuit would cut his bodyguard
+   * down and he has a hit point to spare: the rout wounds him instead, as a
+   * blow in battle does.
+   */
+  routEscapeRiders: 10,
   /** Fierce: his army's melee blows deal this much more, e.g. 0.15 = +15%. */
   fierce: 0.15,
   /** Stubborn: his army takes this much less when it defends. */

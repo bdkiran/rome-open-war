@@ -613,13 +613,17 @@ back at the start of each of your turns, free, while it's in your own
 territory; abroad it stays as worn down as it is. He's paid a
 flat 6 gold a turn in wages. While he's on the field he **steadies** his
 side: every unit in the battle gets +10% morale (several generals on a side
-don't add up). Each round he may **fall**, about 5% of the time over a
-battle of usual length (more in long ones), and his bodyguard goes with
-him: his side loses his +10%, and every unit still fighting is **shaken**
-by another 25%, which can break it. He also dies if his
-bodyguard is wiped out, as when his whole army is destroyed. When his army is
-beaten and flees, his bodyguard **outrides the pursuit**: it loses no
-riders on the way. A side that loses a general in a battle
+don't add up). Each round he may be **struck down**, about 5% of the time
+over a battle of usual length (more in long ones). The first time, he's
+**wounded**: carried off the field with his bodyguard, riders kept. The
+second time, he **falls**, and his bodyguard with him. Either way his side
+loses his +10%, and every unit still fighting is **shaken** by another 25%,
+which can break it. A wound never heals: his card marks him Wounded. He
+also dies if his bodyguard is wiped out, as when his whole army is
+destroyed. When his army is beaten and flees, his bodyguard loses riders on
+the way like any regiment; if the pursuit would cut it down, he gets away
+**wounded** with 10 riders instead, unless he's wounded already. His
+bodyguard never merges with another general's. A side that loses a general in a battle
 doesn't gain a new one from it.
 
 He starts with one trait, and each battle his side wins may teach him
@@ -737,7 +741,7 @@ A battle is fought in **rounds**:
 
 The battle result tells **how it went**, round by round: each unit that
 broke, ran early because it was shaken, or was cut down to the last man, and
-any general who fell.
+any general wounded or fallen.
 
 **Routs.** A beaten army **flees** up to 3 tiles **toward home**: to its
 nearest own city in reach, or else to a tile nearer to one, as far from the

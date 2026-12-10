@@ -110,6 +110,8 @@ function howItWent(events: readonly BattleEvent[], playerSide: BattleEvent["side
     const text =
       e.what === "fell"
         ? `${whose === "your" ? "Your" : "Their"} general${e.general ? ` ${escapeHtml(e.general)}` : ""} fell, and his side was shaken.`
+        : e.what === "wounded"
+          ? `${whose === "your" ? "Your" : "Their"} general${e.general ? ` ${escapeHtml(e.general)}` : ""} was wounded and carried off the field, and his side was shaken.`
         : e.what === "cut down"
           ? `${capital(whose)} ${unit} were cut down to the last man.`
           : e.what === "shaken"

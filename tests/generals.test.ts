@@ -84,17 +84,13 @@ describe("a general's traits", () => {
     );
   });
 
-  it("his bodyguard outrides the pursuit: it takes only part of its share of the rout", () => {
+  it("his bodyguard takes its share of the rout like any regiment: no outriding the pursuit", () => {
     const guard = general(["fierce"]);
     const foot = regiment("militia");
-    const total = guard.soldiers + foot.soldiers;
-    const losses = Math.round(total / 2);
-    const [guardLeft, footLeft] = routSpread([guard, foot], losses);
-    const [plainLeft] = routSpread([{ ...guard, general: undefined }, foot], losses);
-    const share = guard.soldiers - plainLeft;
-    assert.ok(share > 0);
-    assert.equal(guard.soldiers - guardLeft, Math.round(share * GENERALS.bodyguardRoutShare));
-    assert.equal(footLeft, routSpread([{ ...guard, general: undefined }, foot], losses)[1], "the spared riders aren't passed on");
+    const losses = Math.round((guard.soldiers + foot.soldiers) / 2);
+    assert.deepEqual(routSpread([guard, foot], losses), routSpread([{ ...guard, general: undefined }, foot], losses));
+    const [guardLeft] = routSpread([guard, foot], losses);
+    assert.ok(guardLeft < guard.soldiers);
   });
 
   it("Wary: his beaten army loses fewer while it flees", () => {
@@ -231,13 +227,35 @@ describe("gaining and losing generals", () => {
   });
 
   it("he dies with his bodyguard, and both sides hear of it", () => {
-    const { state, attacker, target } = standoff([general(["fierce"], 10), regiment("militia", 10)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
+    const wounded = { ...general(["fierce"], 10), general: { name: "Testus", traits: ["fierce" as GeneralTrait], wounds: GENERALS.hitPoints - 1 } };
+    const { state, attacker, target } = standoff([wounded, regiment("militia", 10)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
     const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
     assert.ok(result.ok);
     assert.equal(generalCount(result.state, "rome"), 0);
     const entry = result.state.log.find((e) => e.text.startsWith("Testus fell"))!;
     assert.equal(entry.major, false, "only the two sides hear of it");
     assert.deepEqual(entry.factions, ["rome", "carthage"]);
+  });
+
+  it("the rout wounds him rather than cutting him down, unless he's wounded already", () => {
+    const beaten = (wounds: number) => {
+      const guard = { ...general(["fierce"], 6), general: { name: "Testus", traits: ["fierce" as GeneralTrait], wounds } };
+      const mine = [guard, regiment("spearmen"), regiment("spearmen"), regiment("spearmen")];
+      const theirs = Array.from({ length: 8 }, () => regiment("cavalry"));
+      const { state, attacker, target } = standoff(theirs, mine);
+      const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
+      assert.ok(result.ok);
+      const after = Object.values(result.state.armies).flatMap((a) => a.regiments).find((r) => r.id === guard.id);
+      return { after, log: result.state.log.map((e) => e.text) };
+    };
+    const fresh = beaten(0);
+    assert.ok(fresh.after, "he got away");
+    assert.equal(fresh.after!.general!.wounds, 1);
+    assert.ok(fresh.after!.soldiers <= GENERALS.routEscapeRiders);
+    assert.ok(fresh.log.some((t) => t.startsWith("Testus was wounded")));
+    const scarred = beaten(GENERALS.hitPoints - 1);
+    assert.equal(scarred.after, undefined, "a wounded general caught in the rout dies");
+    assert.ok(scarred.log.some((t) => t.startsWith("Testus fell")));
   });
 
   it("a side that lost a general in the battle doesn't raise a new one from it", () => {

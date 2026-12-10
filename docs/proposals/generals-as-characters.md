@@ -4,8 +4,8 @@
   (Command, Loyalty, Authority); traits from deeds; an event deck; rebellion; aging and
   death; historical generals at the start. No retinue or
   followers: nothing extra to manage.
-- **Builds on:** [Generals live longer](generals-live-longer.md) (two hit points, no more
-  outriding the pursuit), which comes first.
+- **Builds on:** generals' two hit points (built: `docs/DECISIONS.md`, "Generals have two
+  hit points").
 - **Replaces:** the Generals and politics proposal (triumphs and ambition). Its triumph is
   kept as a way to raise Loyalty, and its ambition clock becomes low Loyalty.
 - **Decides:** what a general is beyond his traits, how he changes over a game, and how a
@@ -26,7 +26,7 @@ each battle (`data/generals.ts`, `systems/generals.ts`).
 - **Generals die young.** A fallen general lived a median of 8 turns in the last
   measurement (`docs/DECISIONS.md`, Generals), and the median general ends with one trait.
   Most die with their army, routed or stormed. A story needs a general who lives long
-  enough to have one: [Generals live longer](generals-live-longer.md) comes first.
+  enough to have one: two hit points are built (lifetimes 7–8 → 9 turns).
   Lifetimes are watched in every step below.
 - **Traits are all good.** A general only gets better, so nothing about him is a choice or
   a risk.
@@ -151,7 +151,7 @@ AI's treasury. `SAVE_VERSION` is bumped where `General` changes.
 
 1. **Stats.** `General` gains `command`, `authority`, `loyalty` and `born`. Fierce,
    Stubborn and Drillmaster fold into the stats; Command calibrated to today's worth. The
-   general's card shows the three numbers. A wounded general (from Generals live longer)
+   general's card shows the three numbers. A wounded general
    gains *Scarred* (e.g. −1 Command, +1 Authority).
 2. **Traits from deeds.** Good and bad traits as stat changes, from the triggers above.
 3. **Aging, death and historical generals.**
@@ -160,6 +160,6 @@ AI's treasury. `SAVE_VERSION` is bumped where `General` changes.
 
 ## Open questions for review
 
-- If lifetimes still come out short after Generals live longer, should high Command also
+- If lifetimes still come out short with two hit points (9 turns), should high Command also
   lower a general's chance to fall?
 - How many disloyal generals should there be in a typical game, and how many rebellions: rare and dramatic (a few a game), or a steady pressure?

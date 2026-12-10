@@ -250,7 +250,7 @@ describe("a battle", () => {
 
 describe("morale", () => {
   const lost = (left: readonly number[], side: readonly Troops[], i: number) => 1 - left[i] / side[i].soldiers;
-  const bodyguard = (): Troops => ({ unit: "bodyguard", soldiers: GENERALS.bodyguardSize, general: { name: "Testus", traits: [] } });
+  const bodyguard = (wounds = 0): Troops => ({ unit: "bodyguard", soldiers: GENERALS.bodyguardSize, general: { name: "Testus", traits: [], wounds } });
   const spears = (n: number) => regiments("spearmen", n * regimentSize("spearmen"));
   const swords = (n: number) => regiments("swordsmen", n * regimentSize("swordsmen"));
   /** Dice that roll `first` once, then 0.5 (no luck either way) for ever. */
@@ -297,17 +297,27 @@ describe("morale", () => {
   });
 
   it("shakes his side hard when a general falls, and his bodyguard goes with him", () => {
-    const defenders: Troops[] = [bodyguard(), ...spears(3)];
+    const defenders: Troops[] = [bodyguard(GENERALS.hitPoints - 1), ...spears(3)];
     const fell = resolveBattle(swords(10), defenders, ROUGH, rolls(0));
     const stood = resolveBattle(swords(10), defenders, ROUGH, rolls(0.5));
     assert.equal(fell.defenderSoldiers[0], 0);
     assert.ok(stood.defenderSoldiers[0] > 0);
+    assert.deepEqual(fell.defenderWounded, [false, false, false, false]);
     const shaken = morale("spearmen") - GENERALS.deathShock;
     assert.ok(Math.abs(lost(fell.defenderSoldiers, defenders, 1) - shaken) < 0.01, `spearmen lost ${lost(fell.defenderSoldiers, defenders, 1).toFixed(3)}`);
   });
 
-  it("can lose a battle by a general's fall", () => {
+  it("wounds a general struck down the first time: carried off with his riders, his side shaken the same", () => {
     const defenders: Troops[] = [bodyguard(), ...spears(3)];
+    const hit = resolveBattle(swords(10), defenders, ROUGH, rolls(0));
+    assert.equal(hit.defenderSoldiers[0], GENERALS.bodyguardSize, "his bodyguard rode off with him, riders kept");
+    assert.deepEqual(hit.defenderWounded, [true, false, false, false]);
+    const shaken = morale("spearmen") - GENERALS.deathShock;
+    assert.ok(Math.abs(lost(hit.defenderSoldiers, defenders, 1) - shaken) < 0.01, `spearmen lost ${lost(hit.defenderSoldiers, defenders, 1).toFixed(3)}`);
+  });
+
+  it("can lose a battle by a general's fall", () => {
+    const defenders: Troops[] = [bodyguard(GENERALS.hitPoints - 1), ...spears(3)];
     const turned = [2, 3, 4, 5, 6, 7, 8].some((n) =>
       !resolveBattle(swords(n), defenders, ROUGH, rolls(0.5)).attackerWins && resolveBattle(swords(n), defenders, ROUGH, rolls(0)).attackerWins);
     assert.ok(turned);
@@ -350,8 +360,14 @@ describe("morale", () => {
       assert.deepEqual(told(resolveBattle(swords(8), defenders, trapped, null)), ["defender spearmen cut down"]);
     });
 
-    it("tells a general fell, by name, before his side broke", () => {
+    it("tells a general was wounded the first time he's struck down", () => {
       const r = resolveBattle(swords(10), [bodyguard(), ...spears(3)], ROUGH, rolls(0));
+      assert.deepEqual(r.events[0], { round: 1, side: "defender", what: "wounded", unit: "bodyguard", general: "Testus" });
+      assert.ok(!told(r).includes("defender bodyguard broke") && !told(r).includes("defender bodyguard cut down"), "his bodyguard isn't told again");
+    });
+
+    it("tells a general fell, by name, before his side broke", () => {
+      const r = resolveBattle(swords(10), [bodyguard(GENERALS.hitPoints - 1), ...spears(3)], ROUGH, rolls(0));
       assert.deepEqual(r.events[0], { round: 1, side: "defender", what: "fell", unit: "bodyguard", general: "Testus" });
       assert.ok(!told(r).includes("defender bodyguard broke"), "his bodyguard isn't told again");
       assert.equal(told(r).at(-1), "defender spearmen shaken", "shaken by his fall, they ran early");
