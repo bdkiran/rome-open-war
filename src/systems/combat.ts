@@ -42,7 +42,7 @@ import {
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
 import { isKeyCity } from "@/systems/victory.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
-import { isGeneral, leadershipOf, reportFallen, rewardVictors } from "@/systems/generals.js";
+import { leadershipOf, reportFallen, rewardVictors, woundGenerals } from "@/systems/generals.js";
 
 // ---- Battle maths -------------------------------------------------------
 //
@@ -151,6 +151,10 @@ interface Kind {
   out: boolean;
   /** A general who fell in the battle: his bodyguard goes with him. */
   fallen: boolean;
+  /** A general struck down but not killed: carried off the field, his bodyguard with him, riders kept. */
+  wounded: boolean;
+  /** A general's wounds before the battle. */
+  wounds: number;
   /** With nowhere to flee: it never breaks, and fights to the last soldier. */
   trapped: boolean;
   /** The general's name, on a general's bodyguard. */
@@ -171,7 +175,7 @@ function kindsOf(side: readonly Troops[], stance: Stance = "steady", free?: read
       i = keys.push(key) - 1;
       kinds.push({
         unit: t.unit, stats: inFormation(t.unit, unitStats(t.unit, tier, level), stance), drill: TIERS[tier].stats,
-        soldiers: 0, start: 0, morale: morale(t.unit, tier), general: Boolean(t.general), out: false, fallen: false, trapped,
+        soldiers: 0, start: 0, morale: morale(t.unit, tier), general: Boolean(t.general), out: false, fallen: false, wounded: false, wounds: t.general?.wounds ?? 0, trapped,
         ...(t.general ? { name: t.general.name } : {}),
       });
     }
@@ -289,6 +293,9 @@ export interface BattleResult {
   rounds: number;
   /** Units breaking and generals falling, in order. */
   events: BattleEvent[];
+  /** Which attacking troops (by index) are generals wounded in the battle; the defenders' likewise. */
+  attackerWounded: boolean[];
+  defenderWounded: boolean[];
 }
 
 /**
@@ -335,14 +342,19 @@ export function resolveBattle(
     return true;
   };
   battle: while (attackerStart > 0 && defenderStart > 0) {
-    // A general on the line may fall: his side is shaken, and may break.
+    // A general on the line may be struck down: wounded and carried off while
+    // he has hit points to spare, else killed. Either way his side is shaken, and may break.
     if (rng) {
       for (const [line, side, tell] of [[attackLine, "attacker", toldAttackers], [defendLine, "defender", toldDefenders]] as const) {
         for (const k of line.kinds) {
           if (!k.general || k.out || rng.next() >= GENERALS.fallPerRound) continue;
-          k.out = k.fallen = true;
-          k.soldiers = 0;
-          events.push({ round: now, side, what: "fell", unit: k.unit, ...(k.name ? { general: k.name } : {}) });
+          k.out = true;
+          if (k.wounds + 1 < GENERALS.hitPoints) k.wounded = true;
+          else {
+            k.fallen = true;
+            k.soldiers = 0;
+          }
+          events.push({ round: now, side, what: k.wounded ? "wounded" : "fell", unit: k.unit, ...(k.name ? { general: k.name } : {}) });
           for (const u of line.units) if (!u.broken) u.shaken += GENERALS.deathShock;
           breakUnits(line, tell);
         }
@@ -400,6 +412,8 @@ export function resolveBattle(
     defenderKills: killsOf(defenders, d.kindOf, defenderDealt, attackerLosses),
     rounds,
     events,
+    attackerWounded: attackers.map((_, i) => a.kinds[a.kindOf[i]].wounded),
+    defenderWounded: defenders.map((_, i) => d.kinds[d.kindOf[i]].wounded),
   };
 }
 
@@ -444,11 +458,11 @@ function lineOf(kinds: Kind[]): Line {
   return { kinds, units, start: soldiersIn(kinds.map((k) => ({ soldiers: k.start }))) };
 }
 
-/** A unit's soldiers at the start, and lost since, leaving out a fallen general's bodyguard. */
+/** A unit's soldiers at the start, and lost since, leaving out the bodyguard of a general who fell or was carried off. */
 function unitCount(u: LineUnit): { start: number; lost: number } {
   let start = 0;
   let lost = 0;
-  for (const k of u.kinds) if (!k.fallen) { start += k.start; lost += k.start - k.soldiers; }
+  for (const k of u.kinds) if (!k.fallen && !k.wounded) { start += k.start; lost += k.start - k.soldiers; }
   return { start, lost };
 }
 
@@ -866,18 +880,12 @@ function rout(
 }
 
 /**
- * Each fleeing regiment's soldiers after the rout's `losses`: spread in
- * proportion to their size, except that a general's bodyguard outrides the
- * pursuit and takes only GENERALS.bodyguardRoutShare of its part (the rest
- * of its part isn't passed on: those riders simply get away).
+ * Each fleeing regiment's soldiers after the rout's `losses`, spread in
+ * proportion to their size. A general's bodyguard takes its share like any
+ * regiment: it no longer outrides the pursuit.
  */
 export function routSpread(fleeing: readonly Troops[], losses: number): number[] {
-  const spread = spreadLosses(fleeing.map((r) => r.soldiers), losses);
-  return spread.map((left, i) => {
-    const r = fleeing[i];
-    if (!isGeneral(r)) return left;
-    return r.soldiers - Math.round((r.soldiers - left) * GENERALS.bodyguardRoutShare);
-  });
+  return spreadLosses(fleeing.map((r) => r.soldiers), losses);
 }
 
 /** What's left of a fleeing regiment: nothing if it's down to less than COMBAT.scatterBelow of a full one. */
@@ -1176,7 +1184,9 @@ export function attack(
   const seasoned = gainExperience(routed.state, state, [...fighting, ...holding], kills);
   const place = placeName(state, target);
   let afterBattle = addLog(seasoned, report, { kind: "battle", factions: [army.owner, defender.owner] });
-  // Generals who fell in the battle (their bodyguards came out of it with no one left).
+  // Generals wounded in the battle (carried off, still alive), then those who fell (their bodyguards came out of it with no one left).
+  const wounded = [...fighting.filter((_, i) => result.attackerWounded[i]), ...holding.filter((_, i) => result.defenderWounded[i])];
+  afterBattle = woundGenerals(afterBattle, wounded, place, [army.owner, defender.owner]);
   afterBattle = reportFallen(afterBattle, [...fighting, ...holding], place, [army.owner, defender.owner]);
   // A win can make a general of the winners' leader, and teach their generals: likelier the stronger the beaten enemy was.
   const winning = won ? fighting : holding;

@@ -84,17 +84,13 @@ describe("a general's traits", () => {
     );
   });
 
-  it("his bodyguard outrides the pursuit: it takes only part of its share of the rout", () => {
+  it("his bodyguard takes its share of the rout like any regiment: no outriding the pursuit", () => {
     const guard = general(["fierce"]);
     const foot = regiment("militia");
-    const total = guard.soldiers + foot.soldiers;
-    const losses = Math.round(total / 2);
-    const [guardLeft, footLeft] = routSpread([guard, foot], losses);
-    const [plainLeft] = routSpread([{ ...guard, general: undefined }, foot], losses);
-    const share = guard.soldiers - plainLeft;
-    assert.ok(share > 0);
-    assert.equal(guard.soldiers - guardLeft, Math.round(share * GENERALS.bodyguardRoutShare));
-    assert.equal(footLeft, routSpread([{ ...guard, general: undefined }, foot], losses)[1], "the spared riders aren't passed on");
+    const losses = Math.round((guard.soldiers + foot.soldiers) / 2);
+    assert.deepEqual(routSpread([guard, foot], losses), routSpread([{ ...guard, general: undefined }, foot], losses));
+    const [guardLeft] = routSpread([guard, foot], losses);
+    assert.ok(guardLeft < guard.soldiers);
   });
 
   it("Wary: his beaten army loses fewer while it flees", () => {

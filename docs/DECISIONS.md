@@ -1245,6 +1245,26 @@ so.
   chose 1,000. No log entry at setup: a turn-1 report from 16 factions would
   be noise. (Raising starting gold "did little" in an earlier economy pass;
   this time buildings by turn 20 rose clear of the spread between seeds.)
+- **Generals have two hit points; bodyguards no longer outride the pursuit**
+  (`GENERALS.hitPoints` 2, `General.wounds`; the player, 2026-12-10). Generals died too
+  easily to become characters, and lone bodyguards escaping every rout were annoying to
+  chase. The first time a general is struck down in battle (the per-round roll, unchanged
+  at `fallPerRound` 0.0098, about 5% a battle) he's **wounded**: carried off with his
+  bodyguard, riders kept, his side shaken by `deathShock` as before. The second time he
+  falls. Wounds never heal (his card says Wounded). A wiped-out bodyguard still kills
+  him, wounded or not, so no general reappears elsewhere. A beaten bodyguard now takes
+  its share of the rout like any regiment (`bodyguardRoutShare` removed).
+  - **Halving the strike chance as well** (to about 2.5%) was offered: with two hit
+    points it would leave almost no deaths in battle. The player kept 5%, so being struck
+    down still shakes as many battles as before.
+  - **Measured** (8 seeds, 100 turns, open / garrisoned, against the version before):
+    a fallen general's lifetime 7 → 9 / 8 → 9 turns, generals fallen 75 → 62 / 70 → 68,
+    alive at the end 14 → 13 / 13 → 16, risen 70 → 61 / 68 → 67, battles won when led
+    62 → 62 / 60 → 63%, wages 11 → 11 / 10 → 11% of AI upkeep. Battles 338 → 293 /
+    286 → 305, cities not with first owner 41 → 42 / 40 → 42, factions fallen 9 → 8 /
+    7 → 8: within the spread between seeds. Most generals still die with their army
+    (destroyed, stormed or caught in the rout), so lives grew less than the second hit
+    point alone would suggest. No invalid orders, stuck turns or AI debt.
 - **Generals are regiments.** A general rides in his own bodyguard regiment
   (`unit: "bodyguard"`, with `Regiment.general` holding his name and traits), so he
   follows splits, marches and flight with no record of his own, the fog hides him with
@@ -1300,7 +1320,8 @@ so.
     and grant and trait chances of 20–35%. They barely moved the game or lifetimes, so
     the middle set was kept. Death chances of 5/10/20% gave lifetimes of 6/5/4 turns;
     the player chose 5%.
-  - **A bodyguard outrides the pursuit, and traits come by how hard the win was** (the
+  - **A bodyguard outrides the pursuit, and traits come by how hard the win was** (outriding
+    superseded 2026-12-10: see "Generals have two hit points" above) (the
     player found the game shallow; generals died before they became characters). When a
     beaten army flees, a bodyguard loses no riders on the way (`bodyguardRoutShare` 0);
     the rest of the rout is unchanged. This was rejected before because it doubled

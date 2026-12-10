@@ -154,6 +154,8 @@ export interface General {
   name: string;
   /** In the order he learned them. */
   traits: GeneralTrait[];
+  /** Times he's been wounded in battle (none if absent); at GENERALS.hitPoints − 1 the next blow kills him. */
+  wounds?: number;
 }
 
 /**
@@ -214,13 +216,14 @@ export type Forces = Partial<Record<UnitType, number>>;
  * - broke: the unit lost enough men to run;
  * - shaken: it ran early, shaken by others breaking or a general's fall;
  * - cut down: it fell to the last man (trapped, it never ran);
+ * - wounded: a general was struck down and carried off, his bodyguard with him;
  * - fell: a general fell (his bodyguard went with him).
  */
 export interface BattleEvent {
   /** The round it happened in, counted from 1. */
   round: number;
   side: "attacker" | "defender";
-  what: "broke" | "shaken" | "cut down" | "fell";
+  what: "broke" | "shaken" | "cut down" | "wounded" | "fell";
   unit: UnitType;
   /** The general's name, when one fell. */
   general?: string;

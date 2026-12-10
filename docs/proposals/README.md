@@ -27,7 +27,6 @@ and its doc is deleted. This folder only holds open proposals.
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |
-| [Generals live longer](generals-live-longer.md) | Proposed | Two hit points: a general struck down is wounded first, killed the second time; beaten bodyguards no longer outride the pursuit |
 | [Generals as characters](generals-as-characters.md) | Proposed | Three stats (Command, Loyalty, Authority); good and bad traits from deeds; an event deck; rebellion and triumphs; aging; historical generals at the start |
 | [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden; the owner chooses whether to spring on an enemy who walks into them, who then fights unprepared. The AI moves only on what it sees |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |

@@ -224,6 +224,24 @@ function learnTrait(state: GameState, rng: Rng, regimentId: string): GameState {
 }
 
 /**
+ * Marks the generals wounded in a battle (`wounded`, the regiments as they
+ * fought) whose bodyguard is still alive, and reports each to both sides.
+ * Wounds never heal: at GENERALS.hitPoints − 1, the next blow kills him.
+ */
+export function woundGenerals(state: GameState, wounded: readonly Regiment[], place: string, factions: FactionId[]): GameState {
+  let next = state;
+  for (const w of wounded) {
+    if (!w.general) continue;
+    const army = Object.values(next.armies).find((a) => a.regiments.some((r) => r.id === w.id));
+    if (!army) continue;
+    const regiments = army.regiments.map((r) => (r.id === w.id && r.general ? { ...r, general: { ...r.general, wounds: (r.general.wounds ?? 0) + 1 } } : r));
+    next = { ...next, armies: { ...next.armies, [army.id]: { ...army, regiments } } };
+    next = addLog(next, `${w.general.name} was wounded ${place}.`, { kind: "battle", factions, chronicle: involvesPlayer(next, factions) });
+  }
+  return next;
+}
+
+/**
  * Reports the generals among `before` (the regiments that fought) whose
  * bodyguard is gone in `after`, to both sides.
  */
