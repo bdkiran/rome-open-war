@@ -492,11 +492,13 @@ function rallyAction(ctx: GameContext, real: GameState, state: GameState, factio
 
 /**
  * A general rides out of a garrison that can't hold (docs/proposals/ai-defence.md,
- * choice 1): an army at war within AI.escapeRadius would take the city with
- * odds AI.abandonAt or better. His bodyguard leaves for the nearest of our
- * cities or field armies he can reach this turn that isn't threatened itself,
- * with room for him. With nowhere to go, he stays. A besieged garrison can't
- * leave its walls. The city may fall, but he lives to take it back.
+ * choice 1): an army at war within AI.escapeRadius (about a day's march, since
+ * an army marches and storms in one turn) would take the city with odds
+ * AI.abandonAt or better. His bodyguard leaves for the nearest of our cities
+ * (not besieged) or field armies he can reach this turn with room for him,
+ * farther from that army than the city is. With nowhere to go, he stays. A
+ * besieged garrison can't leave its walls. The city may fall, but he lives to
+ * take it back.
  */
 function escapeAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId): Action | null {
   for (const city of citiesOf(state, factionId)) {
@@ -508,16 +510,16 @@ function escapeAction(ctx: GameContext, real: GameState, state: GameState, facti
     const threat = strongestThreat(ctx, state, factionId, city.tile, AI.escapeRadius);
     if (!threat || stormOdds(state, threat.regiments, garrison.regiments, city.tile) < AI.abandonAt) continue;
     const ids = guards.map((r) => r.id);
+    const danger = ctx.topology.distance(threat.tile, city.tile);
     let best: TileId | null = null;
     let bestDistance = Infinity;
     for (const tile of reachableTiles(ctx, real, garrison, ids).keys()) {
-      if (tile === city.tile) continue;
+      if (tile === city.tile || ctx.topology.distance(threat.tile, tile) <= danger) continue;
       const there = armyAt(real, tile);
       const ownCity = cityAt(real, tile);
       const safeCity = ownCity?.owner === factionId && !ownCity.besiegedBy;
       if (!safeCity && there?.owner !== factionId) continue;
       if (there && (there.owner !== factionId || there.regiments.length + ids.length > ARMY_RULES.maxRegiments)) continue;
-      if (strongestThreat(ctx, state, factionId, tile, AI.escapeRadius)) continue;
       const d = ctx.topology.distance(city.tile, tile);
       if (d < bestDistance || (d === bestDistance && best !== null && tile < best)) {
         best = tile;

@@ -32,13 +32,14 @@ export const AI = {
   threatRadius: 6,
   /**
    * A general in a garrison rides out, before the blow, when an army at war
-   * with his faction within escapeRadius tiles would take the city with this
+   * with his faction within escapeRadius tiles (a day's march: armies march
+   * and storm in one turn) would take the city with this
    * chance or better (the battle preview's odds, the garrison fighting to the
    * last). 90% of generals who died fell in stormed garrisons (see
    * docs/proposals/ai-defence.md): the city falls, but he lives.
    */
   abandonAt: 0.6,
-  escapeRadius: 3,
+  escapeRadius: 6,
   /**
    * A faction with this many cities keeps a reserve: reserveRegiments more
    * regiments in its most central city, which ride out to one of its cities
@@ -47,7 +48,7 @@ export const AI = {
    */
   reserveCities: 4,
   reserveRegiments: 0,
-  rallyRadius: 3,
+  rallyRadius: 6,
   /**
    * A faction whose city lies within this many tiles of one of ours is a
    * neighbour (as is any faction whose land touches ours): someone to go to
