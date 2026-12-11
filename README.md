@@ -1044,7 +1044,10 @@ to expect from them:
   least 0.6 times its own and its allies' together (as the scoreboard shows
   them), and 0.3 more for each war they're already fighting, so few take on
   more than two fronts. Never an ally or a trade partner, nor a faction they
-  made peace with lately: they don't break faith. At peace, they train field
+  made peace with lately: they don't break faith. A neighbour is a faction
+  whose land touches theirs or whose city lies within 6 tiles of one of
+  theirs; a faction with none (out on the edge of the map) counts the two
+  nearest factions instead, however far. At peace, they train field
   armies against the neighbour they'd fight first. They offer and accept
   **peace** when losing to an enemy (it took a city from them in the last 10
   turns and they haven't taken one back, or they have under two thirds of its

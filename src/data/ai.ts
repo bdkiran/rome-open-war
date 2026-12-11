@@ -40,9 +40,9 @@ export const AI = {
    * A faction with no neighbour counts this many of the nearest living
    * factions as neighbours, however far. Without them the edge factions
    * (no land touching anyone's, no city within neighbourRadius) never went
-   * to war and saved forever (see docs/proposals/ai-surplus.md).
+   * to war and saved forever (see DECISIONS, Diplomacy: edge factions).
    */
-  nearestNeighbours: 0,
+  nearestNeighbours: 2,
   /** Garrison regiments to keep per enemy regiment nearby (the city bonus covers the rest). */
   garrisonPerThreat: 0.8,
 
