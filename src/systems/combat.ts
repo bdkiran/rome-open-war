@@ -2,7 +2,9 @@ import type { GameContext } from "@/core/context.js";
 import { createRng, type Rng } from "@/core/rng.js";
 import {
   addLog,
+  allied,
   armyAt,
+  atWar,
   cityAt,
   getFaction,
   type Army,
@@ -1049,7 +1051,9 @@ export interface BattleSide {
 
 /**
  * Who fights when an army attacks `target`: every army on a tile next to
- * either the attacker or the defender joins its own side. Two armies can
+ * either the attacker or the defender joins its own side, and so do allies'
+ * armies: the defender's always, the attacker's only if already at war with
+ * the defender. Two armies can
  * fight across a sea crossing, but no one joins them from across one. The attacker's
  * other armies bring their regiments that can still move; the defender's
  * other armies bring all of theirs, since defending takes no movement. A
@@ -1072,11 +1076,17 @@ export function battleSides(
   const attackers: BattleSide[] = [{ army, regiments: lead }];
   const defenders: BattleSide[] = defender ? [{ army: defender, regiments: defender.regiments }] : [];
   for (const other of others) {
-    if (other.owner === army.owner) {
+    // An ally joins the defenders always (attacking one ally is war with both), but the
+    // attackers only if it's already at war with the defender: a pact stays defensive.
+    const withAttackers =
+      other.owner === army.owner || (defender !== undefined && allied(state, other.owner, army.owner) && atWar(state, other.owner, defender.owner));
+    const withDefenders =
+      defender !== undefined && other.owner !== army.owner && (other.owner === defender.owner || allied(state, other.owner, defender.owner));
+    if (withAttackers && (other.owner === army.owner || !withDefenders)) {
       if (!mayFightAt(state, other, target)) continue;
       const ready = other.regiments.filter((r) => r.movementLeft > 0);
       if (ready.length > 0) attackers.push({ army: other, regiments: ready });
-    } else if (defender && other.owner === defender.owner) {
+    } else if (withDefenders) {
       // A besieged garrison can't come out to help, except against its own besiegers.
       const shutIn = besiegedCity(state, other);
       if (shutIn && shutIn.besiegedBy !== army.owner) continue;
@@ -1198,7 +1208,8 @@ export function attack(
   creditRout(kills, winners, routKills, routed.pursued);
   const seasoned = gainExperience(routed.state, state, [...fighting, ...holding], kills);
   const place = placeName(state, target);
-  let afterBattle = addLog(seasoned, report, { kind: "battle", factions: [army.owner, defender.owner] });
+  const everyone = [...sides, ...defending].map((s) => s.army.owner);
+  let afterBattle = addLog(seasoned, report, { kind: "battle", factions: everyone });
   // Generals wounded in the battle (carried off, still alive), then those who fell (their bodyguards came out of it with no one left).
   afterBattle = woundGenerals(afterBattle, [...woundedInBattle, ...routed.woundedInRout], place, [army.owner, defender.owner]);
   afterBattle = reportFallen(afterBattle, [...fighting, ...holding], place, [army.owner, defender.owner]);
@@ -1228,6 +1239,8 @@ export function attack(
     defender: defender.owner,
     attackingArmies: sides.length,
     defendingArmies: defending.length,
+    attackerAllies: alliesIn(sides, army.owner),
+    defenderAllies: alliesIn(defending, defender.owner),
     attackerForces: forcesOf(fighting),
     defenderForces: forcesOf(holding),
     attackerLosses,
@@ -1241,6 +1254,11 @@ export function attack(
     defenderStance: stances.defender,
     events: result.events,
   });
+}
+
+/** The factions other than `leader` with an army on a side of a battle: its allies there, in order. */
+export function alliesIn(side: readonly BattleSide[], leader: FactionId): FactionId[] {
+  return [...new Set(side.map((s) => s.army.owner).filter((o) => o !== leader))];
 }
 
 /**

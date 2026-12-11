@@ -656,6 +656,22 @@ export function buildScout(color: string, _culture: Culture, library: ModelLibra
   return figure;
 }
 
+/**
+ * A diplomat on the map: the scout's lone unarmed figure, carrying a white
+ * flag of truce on a staff so he reads as an envoy, not a spy.
+ */
+export function buildDiplomat(color: string, culture: Culture, library: ModelLibrary): Figure {
+  const figure = buildScout(color, culture, library);
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 46, 6), mat("#6b4a2b"));
+  staff.position.set(9, 23, 4);
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(11, 7, 0.6), mat("#f2efe6"));
+  flag.position.set(14.5, 42, 4);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 6), mat(color));
+  knot.position.set(9, 46.5, 4);
+  figure.object.add(staff, flag, knot);
+  return figure;
+}
+
 // ---- Models from files --------------------------------------------------------
 
 /** Which kit an army model carries: a culture's arms, or the scout's hooded cloak. */

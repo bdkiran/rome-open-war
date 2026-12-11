@@ -1,6 +1,7 @@
 import {
   addLog,
   armyAt,
+  atWar,
   cityAt,
   getFaction,
   updateFaction,
@@ -25,14 +26,14 @@ export function towerOwner(state: GameState, tile: TileId): FactionId | undefine
 
 /**
  * The faction that sees from a watchtower right now, if any: its owner,
- * unless an enemy army stands on it, in which case that army's faction sees
+ * unless an army at war with it stands on it, in which case that army's faction sees
  * through it instead and the owner is blinded until it leaves.
  */
 export function towerSighter(state: GameState, tile: TileId): FactionId | undefined {
   if (!state.watchtowers[tile]) return undefined;
   const owner = towerOwner(state, tile);
   const occupier = armyAt(state, tile)?.owner;
-  return occupier && occupier !== owner ? occupier : owner;
+  return occupier && owner && atWar(state, occupier, owner) ? occupier : owner;
 }
 
 /** Tiles of a faction's watchtowers. */

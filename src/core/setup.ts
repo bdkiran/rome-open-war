@@ -4,6 +4,7 @@ import { citiesOf, type Army, type GameState, type Regiment } from "@/core/state
 import { ECONOMY } from "@/data/economy.js";
 import { GAME_SETUP, STARTING_ARMIES, STARTING_GENERALS, STARTING_SCOUTS, VICTORY, type VictoryPreset } from "@/data/gameSetup.js";
 import { SCOUT } from "@/data/scouts.js";
+import { DIPLOMAT } from "@/data/diplomacy.js";
 import type { Scenario, ScenarioFaction } from "@/data/scenarios/types.js";
 import { REBELS } from "@/data/rebels.js";
 import { TERRAIN } from "@/data/terrain.js";
@@ -47,6 +48,13 @@ export function createGame(
     armies: {},
     scouts: {},
     nextScoutNumber: 1,
+    diplomats: {},
+    nextDiplomatNumber: 1,
+    // Every pair starts at peace with nothing signed: no entries (see relationOf).
+    relations: {},
+    offers: [],
+    nextOfferNumber: 1,
+    distrust: {},
     nextCityNumber: 1,
     nextArmyNumber: 1,
     nextRegimentNumber: 1,
@@ -183,7 +191,8 @@ function nearestFreeLand(ctx: GameContext, state: GameState, tile: TileId | null
  * Gives every faction its free starting armies, ready to move: one in its
  * capital, led by its starting general (STARTING_GENERALS), and a garrison
  * in each of its other cities (STARTING_ARMIES). Its starting scouts
- * (STARTING_SCOUTS) ride out from the capital too.
+ * (STARTING_SCOUTS) ride out from the capital too, and its diplomat
+ * (DIPLOMAT.starting).
  */
 function placeStartingArmies(state: GameState): GameState {
   let next = state;
@@ -217,6 +226,14 @@ function placeStartingArmies(state: GameState): GameState {
             ...next,
             scouts: { ...next.scouts, [id]: { id, owner: faction.id, tile: city.tile, movementLeft: SCOUT.movement } },
             nextScoutNumber: next.nextScoutNumber + 1,
+          };
+        }
+        for (let i = 0; i < DIPLOMAT.starting; i++) {
+          const id = `diplomat${next.nextDiplomatNumber}`;
+          next = {
+            ...next,
+            diplomats: { ...next.diplomats, [id]: { id, owner: faction.id, tile: city.tile, movementLeft: DIPLOMAT.movement } },
+            nextDiplomatNumber: next.nextDiplomatNumber + 1,
           };
         }
       }

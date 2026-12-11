@@ -3,6 +3,7 @@ import type { Stance } from "@/data/combat.js";
 import type { Culture } from "@/data/cultures.js";
 import type { VictoryPreset } from "@/data/gameSetup.js";
 import type { GeneralTrait } from "@/data/generals.js";
+import { isRebels } from "@/data/rebels.js";
 import type { TaxRate } from "@/data/economy.js";
 import type { Tier, UnitType } from "@/data/units.js";
 import type { TileDataMap } from "@/map/tiles.js";
@@ -12,6 +13,7 @@ export type FactionId = string;
 export type CityId = string;
 export type ArmyId = string;
 export type ScoutId = string;
+export type DiplomatId = string;
 export type RegimentId = string;
 
 export interface Faction {
@@ -102,7 +104,8 @@ export interface Road {
 export type RecruitOrder =
   | { kind: "train"; unit: UnitType; tier: Tier; cost: number }
   | { kind: "retrain"; unit: UnitType; regimentId: RegimentId; soldiers: number; cost: number }
-  | { kind: "scout"; cost: number };
+  | { kind: "scout"; cost: number }
+  | { kind: "diplomat"; cost: number };
 
 export interface Construction {
   building: BuildingType;
@@ -168,6 +171,48 @@ export interface Scout {
   tile: TileId;
   /** Movement points left this turn. Refilled at the start of the owner's turn. */
   movementLeft: number;
+}
+
+/**
+ * An envoy who carries treaty offers (see systems/diplomacy.ts). Moves like a
+ * scout: never fights, blocks nothing and can't be caught.
+ */
+export interface Diplomat {
+  id: DiplomatId;
+  owner: FactionId;
+  tile: TileId;
+  /** Movement points left this turn. Refilled at the start of the owner's turn. */
+  movementLeft: number;
+}
+
+/**
+ * Where two factions stand with each other. A pair with no entry in
+ * `GameState.relations` is at peace with nothing signed (see `relationOf`).
+ */
+export interface Relation {
+  war: boolean;
+  /** A defensive pact: shared sight, no zone of control, armies join each other's battles. Only at peace. */
+  alliance: boolean;
+  /** Their cities may trade with each other. Only at peace. */
+  trade: boolean;
+  /** The turn they last signed peace, if ever: attacking within DIPLOMACY.peaceFaithTurns breaks faith. */
+  peaceSigned: number | null;
+  /** No offer between them before this turn (one was refused). */
+  quietUntil: number;
+  /** The turn each side last lost a city to the other, by the loser's id. */
+  cityLost: Partial<Record<FactionId, number>>;
+}
+
+export type TreatyKind = "peace" | "alliance" | "trade";
+
+/** A treaty offered by a diplomat, waiting for the other side's answer. It lapses when the receiver's turn ends. */
+export interface Offer {
+  id: number;
+  from: FactionId;
+  to: FactionId;
+  kind: TreatyKind;
+  /** The log entry that announced it: the receiver's report of it carries Accept and Decline. */
+  logId: number;
 }
 
 /** A stack of regiments on one tile. At most one army per tile. */
@@ -247,6 +292,10 @@ export interface BattleReport {
   attackerLosses: number;
   defenderLosses: number;
   attackerWon: boolean;
+  /** Allies whose armies fought on the attacking side, by faction (none if empty). */
+  attackerAllies: FactionId[];
+  /** Allies whose armies fought on the defending side. */
+  defenderAllies: FactionId[];
   /** Whether any of the beaten side got away; otherwise it fought to the death. */
   loserFled: boolean;
   /** The defender's terrain, city and walls bonus, e.g. 0.55 = +55%. */
@@ -335,6 +384,15 @@ export interface GameState {
   armies: Record<ArmyId, Army>;
   scouts: Record<ScoutId, Scout>;
   nextScoutNumber: number;
+  diplomats: Record<DiplomatId, Diplomat>;
+  nextDiplomatNumber: number;
+  /** Relations between factions, keyed by `pairKey`; a missing pair is at peace with nothing signed. */
+  relations: Record<string, Relation>;
+  /** Treaties offered and not yet answered, oldest first. */
+  offers: Offer[];
+  nextOfferNumber: number;
+  /** By faction: the turn until which AIs refuse its offers, after it broke faith. */
+  distrust: Record<FactionId, number>;
   /** Used to give each new city and army a unique id. */
   nextCityNumber: number;
   nextArmyNumber: number;
@@ -378,6 +436,41 @@ export interface VictoryState {
 export type Check = { ok: true } | { ok: false; reason: string };
 
 const MAX_LOG_ENTRIES = 400;
+
+/** The key of a pair of factions in `GameState.relations`: their ids in order, e.g. "carthage|rome". */
+export function pairKey(a: FactionId, b: FactionId): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/** Peace with nothing signed: how every pair starts. */
+export const NO_RELATION: Relation = { war: false, alliance: false, trade: false, peaceSigned: null, quietUntil: 0, cityLost: {} };
+
+/** Where two factions stand. */
+export function relationOf(state: GameState, a: FactionId, b: FactionId): Relation {
+  return state.relations[pairKey(a, b)] ?? NO_RELATION;
+}
+
+/** Whether two factions are at war. The Rebels are at war with everyone; no one is at war with itself. */
+export function atWar(state: GameState, a: FactionId, b: FactionId): boolean {
+  if (a === b) return false;
+  if (isRebels(a) || isRebels(b)) return true;
+  return relationOf(state, a, b).war;
+}
+
+/** Whether two different factions are allies. */
+export function allied(state: GameState, a: FactionId, b: FactionId): boolean {
+  return a !== b && relationOf(state, a, b).alliance;
+}
+
+/** Whether two different factions have a trade pact. */
+export function trading(state: GameState, a: FactionId, b: FactionId): boolean {
+  return a !== b && relationOf(state, a, b).trade;
+}
+
+/** Whether a faction counts another as a friend: itself or an ally (for sight and passage). */
+export function friendly(state: GameState, a: FactionId, b: FactionId): boolean {
+  return a === b || allied(state, a, b);
+}
 
 /** The faction whose answer to an attack the game is waiting for, if any. */
 export function awaitingAnswer(state: GameState): FactionId | null {

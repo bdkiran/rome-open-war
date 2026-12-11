@@ -19,6 +19,8 @@ import { SCOUT } from "@/data/scouts.js";
 import { ARMY_RULES, UNIT_TYPES, UNITS, regimentSize, unitName, type Tier, type UnitType } from "@/data/units.js";
 import { placeNewArmy, regimentCost, trainingCost } from "@/systems/armies.js";
 import { scoutAt } from "@/systems/scouts.js";
+import { diplomatAt } from "@/systems/diplomats.js";
+import { DIPLOMAT } from "@/data/diplomacy.js";
 
 /**
  * Each city has a recruitment queue shared by training and retraining. Orders
@@ -121,6 +123,20 @@ export function canTrainScout(state: GameState, factionId: FactionId, cityId: Ci
 /** Pays for a scout and queues it. Call canTrainScout first. */
 export function queueScout(state: GameState, factionId: FactionId, cityId: CityId): GameState {
   return addOrders(state, factionId, cityId, [{ kind: "scout", cost: SCOUT.cost }], SCOUT.cost);
+}
+
+/** Whether a city can queue a diplomat: a Market, room in its queue, not besieged, and the gold. */
+export function canTrainDiplomat(state: GameState, factionId: FactionId, cityId: CityId): Check {
+  const city = state.cities[cityId];
+  if (city && city.owner === factionId && city.buildings.market < DIPLOMAT.marketLevel) {
+    return { ok: false, reason: "Diplomats need a Market square." };
+  }
+  return queueCheck(state, factionId, cityId, 1, DIPLOMAT.cost);
+}
+
+/** Pays for a diplomat and queues him. Call canTrainDiplomat first. */
+export function queueDiplomat(state: GameState, factionId: FactionId, cityId: CityId): GameState {
+  return addOrders(state, factionId, cityId, [{ kind: "diplomat", cost: DIPLOMAT.cost }], DIPLOMAT.cost);
 }
 
 /**
@@ -249,6 +265,7 @@ function trainNext(ctx: GameContext, state: GameState, factionId: FactionId, cit
   if (index === -1) return next;
   const order = city.recruitQueue[index];
   if (order.kind === "scout") return trainScout(next, factionId, cityId, index);
+  if (order.kind === "diplomat") return trainDiplomat(next, factionId, cityId, index);
   if (order.kind !== "train") return next;
 
   const army = armyAt(next, city.tile);
@@ -280,6 +297,22 @@ function trainNext(ctx: GameContext, state: GameState, factionId: FactionId, cit
   return own
     ? { ...next, armies: { ...next.armies, [own.id]: { ...own, regiments: [...own.regiments, regiment] } } }
     : placeNewArmy(next, factionId, city.tile, [regiment]);
+}
+
+/** A queued diplomat sets out from his city, unless another of ours is still standing there: then he waits. */
+function trainDiplomat(state: GameState, factionId: FactionId, cityId: CityId, index: number): GameState {
+  const city = state.cities[cityId];
+  if (diplomatAt(state, city.tile, factionId)) return state;
+  const id = `diplomat${state.nextDiplomatNumber}`;
+  const next: GameState = {
+    ...state,
+    nextDiplomatNumber: state.nextDiplomatNumber + 1,
+    diplomats: { ...state.diplomats, [id]: { id, owner: factionId, tile: city.tile, movementLeft: 0 } },
+  };
+  return addLog(setCity(next, { ...city, recruitQueue: city.recruitQueue.filter((_, i) => i !== index) }), `${city.name} trained a diplomat.`, {
+    kind: "recruitment",
+    factions: [factionId],
+  });
 }
 
 /** A queued scout rides out of its city, unless another of ours is still standing there: then it waits. */
@@ -321,7 +354,7 @@ export function dropStrayRetraining(state: GameState): GameState {
 /** People the orders in a city's queue will take when they're completed. */
 export function queuedPeople(city: City): number {
   return city.recruitQueue.reduce(
-    (sum, o) => sum + (o.kind === "scout" ? 0 : o.kind === "train" ? regimentSize(o.unit) : o.soldiers) * ARMY_RULES.populationPerSoldier,
+    (sum, o) => sum + (o.kind === "scout" || o.kind === "diplomat" ? 0 : o.kind === "train" ? regimentSize(o.unit) : o.soldiers) * ARMY_RULES.populationPerSoldier,
     0,
   );
 }

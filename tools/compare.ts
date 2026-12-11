@@ -151,6 +151,18 @@ interface GameMetrics {
   rebelArmyCities: number;
   rebelArmiesDestroyed: number;
   rebelArmyLifetime: number;
+  pairsFought10: number;
+  pairsFought25: number;
+  pairsFought: number;
+  pairsAtWar10: number;
+  pairsAtWar25: number;
+  pairsAtWarEnd: number;
+  warsStarted: number;
+  peaceTreaties: number;
+  alliancesEnd: number;
+  tradePactsEnd: number;
+  foreignTradeShare: number;
+  neverAtWar: number;
   seconds: number;
 }
 
@@ -272,6 +284,18 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "rebelArmyCities", label: "...cities they took" },
   { key: "rebelArmiesDestroyed", label: "...destroyed" },
   { key: "rebelArmyLifetime", label: "...turns before destroyed, median" },
+  { key: "pairsFought10", label: "Pairs of factions that have fought, turn 10" },
+  { key: "pairsFought25", label: "...turn 25" },
+  { key: "pairsFought", label: "...at the end" },
+  { key: "pairsAtWar10", label: "Pairs at war, turn 10 (no diplomacy: every pair)" },
+  { key: "pairsAtWar25", label: "...turn 25" },
+  { key: "pairsAtWarEnd", label: "...at the end" },
+  { key: "warsStarted", label: "Wars started" },
+  { key: "peaceTreaties", label: "Peace treaties signed" },
+  { key: "alliancesEnd", label: "Alliances, at the end" },
+  { key: "tradePactsEnd", label: "Trade pacts, at the end" },
+  { key: "foreignTradeShare", label: "Foreign trade, % of AI trade gold" },
+  { key: "neverAtWar", label: "Living factions never at war all game" },
   { key: "seconds", label: "Seconds per game" },
 ];
 
@@ -412,6 +436,17 @@ async function runWorker(): Promise<void> {
   const sieges = { laid: 0, abandoned: 0, storms: 0, aboveMinimum: 0, surrenders: 0, siegeTurns: [] as number[], works: [] as number[] };
   // Versions before siege works have none, so every storm counts as 0 works.
   const worksOf = (city: object) => (city as { siegeWorks?: number }).siegeWorks ?? 0;
+  // Diplomacy (versions before it have every pair at war): pairs that fought, wars, treaties.
+  type Relations = Record<string, { war: boolean; alliance: boolean; trade: boolean }>;
+  const relationsOf = (s: GameState) => (s as { relations?: Relations }).relations;
+  const livingIds = (s: GameState) => s.factions.filter((f) => f.alive && f.id !== "rebels").map((f) => f.id);
+  const pairsAtWar = (s: GameState) => {
+    const ids = livingIds(s);
+    const relations = relationsOf(s);
+    if (!relations) return (ids.length * (ids.length - 1)) / 2;
+    return Object.entries(relations).filter(([key, r]) => r.war && key.split("|").every((id) => ids.includes(id))).length;
+  };
+  const diplomacy = { fought: new Set<string>(), fought10: 0, fought25: 0, atWar10: 0, atWar25: 0, wars: 0, peace: 0, warring: new Set<string>() };
   const result = simulate({
     turns: Number(option("turns")),
     seed,
@@ -422,6 +457,8 @@ async function runWorker(): Promise<void> {
       return s;
     },
     onRound: (s: GameState) => {
+      if (s.turn === 10) [diplomacy.fought10, diplomacy.atWar10] = [diplomacy.fought.size, pairsAtWar(s)];
+      if (s.turn === 25) [diplomacy.fought25, diplomacy.atWar25] = [diplomacy.fought.size, pairsAtWar(s)];
       readLog(s);
       watchRebels(s);
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
@@ -487,8 +524,22 @@ async function runWorker(): Promise<void> {
       const action: Action = answer.type === "answerAttack" && answer.choice === "fight" && paused
         ? ({ type: "attack", armyId: paused.armyId, regimentIds: paused.regimentIds, target: paused.target } as Action)
         : given;
+      {
+        const was = relationsOf(before) ?? {};
+        for (const [key, r] of Object.entries(relationsOf(after) ?? {})) {
+          if (r.war && !was[key]?.war) {
+            diplomacy.wars++;
+            for (const id of key.split("|")) diplomacy.warring.add(id);
+          }
+          if (!r.war && was[key]?.war) diplomacy.peace++;
+        }
+      }
       for (const battle of after.battles) {
         if (battle.id < before.nextBattleNumber) continue;
+        if (battle.attacker !== "rebels" && battle.defender !== "rebels") {
+          diplomacy.fought.add([battle.attacker, battle.defender].sort().join("|"));
+          if (!relationsOf(after)) diplomacy.warring.add(battle.attacker).add(battle.defender);
+        }
         fighting.rounds.push(battle.rounds);
         if (battle.rounds >= maxRounds) fighting.atLimit++;
         if (!battle.loserFled) withdraws.destroyed++;
@@ -759,6 +810,28 @@ async function runWorker(): Promise<void> {
     rebelArmyCities: events.took,
     rebelArmiesDestroyed: events.destroyed,
     rebelArmyLifetime: medianExact(events.lifetimes),
+    pairsFought10: diplomacy.fought10,
+    pairsFought25: diplomacy.fought25,
+    pairsFought: diplomacy.fought.size,
+    pairsAtWar10: diplomacy.atWar10,
+    pairsAtWar25: diplomacy.atWar25,
+    pairsAtWarEnd: pairsAtWar(state),
+    warsStarted: diplomacy.wars,
+    peaceTreaties: diplomacy.peace,
+    alliancesEnd: Object.values(relationsOf(state) ?? {}).filter((r) => r.alliance).length,
+    tradePactsEnd: Object.values(relationsOf(state) ?? {}).filter((r) => r.trade).length,
+    foreignTradeShare: (() => {
+      let foreign = 0;
+      let all = 0;
+      for (const c of cities.filter((c) => aiIds.has(c.owner))) {
+        for (const r of tradeRoutes(state, c) as unknown as { partner: string; gold: number }[]) {
+          all += r.gold;
+          if (state.cities[r.partner]?.owner !== c.owner) foreign += r.gold;
+        }
+      }
+      return percent(foreign, all);
+    })(),
+    neverAtWar: livingIds(state).filter((id) => !diplomacy.warring.has(id)).length,
     seconds: Math.round((performance.now() - started) / 100) / 10,
   };
   process.stdout.write(JSON.stringify(metrics));

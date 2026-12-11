@@ -1,7 +1,11 @@
 import type { GameContext } from "@/core/context.js";
 import {
+  allied,
   armyAt,
+  armySoldiers,
+  atWar,
   citiesOf,
+  trading,
   type Army,
   type City,
   type CityId,
@@ -15,6 +19,8 @@ import { sideStrength, type Troops } from "@/systems/combat.js";
 import { bestTier, trainableUnits } from "@/systems/recruitment.js";
 import { landmasses } from "@/systems/pathfinding.js";
 import { soldiersForOrder } from "@/systems/order.js";
+import { DIPLOMACY } from "@/data/diplomacy.js";
+import { alliesOf, breaksFaith, warsOf } from "@/systems/diplomacy.js";
 
 /** What an AI faction makes of its situation right now. */
 export interface Assessment {
@@ -29,6 +35,15 @@ export interface Assessment {
    * Relieving it comes before any campaign of our own.
    */
   relief: Relief | null;
+  /** Factions it may fight: those it's at war with (the Rebels included), and those it's willing to start a war with (warTargets). */
+  foes: Set<FactionId>;
+  /**
+   * With no foe's city to go for: the city of a neighbour at peace it could
+   * go to war with once strong enough (see warTargets), to train field
+   * armies against and muster for. Never attacked while they're at peace and
+   * it isn't strong enough; it won't sign a trade pact with its owner.
+   */
+  prospect: City | null;
 }
 
 export interface Relief {
@@ -39,7 +54,18 @@ export interface Relief {
   muster: City | null;
 }
 
-export function assess(ctx: GameContext, state: GameState, factionId: FactionId): Assessment {
+/**
+ * What an AI makes of its situation. `soldiers` is each faction's soldiers as
+ * the scoreboard shows them to everyone (see soldierTotals): an AI's fogged
+ * view leaves out armies it can't see, so the real totals are passed in.
+ */
+export function assess(
+  ctx: GameContext,
+  state: GameState,
+  factionId: FactionId,
+  soldiers: ReadonlyMap<FactionId, number> = soldierTotals(state),
+): Assessment {
+  const foes = foesOf(ctx, state, factionId, soldiers);
   const garrisonNeed = new Map<CityId, number>();
   for (const city of citiesOf(state, factionId)) {
     const threat = enemyRegimentsNear(ctx, state, factionId, city.tile);
@@ -52,8 +78,99 @@ export function assess(ctx: GameContext, state: GameState, factionId: FactionId)
     const need = Math.max(base, forOrder, Math.ceil(threat * AI.garrisonPerThreat));
     garrisonNeed.set(city.id, Math.min(ARMY_RULES.maxRegiments, need));
   }
-  const { target, muster } = chooseTarget(ctx, state, factionId);
-  return { garrisonNeed, target, muster, relief: findRelief(ctx, state, factionId) };
+  const chosen = chooseTarget(ctx, state, factionId, foes);
+  // Nothing to campaign against yet: build up against the neighbour it could fight first.
+  const prospected = chosen.target ? null : chooseTarget(ctx, state, factionId, prospects(ctx, state, factionId));
+  return {
+    garrisonNeed,
+    target: chosen.target,
+    muster: chosen.muster ?? prospected?.muster ?? null,
+    relief: findRelief(ctx, state, factionId),
+    foes,
+    prospect: prospected?.target ?? null,
+  };
+}
+
+/** Neighbours at peace that could become war targets if it were strong enough: not allies, not trade partners, no faith to break. */
+function prospects(ctx: GameContext, state: GameState, factionId: FactionId): Set<FactionId> {
+  const near = [...neighboursOf(ctx, state, factionId)];
+  return new Set(near.filter((o) => !atWar(state, factionId, o) && !allied(state, factionId, o) && !trading(state, factionId, o) && !breaksFaith(state, factionId, o)));
+}
+
+/** Each faction's soldiers, as the scoreboard shows them: public knowledge. */
+export function soldierTotals(state: GameState): Map<FactionId, number> {
+  const totals = new Map<FactionId, number>();
+  for (const army of Object.values(state.armies)) totals.set(army.owner, (totals.get(army.owner) ?? 0) + armySoldiers(army));
+  return totals;
+}
+
+/** Each faction's neighbours: those whose territory touches its own. Computed once per map of territory. */
+const neighboursByTerritory = new WeakMap<GameState["territory"], Map<FactionId, Set<FactionId>>>();
+
+/**
+ * The factions a faction borders: their territories touch, or one of their
+ * cities lies within AI.threatRadius of one of its own. Rebels left out.
+ */
+export function neighboursOf(ctx: GameContext, state: GameState, factionId: FactionId): Set<FactionId> {
+  let all = neighboursByTerritory.get(state.territory);
+  if (!all) {
+    all = new Map();
+    for (const [tile, claim] of Object.entries(state.territory)) {
+      for (const n of ctx.topology.neighbors(tile)) {
+        const other = state.territory[n]?.owner;
+        if (!other || other === claim.owner) continue;
+        if (!all.has(claim.owner)) all.set(claim.owner, new Set());
+        all.get(claim.owner)!.add(other);
+      }
+    }
+    neighboursByTerritory.set(state.territory, all);
+  }
+  const near = new Set(all.get(factionId) ?? []);
+  const own = citiesOf(state, factionId);
+  for (const city of Object.values(state.cities)) {
+    if (city.owner === factionId || near.has(city.owner)) continue;
+    if (own.some((c) => ctx.topology.distance(c.tile, city.tile) <= AI.threatRadius)) near.add(city.owner);
+  }
+  for (const id of near) if (isRebels(id)) near.delete(id);
+  return near;
+}
+
+/**
+ * The factions at peace with it that an AI is willing to start a war with: a
+ * neighbour (neighboursOf) whose soldiers, with its allies', it outnumbers by
+ * DIPLOMACY.strengthToAttack for the wars it's already fighting (1.5 times
+ * with none, 2 with one, ...). Never an ally or a trade partner, nor a
+ * faction it made peace with lately: it doesn't break faith. Soldiers are the
+ * scoreboard's (soldierTotals).
+ */
+export function warTargets(
+  ctx: GameContext,
+  state: GameState,
+  factionId: FactionId,
+  soldiers: ReadonlyMap<FactionId, number> = soldierTotals(state),
+): FactionId[] {
+  const ours = soldiers.get(factionId) ?? 0;
+  const needed = DIPLOMACY.strengthToAttack(warsOf(state, factionId).length);
+  const targets: FactionId[] = [];
+  for (const other of [...neighboursOf(ctx, state, factionId)].sort()) {
+    if (atWar(state, factionId, other) || allied(state, factionId, other) || trading(state, factionId, other)) continue;
+    if (breaksFaith(state, factionId, other)) continue;
+    const theirs = [other, ...alliesOf(state, other)].reduce((sum, id) => sum + (soldiers.get(id) ?? 0), 0);
+    if (ours >= theirs * needed) targets.push(other);
+  }
+  return targets;
+}
+
+/** Factions an AI may fight: every faction it's at war with (the Rebels too), and its war targets. */
+export function foesOf(
+  ctx: GameContext,
+  state: GameState,
+  factionId: FactionId,
+  soldiers: ReadonlyMap<FactionId, number> = soldierTotals(state),
+): Set<FactionId> {
+  const foes = new Set<FactionId>(warTargets(ctx, state, factionId, soldiers));
+  for (const f of state.factions) if (atWar(state, factionId, f.id)) foes.add(f.id);
+  return foes;
 }
 
 /** Whether no city but its owner's lies within AI.threatRadius tiles of a city: it keeps a smaller garrison. */
@@ -68,7 +185,7 @@ function findRelief(ctx: GameContext, state: GameState, factionId: FactionId): R
   if (!city) return null;
 
   const near = new Set(ctx.topology.neighbors(city.tile));
-  const besiegers = Object.values(state.armies).filter((a) => a.owner !== factionId && near.has(a.tile));
+  const besiegers = Object.values(state.armies).filter((a) => atWar(state, factionId, a.owner) && near.has(a.tile));
   const land = landmasses(ctx, state.tiles);
   const muster = own
     .filter((c) => !c.besiegedBy && land.get(c.tile) === land.get(city.tile))
@@ -77,16 +194,19 @@ function findRelief(ctx: GameContext, state: GameState, factionId: FactionId): R
 }
 
 /**
- * Enemy field armies near a tile, in regiments' worth of soldiers. Enemy
- * garrisons sitting in their own cities don't count, so neighbors don't get
- * into an arms race over each other's defenses.
+ * Enemy field armies near a tile, in regiments' worth of soldiers: armies of
+ * factions at war with it within AI.threatRadius, and armies of factions at
+ * peace standing right next to it (an attack needs no warning). Allies never
+ * count. Enemy garrisons sitting in their own cities don't count, so
+ * neighbors don't get into an arms race over each other's defenses.
  */
 export function enemyRegimentsNear(ctx: GameContext, state: GameState, factionId: FactionId, tile: string): number {
   let soldiers = 0;
   for (const army of Object.values(state.armies)) {
-    if (army.owner === factionId) continue;
+    if (army.owner === factionId || allied(state, factionId, army.owner)) continue;
     if (cityOwnedBy(state, army.tile, army.owner)) continue;
-    if (ctx.topology.distance(army.tile, tile) > AI.threatRadius) continue;
+    const reach = atWar(state, factionId, army.owner) ? AI.threatRadius : 1;
+    if (ctx.topology.distance(army.tile, tile) > reach) continue;
     for (const r of army.regiments) soldiers += r.soldiers;
   }
   // In regiments of an average size, since regiment sizes differ by unit type (militia's big regiments left out).
@@ -94,7 +214,7 @@ export function enemyRegimentsNear(ctx: GameContext, state: GameState, factionId
 }
 
 /**
- * The enemy city that's cheapest to take: weak defenders count for less than
+ * The city of a foe (Assessment.foes) that's cheapest to take: weak defenders count for less than
  * distance. Any city reachable over land from one of ours will do, since a
  * city too strong to storm can be besieged until it surrenders, except one
  * another faction is already besieging.
@@ -104,15 +224,20 @@ export function enemyRegimentsNear(ctx: GameContext, state: GameState, factionId
  * this, the garrison it sees on arrival (hidden by fog until then) made some
  * other city look cheaper, and its armies wandered off before laying siege.
  */
-function chooseTarget(ctx: GameContext, state: GameState, factionId: FactionId): { target: City | null; muster: City | null } {
+function chooseTarget(
+  ctx: GameContext,
+  state: GameState,
+  factionId: FactionId,
+  foes: ReadonlySet<FactionId>,
+): { target: City | null; muster: City | null } {
   const own = citiesOf(state, factionId);
   const land = landmasses(ctx, state.tiles);
-  const committed = committedTargets(ctx, state, factionId);
+  const committed = committedTargets(ctx, state, factionId, foes);
   const leader = leaderOf(state);
   let best: { target: City; muster: City; score: number; committed: boolean } | null = null;
 
   for (const city of Object.values(state.cities)) {
-    if (city.owner === factionId) continue;
+    if (!foes.has(city.owner)) continue;
     // The target is judged by our nearest city, but armies gather in one that
     // can train more than militia and has the people for it, when there is one.
     // A small border town stopped all field training, and any big city without a
@@ -178,10 +303,10 @@ export function leaderOf(state: GameState): FactionId | null {
 }
 
 /** Enemy cities this faction has committed to: ones it's besieging, and ones its field armies stand next to. */
-function committedTargets(ctx: GameContext, state: GameState, factionId: FactionId): Set<string> {
+function committedTargets(ctx: GameContext, state: GameState, factionId: FactionId, foes: ReadonlySet<FactionId>): Set<string> {
   const committed = new Set<string>();
   for (const city of Object.values(state.cities)) {
-    if (city.owner === factionId) continue;
+    if (!foes.has(city.owner)) continue;
     if (city.besiegedBy === factionId) {
       committed.add(city.id);
       continue;

@@ -29,6 +29,8 @@ const HORSE_SHADE = "#5e3d24";
 const MANE = "#2f2219";
 const STRING = "#efe6cf";
 const SCOUT_CLOAK = "#3f3529";
+const ROBE = "#ece4d2";
+const PARCHMENT = "#e8d9a8";
 const SHADOW = "rgba(0, 0, 0, 0.22)";
 
 /**
@@ -215,6 +217,32 @@ function drawSpy(p: Painter, color: string): void {
   p.path("M24.6 22.5 Q22.8 6.8 32 6.2 Q41.2 6.8 39.4 22.5 Q37.6 18 37.2 14.2 Q32 11 26.8 14.2 Q26.4 18 24.6 22.5 Z", SCOUT_CLOAK, INK, 1.3);
 }
 
+/** A diplomat: an envoy in a long pale robe edged in his colours, a herald's staff in one hand and a scroll in the other. */
+function drawEnvoy(p: Painter, color: string): void {
+  p.ellipse(32, 61.5, 14, 2.6, SHADOW);
+  // Sandalled feet under the robe
+  p.path("M26 58 Q26 61 29 61 L31 61 L31 58 Z", LEATHER, INK, 1);
+  p.path("M33 58 L33 61 L38 61 Q38.5 58 36.5 58 Z", LEATHER, INK, 1);
+  // The herald's staff behind his right hand, with its knob
+  p.line(18.5, 12, 21, 60, WOOD, 2.2);
+  p.circle(18.4, 11, 2.3, color, INK, 1);
+  // The long robe, falling to his ankles, with a band of his colours at the hem
+  p.path("M23 21 Q32 17 41 21 L44.5 58.5 Q32 61 19.5 58.5 Z", ROBE, INK, 1.5);
+  p.path("M20 54.5 Q32 57 44 54.5 L44.5 58.5 Q32 61 19.5 58.5 Z", color, INK, 1.1);
+  p.path("M32 20 L41 21 L44.5 58.5 Q38 60 33 60.3 Z", "rgba(0, 0, 0, 0.12)", null);
+  // The sash over his shoulder, in his colours
+  p.path("M25 22 L29 21 L40 50 L36 51 Z", color, INK, 1);
+  p.path("M27 21.5 L29 21 L40 50 L38 50.5 Z", shade(color, -0.2), null);
+  // Arms: the right on the staff, the left holding a scroll
+  p.circle(21, 34, 2.4, SKIN, INK, 1);
+  p.path("M37.5 33 L46 31 L46.5 35.5 L38 37 Z", PARCHMENT, INK, 1);
+  p.circle(46.6, 33.2, 2, PARCHMENT, INK, 1);
+  p.circle(38.5, 35, 2.3, SKIN, INK, 1);
+  // Head, bare, with short hair
+  p.circle(32, 15.5, 6, SKIN, INK, 1.3);
+  p.path("M26.2 14.5 Q27 8.6 32 8.6 Q37 8.6 37.8 14.5 Q35.5 11.5 32 11.6 Q28.5 11.5 26.2 14.5 Z", HAIR, INK, 1);
+}
+
 /** A rider on his horse, with a lance and a small shield. */
 function drawRider(p: Painter, color: string, tier: Tier): void {
   p.ellipse(33, 61.5, 21, 2.6, SHADOW);
@@ -279,6 +307,11 @@ export function figureSvg(unit: UnitType, color: string, tier: Tier = 1, classNa
 /** A scout as an inline SVG string: a spy on foot in a long dark hooded cloak, unarmed. */
 export function scoutSvg(color: string, className = "figure"): string {
   return svgOf((p) => drawSpy(p, color), className);
+}
+
+/** A diplomat as an inline SVG string: an envoy in a pale robe with a herald's staff and a scroll. */
+export function diplomatSvg(color: string, className = "figure"): string {
+  return svgOf((p) => drawEnvoy(p, color), className);
 }
 
 function svgOf(draw: (painter: Painter) => void, className: string): string {

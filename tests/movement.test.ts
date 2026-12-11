@@ -15,10 +15,12 @@ import { attackOptions, canMarch, canMove, reachableTiles, SEALED } from "@/syst
 import { previewBattle } from "@/systems/combat.js";
 import { costToTarget, enterCost, isRoadTile } from "@/systems/pathfinding.js";
 import { visibleTiles } from "@/systems/vision.js";
+import { everyoneAtWar } from "./war.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
 const ctx: GameContext = { topology: map.topology };
-const newGame = (): GameState => createGame(ctx, map, ROMAN_WORLD);
+/** A new game with every faction at war: zones of control, blinded towers and threats come from enemies. */
+const newGame = (): GameState => everyoneAtWar(createGame(ctx, map, ROMAN_WORLD));
 const withRoads = (state: GameState, city: City, roads: number): GameState => ({
   ...state,
   cities: { ...state.cities, [city.id]: { ...city, buildings: { ...city.buildings, roads } } },

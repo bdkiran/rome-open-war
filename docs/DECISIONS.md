@@ -1878,7 +1878,7 @@ in detail, and `npm run levers` covers the economy.
   the AI's order; ports paid a trickle per sea tile. Now a land route joins two own
   cities whose land borders, both with roads; a sea route two own ports within 6 / 16
   / 40 sea steps. The player chose own cities only (no diplomacy: every faction is at
-  war) and the building at both ends. A route runs at the lower level and pays each
+  war; trade pacts later opened routes with partners, see Diplomacy) and the building at both ends. A route runs at the lower level and pays each
   end 0.4 / 0.7 / 1 gold per 1,000 people at the other end; a siege at either end cuts
   it. Routes are mapped once at setup (`City.landNeighbours`, `City.seaDistances`).
   The market became trade-focused: +25 / 50 / 80% on other income (was 30 / 60 /
@@ -2079,6 +2079,73 @@ in detail, and `npm run levers` covers the economy.
   screen.
 - **The bottom bar's ends stand taller than its middle**, and its slot cards
   keep a fixed size, centred, instead of stretching across wide screens.
+
+- **Diplomacy: everyone starts at peace; war starts with an attack.** Until now every
+  faction was at war with every other from turn 1, so there was no choosing whom to
+  fight. The design (agreed in the diplomacy proposal) keeps it to plain restrictions:
+  peace or war, plus alliance and trade pact at peace; no declaration, the attack itself
+  starts the war (marching up first, so a border army can still reach its target);
+  diplomats carry every offer and must stand in the receiver's land; one offer per pair,
+  answered on the receiver's turn, lapsing when it ends (it never blocks a turn); a
+  refusal quiets the pair for 5 turns. Only factions at war put out zone of control,
+  stop marches, cut roads or see through each other's towers. Allies share sight; an
+  ally always joins the defence, but joins an attack only if already at war with the
+  defender, so a pact never drags anyone into a war. Breaking faith (attacking an ally,
+  a trade partner or a faction within 10 turns of peace) is allowed, but every AI refuses
+  the attacker for 20 turns. Bribes and tribute were left out (the user's call for this
+  step). Nothing about it reads the player: the AI answers the player's offers as anyone's.
+  - **The AI's war bar.** The proposal's "1.5 times its and its allies' soldiers, +0.5 a
+    war" left the world nearly at peace. 8 seeds, 100 turns, normal mode, trade pacts
+    capped at 2 (master: 338 battles, 9 factions fallen, 39 pairs that ever fought):
+
+    | Bar (+ per war) | Battles | Factions fallen | Pairs fought | Wars started | Peace treaties |
+    |---|---|---|---|---|---|
+    | 1.5 (+0.5) | 82 | 5 | — | 10 | — |
+    | 1.0 (+0.5) | 90 | 6 | 14 | 13 | — |
+    | 0.8 (+0.4) | 145 | 7 | 19 | 27 | 12 |
+    | **0.6 (+0.3)** | **188** | **7** | **22** | **35** | **21** |
+
+    0.6 sounds reckless, but soldiers counted are the whole faction's against the target's
+    and its allies': an AI goes to war with a neighbour it doesn't outnumber because its
+    field army, not its total, does the fighting, and the first city taken usually ends
+    the war in peace within a few turns. With no war at all the AIs also stopped training
+    field armies, so at peace they train against the neighbour they'd fight first
+    (`Assessment.prospect`).
+  - **Peace when losing,** first read as "lost a city to them in the last 10 turns",
+    signed peace almost as soon as a war began (both sides had usually lost one). Now: it
+    lost a city to them lately and hasn't taken one back since, or it has under two thirds
+    of their soldiers, or it's fighting two wars. Never while besieging one of their cities.
+  - **One trade pact per AI.** Uncapped, an AI signed with every faction a route could
+    reach (62 of 120 pairs by turn 100), and since it never attacks a trade partner,
+    neighbours locked each other into peace; foreign trade was 64% of AI trade gold and
+    income +120%. A cap of 2 still gave 42% and +82%; 1 gives 19% and +35%.
+  - **An AI never offers an alliance or trade pact to a faction it means to attack** (a
+    war target, or the neighbour it's building up against): the browser check caught one
+    offering an alliance and attacking the same turn.
+  - **Final numbers,** 8 seeds × 100 turns, master → diplomacy, normal / `--garrison`:
+
+    | Measure | Normal | Garrison | Proposal's target |
+    |---|---|---|---|
+    | Pairs at war, turn 10 | 120 → 10 | 120 → 9 | ≤ 15 |
+    | Pairs at war, turn 25 | 105 → 7 | 105 → 7 | 10–25 |
+    | Pairs that ever fought | 39 → 27 | 37 → 25 | 25–45 |
+    | Factions fallen | 9 → 8 | 7 → 8 | within 25% |
+    | Cities not with first owner | 41 → 40 | 40 → 37 | — |
+    | Battles | 338 → 197 | 286 → 179 | — |
+    | Wars started / peace treaties | 46 / 29 | 45 / 29 | — |
+    | Alliances / trade pacts at the end | 2 / 3 | 3 / 4 | ≤ half the pairs allied |
+    | Foreign trade, % of AI trade gold | 19 | 16 | ≤ 33 |
+    | AI net income | +35% | +108% | within +15% |
+    | Cities at level 3 | 28 → 36 | 23 → 35 | — |
+    | AI time per action | +19% | +20% | — |
+
+    Wars are short: pairs at war at any moment fall just under the target, because the
+    first city taken usually ends a war in peace, but as many cities change hands as on
+    master. The income target is missed, and not by trade: master's world was at war
+    everywhere from turn 1 (armies cutting roads, sieges everywhere), and peace itself
+    lets cities grow (master's `--garrison` income is also low and noisy, 106–861 across
+    seeds). Left for the user to judge rather than tuned away with a new rule. No
+    invalid AI orders, stuck turns or AI debt in any run.
 
 ## Backlog and known issues
 

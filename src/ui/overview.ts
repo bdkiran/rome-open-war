@@ -10,6 +10,7 @@ import {
   cityAt,
   citiesOf,
   currentFaction,
+  getFaction,
   type FactionId,
   type GameState,
 } from "@/core/state.js";
@@ -19,6 +20,8 @@ import { cityStats, factionIncome, factionPopulation } from "@/systems/cities.js
 import { placeName } from "@/systems/combat.js";
 import { scoutsOf } from "@/systems/scouts.js";
 import { keyCitiesCount, keyCitiesHeld } from "@/systems/victory.js";
+import { alliesOf, tradePartnersOf, warsOf } from "@/systems/diplomacy.js";
+import { standing } from "@/ui/dock.js";
 import { escapeHtml, signed } from "@/ui/html.js";
 
 /** The Overview window's tabs: every faction side by side, the player's own money, and the game itself (saves, settings). */
@@ -58,9 +61,22 @@ export function renderOverview(ctx: GameContext, state: GameState, humanId: Fact
     </div>`;
 }
 
+/** A faction's wars and pacts in a line, e.g. "At war with Rome. Allied with Numidia. Trades with Egypt." */
+function relationsOf(state: GameState, factionId: FactionId): string {
+  const names = (ids: FactionId[]) => ids.map((id) => getFaction(state, id)?.shortName ?? id).join(", ");
+  const parts = [
+    [warsOf(state, factionId), "At war with"],
+    [alliesOf(state, factionId), "Allied with"],
+    [tradePartnersOf(state, factionId), "Trades with"],
+  ] as const;
+  const lines = parts.filter(([ids]) => ids.length > 0).map(([ids, label]) => `${label} ${names(ids)}.`);
+  return lines.length > 0 ? lines.join(" ") : "At peace with all.";
+}
+
 /**
- * Every faction in turn order: key cities held, cities, people, soldiers
- * and gold, the one whose turn it is marked. The rebels are no faction in
+ * Every faction in turn order: key cities held, cities, people, soldiers,
+ * gold, and where it stands with the player (its wars and pacts in the
+ * tooltip), the one whose turn it is marked. The rebels are no faction in
  * the race, so they're left off.
  */
 function factionTable(state: GameState, humanId: FactionId | null): string {
@@ -81,6 +97,7 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
         <td>${alive ? formatCompact(factionPopulation(state, faction.id)) : ""}</td>
         <td>${alive ? formatCompact(soldiers) : ""}</td>
         <td class="gold">${alive ? formatCompact(faction.gold) : ""}</td>
+        <td class="relation" title="${escapeHtml(alive ? relationsOf(state, faction.id) : "")}">${alive && humanId && faction.id !== humanId ? escapeHtml(standing(state, humanId, faction.id)) : ""}</td>
       </tr>`;
   }).join("");
   const keysTitle = `Key cities held (${VICTORY.keyCitiesNeeded} of ${state.victory.keyCities.length} for ${VICTORY.holdTurns} turns wins)`;
@@ -94,6 +111,7 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
           <th scope="col" title="Total population">People</th>
           <th scope="col" title="Soldiers under arms">Soldiers</th>
           <th scope="col" title="Treasury (gold)">Gold</th>
+          <th scope="col" title="Where each faction stands with you. Hover a row for its wars and pacts.">You</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>

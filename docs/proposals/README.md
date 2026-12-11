@@ -18,7 +18,7 @@ and its doc is deleted. This folder only holds open proposals.
 | Proposal | Status | In short |
 |---|---|---|
 | [Culture traits](culture-traits.md) | Proposed | Each culture gets a unit edge, an economic edge and a drawback |
-| [Diplomacy](diplomacy.md) | Agreed, not built | Everyone starts at peace; attacking starts a war; factions ally (defensive pacts) and sign trade pacts; diplomats who bribe disloyal generals |
+| [Diplomacy](diplomacy.md) | Built, except bribes (need generals' Loyalty) and tribute | Diplomats who bribe disloyal generals; tribute as an optional later step |
 | [Boats](boats.md) | Proposed | Transports trained in ports, three tiers, grouped into fleets that carry an army; step 1 before the sea crossings are removed |
 | [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
 | [Balance round 2](balance-round-2.md) | Proposed | Cavalry charging shooters as a rule, stance picks that hold under small number changes, army guards over 4 seeds; one more retune |

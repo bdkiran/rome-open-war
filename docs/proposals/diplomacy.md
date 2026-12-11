@@ -10,6 +10,12 @@
   every remaining choice as recommended (how a war ends, trade pacts, who can sign,
   breaking faith). All choices are agreed: the proposal is ready to build, with its
   numbers to be measured.
+- **Built (2026-12-10), except bribes and tribute:** peace and war, alliances, trade pacts,
+  diplomats, breaking faith and the AI's choices are in the game (rules in `README.md`,
+  measured numbers in `docs/DECISIONS.md`, Diplomacy; the AI's war bar is 0.6 +0.3 a war,
+  not 1.5 +0.5, and an AI holds one trade pact at most). Bribes wait for generals'
+  Loyalty (Generals as characters); tribute stays an optional later step. Once those are
+  built or dropped, delete this doc.
 - **Decides:** the starting relations, how a war starts and ends, what an alliance does,
   how factions trade, and when the AI does each.
 - **Where it goes once agreed:** a new Diplomacy section in `README.md`, and a Diplomacy

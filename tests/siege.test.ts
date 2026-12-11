@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { applyAction } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
+import { everyoneAtWar } from "./war.js";
 import { armyAt, type Army, type GameState } from "@/core/state.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { TERRAIN } from "@/data/terrain.js";
@@ -126,7 +127,7 @@ describe("the AI's siege target", () => {
   it("sticks to a city its field army is camped next to, even when another looks cheaper", () => {
     const map = ROMAN_WORLD.mapEngine.createMap();
     const ctx: GameContext = { topology: map.topology };
-    let state = createGame(ctx, map, ROMAN_WORLD);
+    let state = everyoneAtWar(createGame(ctx, map, ROMAN_WORLD));
     const roma = Object.values(state.cities).find((c) => c.name === "Roma")!;
     const camp = ctx.topology.neighbors(roma.tile).find((t) => map.tiles[t].terrain !== "water" && !armyAt(state, t))!;
     const reg = (id: string) => ({ id, unit: "spearmen" as const, tier: 1 as const, soldiers: regimentSize("spearmen"), experience: 0, movementLeft: 12, pinned: false });

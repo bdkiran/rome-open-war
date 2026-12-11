@@ -14,10 +14,12 @@ import { captureCity } from "@/systems/cities.js";
 import { capitalMoveEffect, cityOrder } from "@/systems/order.js";
 import { maxSupplies } from "@/systems/siege.js";
 import { brokenRules } from "./invariants.js";
+import { everyoneAtWar } from "./war.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
 const ctx: GameContext = { topology: map.topology };
-const newGame = (): GameState => createGame(ctx, map, ROMAN_WORLD);
+/** A new game with every faction at war: zones of control, blinded towers and threats come from enemies. */
+const newGame = (): GameState => everyoneAtWar(createGame(ctx, map, ROMAN_WORLD));
 const named = (s: GameState, name: string): City => Object.values(s.cities).find((c) => c.name === name)!;
 const capitalOf = (s: GameState, faction: string) => citiesOf(s, faction).filter((c) => c.isCapital).map((c) => c.name);
 const apply = (s: GameState, faction: string, action: Action) => {

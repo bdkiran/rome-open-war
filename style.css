@@ -233,6 +233,8 @@ button.report-more { --kind: var(--bone-dim); font-size: 14px; font-weight: 700;
 .report-lines { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; max-height: 300px; overflow-y: auto; }
 .report-lines li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; font-size: 15px; color: var(--bone); background: rgba(0, 0, 0, 0.22); border-left: 3px solid var(--kind); border-radius: 2px; }
 .report-lines .report-icon { flex: none; width: 16px; height: 16px; color: var(--kind); }
+.report-answer { display: flex; gap: 10px; margin: 4px 0 14px; }
+.report-answer button { min-width: 96px; }
 .report-factions { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .report-faction { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--bone); }
 .report-faction-shield svg { display: block; width: 24px; height: auto; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4)); }
@@ -1076,6 +1078,15 @@ button.settle-card:focus-visible { background: rgba(224, 181, 79, 0.12); border-
   color: var(--bone-dim);
   font-size: 14px;
   line-height: 1.5;
+  text-align: center;
+}
+.battle-warning {
+  margin: -6px 0 18px;
+  padding: 8px 12px;
+  border: 1px solid rgba(224, 181, 79, 0.55);
+  border-radius: 6px;
+  color: var(--brass);
+  font-size: 14px;
   text-align: center;
 }
 @media (max-width: 600px) {

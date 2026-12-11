@@ -4,6 +4,7 @@ import {
   armiesOf,
   armyAt,
   armySoldiers,
+  atWar,
   cityAt,
   getFaction,
   updateFaction,
@@ -20,6 +21,7 @@ import {
 import { COMBAT } from "@/data/combat.js";
 import { GENERALS } from "@/data/generals.js";
 import { SCOUT } from "@/data/scouts.js";
+import { DIPLOMAT } from "@/data/diplomacy.js";
 import { SIEGE } from "@/data/siege.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, MERCENARIES, TIERS, UNITS, regimentSize, type Tier, type UnitType } from "@/data/units.js";
@@ -75,6 +77,7 @@ export function factionUpkeep(state: GameState, factionId: FactionId): number {
     for (const r of army.regiments) total += regimentUpkeep(r);
   }
   total += Object.values(state.scouts).filter((s) => s.owner === factionId).length * SCOUT.upkeep;
+  total += Object.values(state.diplomats).filter((d) => d.owner === factionId).length * DIPLOMAT.upkeep;
   return Math.round(total);
 }
 
@@ -380,13 +383,14 @@ export function relocate(state: GameState, from: Army, moved: Regiment[], to: Ti
 }
 
 /**
- * Tiles next to any enemy army of `owner`: its enemies' zones of control.
- * An army that moves into one has to stop there.
+ * Tiles next to any army of a faction at war with `owner`: its enemies'
+ * zones of control. An army that moves into one has to stop there. Factions
+ * at peace put out none.
  */
 export function zoneOfControl(ctx: GameContext, state: GameState, owner: FactionId): Set<TileId> {
   const zone = new Set<TileId>();
   for (const enemy of Object.values(state.armies)) {
-    if (enemy.owner === owner) continue;
+    if (!atWar(state, owner, enemy.owner)) continue;
     for (const t of ctx.topology.neighbors(enemy.tile)) zone.add(t);
   }
   return zone;
@@ -414,7 +418,11 @@ export function refreshMovement(state: GameState, factionId: FactionId): GameSta
   for (const scout of Object.values(state.scouts)) {
     if (scout.owner === factionId) scouts[scout.id] = { ...scout, movementLeft: SCOUT.movement };
   }
-  return { ...state, armies, scouts };
+  const diplomats = { ...state.diplomats };
+  for (const diplomat of Object.values(state.diplomats)) {
+    if (diplomat.owner === factionId) diplomats[diplomat.id] = { ...diplomat, movementLeft: DIPLOMAT.movement };
+  }
+  return { ...state, armies, scouts, diplomats };
 }
 
 // ---- March orders -------------------------------------------------------
@@ -502,7 +510,7 @@ export function cancelMarch(state: GameState, armyId: ArmyId): GameState {
  * At the end of a faction's turn, each army with a march order takes a step
  * toward its destination with whatever movement it has left (all of it, if
  * it hasn't moved this turn). An army stops, and its order is cleared, when
- * it arrives, when its way is blocked, or when an enemy army is next to it.
+ * it arrives, when its way is blocked, or when an army it's at war with is next to it.
  */
 export function continueMarches(ctx: GameContext, state: GameState, factionId: FactionId): GameState {
   let next = state;
@@ -513,7 +521,7 @@ export function continueMarches(ctx: GameContext, state: GameState, factionId: F
 
     const enemyNear = ctx.topology.neighbors(army.tile).some((t) => {
       const other = armyAt(next, t);
-      return other !== undefined && other.owner !== factionId;
+      return other !== undefined && atWar(next, factionId, other.owner);
     });
     const ids = army.regiments.map((r) => r.id);
     const step = enemyNear ? null : marchStep(ctx, next, army, ids, destination);

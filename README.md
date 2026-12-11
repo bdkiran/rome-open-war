@@ -28,7 +28,8 @@ instead, see `models/README.md`.
 The Mediterranean on the eve of the Second Punic War. On the start screen you
 choose which of the 16 factions to lead: the **Roman Republic** by default, any
 other, or Random. The other fifteen are played by the AI, some with many cities
-and some with few:
+and some with few. **Everyone starts at peace**: a war starts when someone
+attacks (see Diplomacy).
 
 | Faction                | Cities (capital first)                  |
 |------------------------|-----------------------------------------|
@@ -240,7 +241,7 @@ home. Enemy scouts show only within your sight, and not inside armies or cities.
 **Watchtowers.** Select a tile of your own region (any land drawn in your
 colour, except a city) and build a watchtower there for 150 gold. It stands in
 the middle of the tile (an army there stands in front of it). It's finished at once, costs nothing to keep and sees 4 tiles around it. It's
-never destroyed: an enemy army standing on it sees through it instead of
+never destroyed: an army at war with you standing on it sees through it instead of
 you until it leaves, and whoever takes the city whose region it stands in
 takes the tower too. There's no limit on how many you build.
 
@@ -337,8 +338,9 @@ adds to the farms' bonus. Its catch also pays a little gold for each of the
 city's fishing grounds (about 2 / 4 / 6 a turn for a city with 10), a help
 early on; a port is mainly for trade.
 
-**Trade** runs between your own cities, never a rival's, and needs the
-building at both ends:
+**Trade** runs between your own cities, and with the cities of a faction you
+have a **trade pact** with (see Diplomacy), and needs the building at both
+ends. A route with a partner's city pays each end just as your own do:
 
 - **By land**: two of your cities joined by a road (see Movement), both
   with roads built. Carts in your colours drive the road from town to town;
@@ -357,8 +359,8 @@ every 1,000 people at the other end, 0.4 / 0.7 / 1 gold by road or
 0.5 / 0.875 / 1.25 by sea, so trading with a big city pays more. Two cities joined by a road (their regions border) trade only
 by land, even when both have ports: the sea is for cities no road joins. The
 market multiplies trade gold (+100% / +200% / +300%), and nothing else, and
-taxes apply as usual. A siege at either end shuts the route, and **an enemy
-army standing on a road, or next to it, cuts it**: no gold while it stays.
+taxes apply as usual. A siege at either end shuts the route, and **an army
+at war with you standing on a road, or next to it, cuts it**: no gold while it stays.
 You're told when one of your roads is cut and when it's open again, and a
 cut road is drawn in red dashes. Scouts don't cut roads. The Construction
 tab shows how many routes roads or a port would open and what they'd pay.
@@ -510,8 +512,8 @@ people, but poor fighters, so at equal gold every other unit beats them.
 Every faction starts with 1,000 gold, a **general** (see Generals) leading
 two regiments of Militia and one each of Archers and Cavalry in its capital,
 and a regiment each of Militia and Spearmen garrisoning each of its other
-cities, ready to move on turn 1. It also starts with a **scout** in its capital
-(see Scouts).
+cities, ready to move on turn 1. It also starts with a **scout** and a
+**diplomat** in its capital (see Scouts, and Diplomacy).
 
 **Training.** Soldiers are trained as **regiments** of one unit type from the
 Recruitment tab of a city's screen: click a unit's card to queue it. Each city
@@ -682,9 +684,11 @@ does:
 
 A city whose region borders no other city's (an island's) has no roads to build.
 
-**Zone of control.** Every army controls the tiles next to it. An enemy army
-that moves into one of those tiles must stop there for the rest of the turn:
-it can still attack from there, but it can't walk past.
+**Zone of control.** Every army controls the tiles next to it. An army of a
+faction at war with its owner that moves into one of those tiles must stop
+there for the rest of the turn: it can still attack from there, but it can't
+walk past. Factions at peace put out none: their armies walk past each other
+(though never onto each other's tile) and through each other's land.
 
 **March orders.** Right-click a tile beyond this turn's reach to send the
 chosen regiments marching there. They move as far as they can at once, then
@@ -692,7 +696,7 @@ take their next step **at the end of each of your turns** with whatever
 movement they have left, so you can still use the army during your turn. The
 route is drawn in a different colour for each turn of the journey, with a dot
 where each turn's march ends. A march stops when the army arrives, when its
-way is blocked, or when an enemy army is next to it.
+way is blocked, or when an army it's at war with is next to it.
 
 ## Battles
 
@@ -765,7 +769,11 @@ less, so +50% makes a garrison fight like one half as big again.
 **Joint battles.** Every army on a tile next to the attacker or the
 defender joins the battle on its own side (two armies can fight across a sea
 crossing, but no one joins them from across one): the attacker's other armies bring
-their regiments that can still move, the defender's bring all of theirs. A
+their regiments that can still move, the defender's bring all of theirs.
+**Allies join too**: an ally's army always joins the defenders (attacking one
+ally is war with both), but joins the attackers only if that ally is already
+at war with the defender, so a pact never drags an ally into a war. Each army's
+survivors go back to their own army, and a city taken goes to the leading army's owner. A
 beaten side's armies each flee (or fight to the death). **Attacking costs 6
 movement** for every regiment that attacks, so a winner can move on or attack
 again with what's left, while taking a city or fleeing ends its move. An army that marches through one of your own on its way
@@ -945,11 +953,65 @@ becomes a rebel city (no plunder, no fate), raising militia like any other.
 Rebel armies cost nobody anything, never raise a general, and are gone when
 destroyed. Any faction, you included, can be hit.
 
+## Diplomacy
+
+Every faction starts **at peace** with every other; the Rebels are at war with
+everyone. Two factions are either at peace or at war, and two at peace may also
+be **allies** and have a **trade pact**. The Overview's Factions tab shows where
+each faction stands with you (War, Peace or Ally, and trade), and its wars and
+pacts in the row's tooltip.
+
+**War** needs no declaration: **attacking or laying siege to a faction at peace
+starts it**, before the battle, and brings in that faction's allies too. An army
+marching up to strike moves at peace first, so a neighbour's army can walk up to
+a border city and attack. Targets at peace are marked in amber rather than red,
+the battle panel says what the attack would start, and before taking or besieging
+a city at peace you're asked once. War ends any alliance or trade pact between
+the two.
+
+**Diplomats** carry every offer. A city with a Market trains one from its
+Recruitment tab, for 100 gold and 3 gold a turn: an envoy in a pale robe with a
+white flag of truce. He moves 16 points a turn, goes anywhere on land through
+armies and cities, never fights, blocks nothing and can't be caught. He's moved
+as scouts are (in the bottom bar's **Agents** tab when he's inside an army or a
+city), and dismissed the same way. Standing in another faction's land, his order
+buttons offer it:
+
+- **Peace**, to a faction you're at war with: the war ends, and sieges between
+  you are lifted (the cities' supplies refill).
+- **An alliance**, at peace: shared sight, free passage, and each other's armies
+  join a battle when one of you is attacked (see Joint battles).
+- **A trade pact**, at peace: your cities and theirs can trade, by today's rules.
+
+The other side answers on its turn. An offer made to you arrives as a report
+with **Accept** and **Decline**; it never holds up your turn, and lapses
+unanswered when your turn ends. Only one offer between two factions waits at a
+time, and after a refusal neither side may offer the other anything for 5 turns.
+The diplomat stays where he is and can make the next offer.
+
+**Breaking faith.** Attacking an ally, a trade partner, or a faction you made
+peace with under 10 turns ago is allowed, but the other factions won't accept
+any offer from you for 20 turns.
+
 ## Your opponents
 
 The AI factions play by the same rules and under the same fog as you. What
 to expect from them:
 
+- **They go to war with a neighbour when they're strong enough**: soldiers at
+  least 0.6 times its own and its allies' together (as the scoreboard shows
+  them), and 0.3 more for each war they're already fighting, so few take on
+  more than two fronts. Never an ally or a trade partner, nor a faction they
+  made peace with lately: they don't break faith. At peace, they train field
+  armies against the neighbour they'd fight first. They offer and accept
+  **peace** when losing to an enemy (it took a city from them in the last 10
+  turns and they haven't taken one back, or they have under two thirds of its
+  soldiers) or when fighting two wars, but never while besieging one of its
+  cities. They ally with a faction that borders the same much stronger
+  neighbour (half again their soldiers), and sign a **trade pact** (one at most)
+  with factions a route could join, except one they mean to fight. They refuse
+  every offer from a faction that broke faith. They keep two diplomats and
+  send them to the factions they want something from.
 - They attack when the odds are good (about 10% stronger, counting every army
   that would join in), march a field army up to a city they can't see into
   before storming it (a garrison never marches out just to look: scouts do

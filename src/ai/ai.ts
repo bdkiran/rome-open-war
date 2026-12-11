@@ -3,6 +3,7 @@ import type { GameContext } from "@/core/context.js";
 import {
   armiesOf,
   armyAt,
+  atWar,
   updateFaction,
   cityAt,
   citiesOf,
@@ -26,9 +27,11 @@ import {
   bestTierUnits,
   trainAgainst,
   enemyRegimentsNear,
+  soldierTotals,
   stackCanMove,
   type Assessment,
 } from "@/ai/assess.js";
+import { answerOfferAction, diplomacyAction, diplomatTrainingAction } from "@/ai/diplomacy.js";
 import {
   attackOptions,
   canMerge,
@@ -66,10 +69,13 @@ import { costToTarget } from "@/systems/pathfinding.js";
  * It returns ordinary Actions, the same ones the human player sends, so the
  * AI can never break the rules. In order of priority it will:
  *
- *   0. Move its capital where it raises order the most, if by enough.
+ *   0. Answer every treaty offered to it (ai/diplomacy.ts).
+ *      Move its capital where it raises order the most, if by enough.
  *      Raise taxes when in debt (and lower them once recovered), and merge
- *      damaged regiments of the same type.
- *   1. Attack wherever the odds are good, marching up to the target first if
+ *      damaged regiments of the same type. Then maybe offer a treaty, and
+ *      send its diplomats where they're wanted.
+ *   1. Attack its foes (factions at war with it, and neighbours at peace it's
+ *      strong enough to start a war with) wherever the odds are good, marching up to the target first if
  *      it's in reach this turn, and counting every army that would join in.
  *      That includes sieges it expects to win and sallies from besieged cities.
  *      Only field armies march up to a city they can't see; garrisons don't.
@@ -104,13 +110,17 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
   const seen = fogged(real, factionId, visible);
   // One of its armies is attacked: the answer comes before anything else.
   if (real.pendingAttack?.defender === factionId) return answerAction(ctx, real, seen);
-  const plan = assess(ctx, seen, factionId);
+  // Soldiers per faction are on the scoreboard for everyone: taken from the real state.
+  const soldiers = soldierTotals(real);
+  const plan = assess(ctx, seen, factionId, soldiers);
   return (
     settleAction(ctx, seen, factionId) ??
+    answerOfferAction(ctx, real, seen, factionId, plan, soldiers) ??
     capitalAction(ctx, seen, factionId) ??
     taxAction(ctx, seen, factionId, plan) ??
     disbandAction(ctx, seen, factionId, plan) ??
     mergeAction(seen, factionId) ??
+    diplomacyAction(ctx, real, seen, factionId, plan, soldiers) ??
     attackAction(ctx, real, seen, factionId, plan, visible) ??
     gatherAction(ctx, real, seen, factionId) ??
     retreatAction(ctx, real, seen, factionId) ??
@@ -122,6 +132,7 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
     (armyIsCheap(ctx, seen, factionId) ? trainingAction(ctx, seen, factionId, plan, "field") : null) ??
     constructionAction(ctx, seen, factionId, plan) ??
     scoutAction(ctx, real, factionId, plan) ??
+    diplomatTrainingAction(ctx, real, factionId, plan) ??
     watchtowerAction(ctx, real, factionId, plan) ??
     trainingAction(ctx, seen, factionId, plan, "field") ?? { type: "endTurn" }
   );
@@ -269,6 +280,9 @@ function attackAction(
 
     // Everything these regiments can hit this turn, marching up first if needed.
     for (const [target, via] of attackOptions(ctx, real, army, regimentIds)) {
+      // Only foes: a faction at peace only if it's one the AI is willing to go to war with.
+      const owner = armyAt(state, target)?.owner ?? cityAt(state, target)?.owner;
+      if (owner && !plan.foes.has(owner)) continue;
       const defender = armyAt(state, target);
       // Only attack armies we can see. A city that looks empty may hide a garrison.
       if (!defender && armyAt(real, target) && !cityAt(state, target)) continue;
@@ -388,7 +402,7 @@ function retreatAction(ctx: GameContext, real: GameState, state: GameState, fact
     if (!stackCanMove(army)) continue;
     const outmatched = ctx.topology.neighbors(army.tile).some((tile) => {
       const enemy = armyAt(state, tile);
-      if (!enemy || enemy.owner === factionId) return false;
+      if (!enemy || !atWar(state, factionId, enemy.owner)) return false;
       const s = battleStrength(enemy.regiments, army.regiments, battlefieldAt(state, army.tile));
       return s.attacker > s.defender * AI.retreatMargin;
     });
@@ -716,8 +730,10 @@ function trainingAction(
   if (phase === "defense") return null;
   if (!armyIsCheap(ctx, state, factionId) && savingForBuilding(ctx, state, factionId)) return null;
 
-  // Then a field regiment at the muster city, countering the target's defenders.
-  const { target, muster } = plan;
+  // Then a field regiment at the muster city, countering the target's defenders
+  // (or, at peace, those of the neighbour it means to be strong enough to fight).
+  const target = plan.target ?? plan.prospect;
+  const { muster } = plan;
   if (target && muster && regimentsAt(muster.tile) < ARMY_RULES.maxRegiments && muster.population >= AI.minRecruitPopulation) {
     // Counter the garrison if we can see it; otherwise build a balanced stack.
     const unit = trainAgainst(muster, armyAt(state, target.tile)) ?? leastRepresented(muster, armyAt(state, muster.tile));

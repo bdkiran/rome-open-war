@@ -1,8 +1,12 @@
 import type { GameContext } from "@/core/context.js";
 import {
   addLog,
+  atWar,
   citiesOf,
   getFaction,
+  pairKey,
+  relationOf,
+  trading,
   updateFaction,
   type Check,
   type City,
@@ -461,7 +465,7 @@ export function roadsOf(state: GameState, cityId: CityId): readonly Road[] {
 
 const armyOwnersByTile = new WeakMap<GameState["armies"], Map<TileId, FactionId[]>>();
 
-/** Whether an army of anyone but `owner` stands on or next to a road, cutting it. Scouts don't count. */
+/** Whether an army of a faction at war with `owner` stands on or next to a road, cutting it. Scouts don't count. */
 export function roadCut(state: GameState, road: Road, owner: FactionId): boolean {
   let byTile = armyOwnersByTile.get(state.armies);
   if (!byTile) {
@@ -469,13 +473,14 @@ export function roadCut(state: GameState, road: Road, owner: FactionId): boolean
     for (const army of Object.values(state.armies)) byTile.set(army.tile, [...(byTile.get(army.tile) ?? []), army.owner]);
     armyOwnersByTile.set(state.armies, byTile);
   }
-  return road.watch.some((t) => byTile!.get(t)?.some((o) => o !== owner));
+  return road.watch.some((t) => byTile!.get(t)?.some((o) => atWar(state, owner, o)));
 }
 
 /**
- * A city's trade routes: by road to each city of the same owner it's joined
- * to, if both have roads, and to each port of the same owner within sailing
- * range, if both have ports. A siege at either end shuts a route; an enemy
+ * A city's trade routes: by road to each city of the same owner (or of a
+ * trade partner, see systems/diplomacy.ts) it's joined to, if both have
+ * roads, and to each such port within sailing range, if both have ports.
+ * Each end is paid as for its own routes. A siege at either end shuts a route; an enemy
  * army on a road or next to it cuts it (it's listed, paying nothing). Cities
  * joined by a road (their land borders) trade only by land, whether or not
  * they've built roads: the sea is for cities the roads don't join.
@@ -485,7 +490,8 @@ export function tradeRoutes(state: GameState, city: City): TradeRoute[] {
   const routes: TradeRoute[] = [];
   const open = (id: CityId): City | null => {
     const other = state.cities[id];
-    return other && other.owner === city.owner && !other.besiegedBy ? other : null;
+    const partner = other && (other.owner === city.owner || trading(state, city.owner, other.owner));
+    return other && partner && !other.besiegedBy ? other : null;
   };
   if (city.buildings.roads > 0) {
     for (const road of roadsOf(state, city.id)) {
@@ -637,7 +643,16 @@ export function captureCity(state: GameState, cityId: CityId, newOwner: FactionI
       },
     },
   };
-  return city.isCapital ? moveCapital(captured, city.owner) : captured;
+  const lost = recordCityLost(captured, city.owner, newOwner);
+  return city.isCapital ? moveCapital(lost, city.owner) : lost;
+}
+
+/** Notes the turn `loser` lost a city to `winner`: an AI losing cities to an enemy wants peace (see ai/diplomacy.ts). */
+function recordCityLost(state: GameState, loser: FactionId, winner: FactionId): GameState {
+  if (isRebels(loser) || isRebels(winner) || loser === winner) return state;
+  const relation = relationOf(state, loser, winner);
+  const key = pairKey(loser, winner);
+  return { ...state, relations: { ...state.relations, [key]: { ...relation, cityLost: { ...relation.cityLost, [loser]: state.turn } } } };
 }
 
 /**
@@ -703,7 +718,13 @@ export function eliminateIfDefeated(state: GameState, factionId: FactionId): Gam
     cities[city.id] = { ...city, besiegedBy: null, besiegedSince: null, siegeWorks: 0, supplies: maxSupplies(city) };
     freed.push(city);
   }
-  let next = updateFaction({ ...state, armies, scouts, cities }, factionId, (f) => ({ ...f, alive: false }));
+  // Its diplomats go home, its offers lapse, and its pacts end with it.
+  const diplomats = Object.fromEntries(Object.entries(state.diplomats).filter(([, d]) => d.owner !== factionId));
+  const offers = state.offers.filter((o) => o.from !== factionId && o.to !== factionId);
+  const relations = Object.fromEntries(
+    Object.entries(state.relations).map(([key, r]) => [key, key.split("|").includes(factionId) ? { ...r, alliance: false, trade: false } : r]),
+  );
+  let next = updateFaction({ ...state, armies, scouts, cities, diplomats, offers, relations }, factionId, (f) => ({ ...f, alive: false }));
   next = addLog(next, `${faction.name} has fallen.`, { kind: "war", factions: [factionId], major: true, chronicle: true });
   for (const city of freed) next = addLog(next, `The siege of ${city.name} is over.`, { kind: "siege", factions: [city.owner] });
   return next;
