@@ -65,7 +65,9 @@ describe("the AI's garrisons", () => {
 
     const moved = inland(state, border);
     assert.ok(interior(ctx, moved, border));
-    assert.equal(assess(ctx, moved, "carthage").garrisonNeed.get(border.id), AI.interiorGarrison);
+    // Handing it the cities around makes it central: if it's now the reserve city, the reserve comes on top.
+    const plan = assess(ctx, moved, "carthage");
+    assert.equal(plan.garrisonNeed.get(border.id), AI.interiorGarrison + (plan.reserve?.id === border.id ? AI.reserveRegiments : 0));
   });
 });
 

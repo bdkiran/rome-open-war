@@ -1,6 +1,7 @@
 # Decision: how the AI defends its cities
 
-- **Status:** Proposed (2026-12-10). The player's view: the AI should defend better, by
+- **Status:** Built (2026-12-11) with 1b, 2a, 3a, 4b, 5a; measured in `docs/DECISIONS.md`
+  ("The AI's generals ride out; a reserve"). Proposed 2026-12-10. The player's view: the AI should defend better, by
   rallying to save a city or by garrisoning its border towns more. It shouldn't get a
   quick patch now. This doc collects what was measured, so the fix can be designed as a
   whole.

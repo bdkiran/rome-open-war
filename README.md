@@ -1079,6 +1079,15 @@ to expect from them:
   army to it. The garrison sallies at even odds, attacks at poor odds once
   surrender is two turns away, and makes a **last stand** at any odds on its
   final turn of supplies.
+- **Their generals don't die with a city that can't hold.** When an enemy army
+  they can see within 6 tiles would take a city by storm (60% or better), a
+  general in its garrison rides out to the nearest own city or field army he
+  can reach that turn: one farther from that army, or a city that would hold
+  with him inside. With nowhere to go, he stays.
+- **A faction with 4 or more cities keeps a reserve** of 3 regiments in its
+  most central city, on top of its garrison. When an enemy army within 6 tiles
+  of one of its other cities would take it, and the reserve can reach it that
+  turn and turn the odds, the reserve rides there.
 - They keep 2 regiments in each city (3 in the capital, 1 in a city with no
   foreign city within 6 tiles), and garrison cities against nearby enemies (a city under 2,000 people
   trains only when it's empty or threatened, and an empty or threatened city
