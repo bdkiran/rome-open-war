@@ -44,6 +44,23 @@ export const DIPLOMACY = {
 } as const;
 
 /**
+ * Bribes: a diplomat next to another faction's army in the field, led by a
+ * general, offers him gold to bring his army over. Loyalty is rolled when a
+ * general rises (GENERALS.newStats: 5 to 8) and doesn't change, so it's a
+ * fixed risk per general (see docs/DECISIONS.md, Diplomacy: bribes).
+ */
+export const BRIBE = {
+  /** A general this loyal or more always refuses. */
+  loyalAt: 8,
+  /** Chance he takes the gold, for each point of Loyalty under loyalAt: at 5, three times this. */
+  chancePerPoint: 0.1,
+  /** The price: this share of what the army would cost to train as it stands (every regiment, its soldiers and tier)... */
+  costShare: 0.3,
+  /** ...raised by this share for each point of the general's Authority. */
+  perAuthority: 0.1,
+} as const;
+
+/**
  * Diplomats carry every offer: one must stand in the other faction's land.
  * Like scouts, they're not regiments: they never fight, block nothing and
  * can't be caught or killed.

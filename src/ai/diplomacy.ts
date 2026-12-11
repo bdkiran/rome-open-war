@@ -22,6 +22,7 @@ import { factionUpkeep } from "@/systems/armies.js";
 import { factionIncome } from "@/systems/cities.js";
 import { alliesOf, canAnswer, canPropose, distrusted, warsOf } from "@/systems/diplomacy.js";
 import { diplomatsOf, reachableDiplomatTiles } from "@/systems/diplomats.js";
+import { bribeChance, bribePrice, canBribe } from "@/systems/bribes.js";
 import { canTrainDiplomat } from "@/systems/recruitment.js";
 
 /**
@@ -71,7 +72,40 @@ export function diplomacyAction(
       }
     }
   }
-  return travelAction(ctx, real, factionId, wanted);
+  return bribeAction(ctx, real, seen, factionId, plan) ?? travelAction(ctx, real, factionId, wanted);
+}
+
+/**
+ * Bribes, when one is at hand: an army of a foe (plan.foes) that it can see,
+ * led by a general who might take the gold, that a diplomat stands next to or
+ * can reach this turn, and whose price leaves AI.buildReserve in the
+ * treasury. The army worth the most to it comes first. It never chases
+ * further than one turn's ride: bribes are a chance taken, not a plan.
+ */
+function bribeAction(ctx: GameContext, real: GameState, seen: GameState, factionId: FactionId, plan: Assessment): Action | null {
+  const gold = getFaction(real, factionId)?.gold ?? 0;
+  const targets = Object.values(seen.armies)
+    .filter((a) => plan.foes.has(a.owner) && !isRebels(a.owner) && bribeChance(a) > 0 && gold - bribePrice(a) >= AI.buildReserve)
+    .sort((a, b) => bribeChance(b) * bribePrice(b) - bribeChance(a) * bribePrice(a) || (a.id < b.id ? -1 : 1));
+  if (targets.length === 0) return null;
+  const diplomats = diplomatsOf(real, factionId);
+  for (const target of targets) {
+    for (const diplomat of diplomats) {
+      if (canBribe(ctx, real, factionId, diplomat.id, target.id).ok) return { type: "bribe", diplomatId: diplomat.id, armyId: target.id };
+    }
+  }
+  for (const target of targets) {
+    const near = new Set([target.tile, ...ctx.topology.neighbors(target.tile)]);
+    for (const diplomat of diplomats) {
+      if (near.has(diplomat.tile)) continue;
+      const step = [...reachableDiplomatTiles(ctx, real, diplomat).keys()].filter((t) => near.has(t)).sort()[0];
+      if (!step) continue;
+      // Only if the bribe would then be allowed, distance aside.
+      const there = { ...real, diplomats: { ...real.diplomats, [diplomat.id]: { ...diplomat, tile: step } } };
+      if (canBribe(ctx, there, factionId, diplomat.id, target.id).ok) return { type: "moveDiplomat", diplomatId: diplomat.id, to: step };
+    }
+  }
+  return null;
 }
 
 /** Whether an AI accepts an offer made to it. It refuses everything from a faction that broke faith lately. */
