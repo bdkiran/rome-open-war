@@ -52,7 +52,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { reachableScoutTiles, scoutsOf } from "@/systems/scouts.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { canBuildWatchtower, towersOf } from "@/systems/watchtowers.js";
-import { battlefieldAt, battlefieldFor, battleSides, battleStrength, bestStance, canWithdraw, holdsSiege, previewBattle } from "@/systems/combat.js";
+import { battlefieldAt, battlefieldFor, battleSides, battleStrength, bestStance, canWithdraw, estimateBattle, holdsSiege, previewBattle } from "@/systems/combat.js";
 import { canBesiege } from "@/systems/siege.js";
 import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
@@ -126,6 +126,8 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
     attackAction(ctx, real, seen, factionId, plan, visible) ??
     gatherAction(ctx, real, seen, factionId) ??
     retreatAction(ctx, real, seen, factionId) ??
+    rallyAction(ctx, real, seen, factionId, plan) ??
+    escapeAction(ctx, real, seen, factionId) ??
     launchAction(ctx, real, seen, factionId, plan) ??
     reinforceAction(ctx, real, seen, factionId, plan) ??
     joinAction(ctx, real, seen, factionId, plan) ??
@@ -416,6 +418,113 @@ function retreatAction(ctx: GameContext, real: GameState, state: GameState, fact
     if (!home) continue;
     const step = stepToward(ctx, real, state, army, army.regiments.map((r) => r.id), home);
     if (step) return { type: "moveArmy", armyId: army.id, regimentIds: army.regiments.map((r) => r.id), to: step };
+  }
+  return null;
+}
+
+// ---- 2b. Defend: the reserve rides out, generals ride away -------------------
+
+/**
+ * The strongest army at war with us that we can see within `radius` tiles of
+ * a tile: the threat to a city there. Armies in their own cities don't count,
+ * as in enemyRegimentsNear.
+ */
+function strongestThreat(ctx: GameContext, state: GameState, factionId: FactionId, tile: TileId, radius: number): Army | null {
+  let best: Army | null = null;
+  let most = 0;
+  for (const army of Object.values(state.armies)) {
+    if (!atWar(state, factionId, army.owner) || cityAt(state, army.tile)?.owner === army.owner) continue;
+    if (ctx.topology.distance(army.tile, tile) > radius) continue;
+    const soldiers = army.regiments.reduce((n, r) => n + r.soldiers, 0);
+    if (soldiers > most || (soldiers === most && best !== null && army.id < best.id)) {
+      best = army;
+      most = soldiers;
+    }
+  }
+  return best;
+}
+
+/** The chance an army takes a city by storm from these defenders (1 with none), the garrison fighting to the last: the battle panel's odds. */
+function stormOdds(state: GameState, attackers: readonly Regiment[], defenders: readonly Regiment[], cityTile: TileId): number {
+  if (defenders.length === 0) return 1;
+  const field = { ...battlefieldAt(state, cityTile), escapes: { attackers: attackers.map(() => true), defenders: defenders.map(() => false) } };
+  return estimateBattle(attackers, defenders, field, state.rngState).winChance;
+}
+
+/**
+ * The reserve rides out (docs/proposals/ai-defence.md, choice 4): regiments
+ * kept in the reserve city beyond its own garrison go to one of our cities
+ * that an army at war within AI.rallyRadius would take (odds AI.abandonAt or
+ * better), if they can reach it this turn and with them it would hold. The
+ * most threatened city first. Only this turn's reach: field armies are
+ * re-aimed every turn (advanceAction), so a longer ride would be pulled away.
+ */
+function rallyAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
+  const home = plan.reserve;
+  if (!home || home.besiegedBy) return null;
+  const army = armyAt(real, home.tile);
+  if (!army || army.owner !== factionId) return null;
+  const keep = Math.max(0, (plan.garrisonNeed.get(home.id) ?? 0) - AI.reserveRegiments);
+  const ready = army.regiments
+    .filter((r) => r.movementLeft > 0 && !r.general)
+    .sort((a, b) => b.soldiers - a.soldiers || (a.id < b.id ? -1 : 1));
+  const spare = Math.min(ready.length, army.regiments.length - keep);
+  if (spare <= 0) return null;
+
+  const threatened = citiesOf(state, factionId)
+    .filter((c) => c.id !== home.id && !c.besiegedBy)
+    .map((city) => ({ city, threat: strongestThreat(ctx, state, factionId, city.tile, AI.rallyRadius) }))
+    .filter((t): t is { city: City; threat: Army } => t.threat !== null)
+    .sort((a, b) => b.threat.regiments.length - a.threat.regiments.length || (a.city.id < b.city.id ? -1 : 1));
+  for (const { city, threat } of threatened) {
+    const garrison = armyAt(real, city.tile);
+    const holding = garrison?.owner === factionId ? garrison.regiments : [];
+    const room = ARMY_RULES.maxRegiments - holding.length;
+    if (room <= 0) continue;
+    const group = ready.slice(0, Math.min(spare, room));
+    if (!reachableTiles(ctx, real, army, group.map((r) => r.id)).has(city.tile)) continue;
+    if (stormOdds(state, threat.regiments, holding, city.tile) < AI.abandonAt) continue; // it holds alone
+    if (stormOdds(state, threat.regiments, [...holding, ...group], city.tile) >= AI.abandonAt) continue; // lost anyway
+    return { type: "moveArmy", armyId: army.id, regimentIds: group.map((r) => r.id), to: city.tile };
+  }
+  return null;
+}
+
+/**
+ * A general rides out of a garrison that can't hold (docs/proposals/ai-defence.md,
+ * choice 1): an army at war within AI.escapeRadius would take the city with
+ * odds AI.abandonAt or better. His bodyguard leaves for the nearest of our
+ * cities or field armies he can reach this turn that isn't threatened itself,
+ * with room for him. With nowhere to go, he stays. A besieged garrison can't
+ * leave its walls. The city may fall, but he lives to take it back.
+ */
+function escapeAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId): Action | null {
+  for (const city of citiesOf(state, factionId)) {
+    if (city.besiegedBy) continue;
+    const garrison = armyAt(real, city.tile);
+    if (!garrison || garrison.owner !== factionId) continue;
+    const guards = garrison.regiments.filter((r) => r.general && r.movementLeft > 0);
+    if (guards.length === 0) continue;
+    const threat = strongestThreat(ctx, state, factionId, city.tile, AI.escapeRadius);
+    if (!threat || stormOdds(state, threat.regiments, garrison.regiments, city.tile) < AI.abandonAt) continue;
+    const ids = guards.map((r) => r.id);
+    let best: TileId | null = null;
+    let bestDistance = Infinity;
+    for (const tile of reachableTiles(ctx, real, garrison, ids).keys()) {
+      if (tile === city.tile) continue;
+      const there = armyAt(real, tile);
+      const ownCity = cityAt(real, tile);
+      const safeCity = ownCity?.owner === factionId && !ownCity.besiegedBy;
+      if (!safeCity && there?.owner !== factionId) continue;
+      if (there && (there.owner !== factionId || there.regiments.length + ids.length > ARMY_RULES.maxRegiments)) continue;
+      if (strongestThreat(ctx, state, factionId, tile, AI.escapeRadius)) continue;
+      const d = ctx.topology.distance(city.tile, tile);
+      if (d < bestDistance || (d === bestDistance && best !== null && tile < best)) {
+        best = tile;
+        bestDistance = d;
+      }
+    }
+    if (best) return { type: "moveArmy", armyId: garrison.id, regimentIds: ids, to: best };
   }
   return null;
 }

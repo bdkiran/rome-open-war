@@ -44,6 +44,12 @@ export interface Assessment {
    * it isn't strong enough; it won't sign a trade pact with its owner.
    */
   prospect: City | null;
+  /**
+   * The city that keeps the reserve (AI.reserveRegiments on top of its own
+   * garrison), with AI.reserveCities or more cities: the one closest to all
+   * the others. Null with fewer cities, or no reserve.
+   */
+  reserve: City | null;
 }
 
 export interface Relief {
@@ -78,6 +84,8 @@ export function assess(
     const need = Math.max(base, forOrder, Math.ceil(threat * AI.garrisonPerThreat));
     garrisonNeed.set(city.id, Math.min(ARMY_RULES.maxRegiments, need));
   }
+  const reserve = reserveCity(ctx, state, factionId);
+  if (reserve) garrisonNeed.set(reserve.id, Math.min(ARMY_RULES.maxRegiments, (garrisonNeed.get(reserve.id) ?? 0) + AI.reserveRegiments));
   const chosen = chooseTarget(ctx, state, factionId, foes);
   // Nothing to campaign against yet: build up against the neighbour it could fight first.
   const prospected = chosen.target ? null : chooseTarget(ctx, state, factionId, prospects(ctx, state, factionId));
@@ -88,7 +96,23 @@ export function assess(
     relief: findRelief(ctx, state, factionId),
     foes,
     prospect: prospected?.target ?? null,
+    reserve,
   };
+}
+
+/**
+ * Where a faction keeps its reserve: with AI.reserveCities or more cities
+ * (and a reserve at all), the city not under siege whose distances to all its
+ * other cities add up least, ties to the lower id. It stays there, out of
+ * campaigns, and rides out to threatened cities (rallyAction in ai/ai.ts).
+ */
+export function reserveCity(ctx: GameContext, state: GameState, factionId: FactionId): City | null {
+  if (AI.reserveRegiments <= 0) return null;
+  const own = citiesOf(state, factionId);
+  if (own.length < AI.reserveCities) return null;
+  const spread = (c: City) => own.reduce((sum, o) => sum + ctx.topology.distance(c.tile, o.tile), 0);
+  const ranked = own.filter((c) => !c.besiegedBy).map((c) => ({ c, d: spread(c) })).sort((a, b) => a.d - b.d || (a.c.id < b.c.id ? -1 : 1));
+  return ranked[0]?.c ?? null;
 }
 
 /** Neighbours at peace that could become war targets if it were strong enough: not allies, not trade partners, no faith to break. */
