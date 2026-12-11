@@ -47,7 +47,7 @@ export const AI = {
    * it this turn and would turn the odds there. 0 regiments: no reserve.
    */
   reserveCities: 4,
-  reserveRegiments: 0,
+  reserveRegiments: 3,
   rallyRadius: 6,
   /**
    * A faction whose city lies within this many tiles of one of ours is a

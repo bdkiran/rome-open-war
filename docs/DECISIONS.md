@@ -2254,6 +2254,43 @@ in detail, and `npm run levers` covers the economy.
     partner port in range (100–300 routes for the largest factions), and with markets
     trade is most of it; upkeep is about 2%. Victories usually end games first.
 
+- **The AI's generals ride out; a reserve (2026-12-11).** From
+  `docs/proposals/ai-defence.md`, with choices 1b, 2a, 3a, 4b and 5a. 80% of AI
+  garrisons attacked fell, and most generals who died fell inside them.
+  - **Escape** (`escapeAction`): a garrison facing a visible army at war within
+    `AI.escapeRadius` 6 tiles that would storm it at `AI.abandonAt` 0.6 or better
+    sends its general to the nearest own city or field army he can reach that
+    turn, farther from the threat, or a city that would hold with him in it.
+    The first try watched 3 tiles (the proposal's "about 3"), but most attackers
+    were 4–6 tiles off on the owner's last turn: an army marches and storms in
+    one turn. Requiring a refuge with no threat at all near it found none in
+    crowded borders. Of generals left in doomed garrisons, about a fifth had
+    the attacker hidden by fog (left fair, 2a), and a quarter no own city or
+    army in a day's ride.
+  - **Reserve** (`rallyAction`, `reserveCity`): with `AI.reserveCities` 4+ cities,
+    `AI.reserveRegiments` 3 more in the city closest to the others, which ride
+    to a city threatened within `AI.rallyRadius` 6, only if they get there this
+    turn and turn the odds (field armies are re-aimed every turn, so a longer
+    ride would be pulled away).
+  - **Swept** (8 seeds × 100 turns, normal / `--garrison`; diagnosis pooled):
+
+    | | master | escape at 0.5 | escape at 0.6 | + reserve 3 | + reserve 4 | + reserve 6 |
+    |---|---|---|---|---|---|---|
+    | General lifetime, fallen, median | 10 / 9 | 15 / 11 | 13 / 11 | **13 / 11** | 12 / 11 | 14 / 12 |
+    | Deaths in stormed garrisons | 79 / 72% | 74 / 65% | 70 / 66% | **72 / 64%** | 70 / 65% | 70 / 64% |
+    | Assaults on AI garrisons won | 83 / 85% | 84 / 82% | 84 / 81% | **81 / 80%** | 77 / 82% | 81 / 80% |
+    | Cities not with first owner | 41 / 44 | 41 / 42 | 43 / 41 | **40 / 39** | 40 / 39 | 38 / 39 |
+    | Factions fallen | 10 / 9 | 10 / 9 | 10 / 9 | **10 / 9** | 8 / 9 | 8 / 8 |
+    | Median AI treasury | 1213 / 1007 | 1104 / 1075 | 1151 / 983 | **1433 / 1132** | 715 / 1355 | 830 / 1088 |
+    | AI soldiers | 26.6k / 24.7k | 26.7k / 26.3k | 25.5k / 26.0k | **30.6k / 29.9k** | 31.6k / 32.1k | 33.8k / 37.6k |
+    | AI ms per action ×10 | 105 / 109 | 115 / 112 | 114 / 111 | **116 / 119** | 112 / 116 | 111 / 113 |
+
+    Picked: 3. Every target met but one: help near a fallen city stays a
+    median of 0 soldiers, since the reserve only rides when it arrives that
+    turn. 4 cut assaults most in open games but cost 41% of the AI's gold and
+    brought factions fallen to the −20% edge. No invalid orders, stuck turns or
+    debt in any run.
+
 ## Backlog and known issues
 
 - The AI doesn't single out the player as such; it targets whoever is
