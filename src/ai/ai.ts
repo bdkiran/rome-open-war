@@ -1,6 +1,7 @@
 import type { Action } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import {
+  allArmiesOf,
   armiesOf,
   armyAt,
   atWar,
@@ -32,6 +33,7 @@ import {
   type Assessment,
 } from "@/ai/assess.js";
 import { answerOfferAction, diplomacyAction, diplomatTrainingAction } from "@/ai/diplomacy.js";
+import { boatTrainingAction, voyageAction, waitsForFleet } from "@/ai/voyages.js";
 import {
   attackOptions,
   canMerge,
@@ -127,8 +129,10 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
     launchAction(ctx, real, seen, factionId, plan) ??
     reinforceAction(ctx, real, seen, factionId, plan) ??
     joinAction(ctx, real, seen, factionId, plan) ??
+    voyageAction(ctx, real, seen, factionId, plan) ??
     advanceAction(ctx, real, seen, factionId, plan) ??
     trainingAction(ctx, seen, factionId, plan, "defense") ??
+    boatTrainingAction(ctx, seen, factionId, plan) ??
     (armyIsCheap(ctx, seen, factionId) ? trainingAction(ctx, seen, factionId, plan, "field") : null) ??
     constructionAction(ctx, seen, factionId, plan) ??
     scoutAction(ctx, real, factionId, plan) ??
@@ -594,7 +598,7 @@ function advanceAction(ctx: GameContext, real: GameState, state: GameState, fact
     if (plan.target && canBesiege(ctx, real, factionId, army.id, plan.target.tile).ok) {
       return { type: "besiege", armyId: army.id, target: plan.target.tile };
     }
-    if (!stackCanMove(army)) continue;
+    if (!stackCanMove(army) || waitsForFleet(ctx, state, army, plan)) continue;
     const regimentIds = army.regiments.map((r) => r.id);
 
     if (!plan.target) {
@@ -702,7 +706,7 @@ function trainingAction(
   }
 
   // Saving for a government building: no new regiments, once it has the bare minimum of an army.
-  const regiments = armiesOf(state, factionId).reduce((sum, a) => sum + a.regiments.length, 0);
+  const regiments = allArmiesOf(state, factionId).reduce((sum, a) => sum + a.regiments.length, 0);
   if (regiments >= citiesOf(state, factionId).length * AI.regimentsBeforeGovernment && governmentToSave(state, factionId)) return null;
 
   // Garrisons first, most short-handed city first. Each city trains one regiment a turn.
@@ -763,7 +767,7 @@ function armyIsCheap(ctx: GameContext, state: GameState, factionId: FactionId): 
  * for the gold, that the treasury would cover within a few turns of income.
  */
 function savingForBuilding(ctx: GameContext, state: GameState, factionId: FactionId): boolean {
-  const regiments = armiesOf(state, factionId).reduce((sum, a) => sum + a.regiments.length, 0);
+  const regiments = allArmiesOf(state, factionId).reduce((sum, a) => sum + a.regiments.length, 0);
   const cities = citiesOf(state, factionId);
   if (regiments < cities.length * AI.regimentsBeforeSaving) return false;
 

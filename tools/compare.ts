@@ -121,6 +121,11 @@ interface GameMetrics {
   gamesWon: number;
   winningTurn: number;
   mostKeyCities: number;
+  boatsOrdered: number;
+  boatsEnd: number;
+  boatsTopShare: number;
+  landings: number;
+  regimentsCarried: number;
   mercenariesHired: number;
   mercenariesToppedUp: number;
   mercenariesAlive: number;
@@ -254,6 +259,11 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "gamesWon", label: "Games won before the last turn" },
   { key: "winningTurn", label: "...on turn (0: not won)" },
   { key: "mostKeyCities", label: "Most key cities held by one faction" },
+  { key: "boatsOrdered", label: "Boats ordered" },
+  { key: "boatsEnd", label: "...afloat at the end" },
+  { key: "boatsTopShare", label: "...one faction's largest share of them, %" },
+  { key: "landings", label: "Landings from boats" },
+  { key: "regimentsCarried", label: "...regiments landed" },
   { key: "mercenariesHired", label: "Mercenary regiments hired" },
   { key: "mercenariesToppedUp", label: "...soldiers topped up" },
   { key: "mercenariesAlive", label: "...still serving at the end" },
@@ -394,6 +404,7 @@ async function runWorker(): Promise<void> {
   let firstOwners: Record<string, string> | null = null;
   const started = performance.now();
   const mercenaries = { hired: 0, toppedUp: 0 };
+  const boats = { ordered: 0, landings: 0, carried: 0 };
   // Versions before generals have none: every generals row shows 0.
   const withdraws = { done: 0, caught: 0, fledCaught: 0, destroyed: 0 };
   // Battle lengths, early conquest and merges: how fronts (formations) change the fighting.
@@ -607,6 +618,14 @@ async function runWorker(): Promise<void> {
           if (won) generals.ledWins++;
         }
       }
+      // Versions before boats have no such actions, and show 0.
+      const plain = action as { type: string; fleetId?: string };
+      if (plain.type === "trainBoat") boats.ordered++;
+      if (plain.type === "land") {
+        boats.landings++;
+        const fleets = (before as { fleets?: Record<string, { cargo: { regiments: unknown[] } | null }> }).fleets ?? {};
+        boats.carried += fleets[plain.fleetId!]?.cargo?.regiments.length ?? 0;
+      }
       // Versions before mercenaries have no such action, and show 0.
       if ((action as { type: string }).type === "hireMercenaries") mercenaries.hired++;
       if ((action as { type: string }).type === "topUpMercenaries") {
@@ -777,6 +796,16 @@ async function runWorker(): Promise<void> {
     winningTurn: (result as { winner?: { turn: number } | null }).winner?.turn ?? 0,
     // Counted by name, so versions without key cities report it too.
     mostKeyCities: Math.max(0, ...state.factions.map((f) => cities.filter((c) => KEY_CITIES.includes(c.name) && c.owner === f.id).length)),
+    boatsOrdered: boats.ordered,
+    ...(() => {
+      const fleets = Object.values((state as { fleets?: Record<string, { owner: string; boats: unknown[] }> }).fleets ?? {});
+      const total = fleets.reduce((n, f) => n + f.boats.length, 0);
+      const byOwner = new Map<string, number>();
+      for (const f of fleets) byOwner.set(f.owner, (byOwner.get(f.owner) ?? 0) + f.boats.length);
+      return { boatsEnd: total, boatsTopShare: total ? Math.round((100 * Math.max(...byOwner.values())) / total) : 0 };
+    })(),
+    landings: boats.landings,
+    regimentsCarried: boats.carried,
     mercenariesHired: mercenaries.hired,
     mercenariesToppedUp: mercenaries.toppedUp,
     mercenariesAlive: aiRegiments.filter((r) => (r as { mercenary?: boolean }).mercenary).length,

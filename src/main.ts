@@ -10,6 +10,7 @@ import {
   type Scout,
   type Diplomat,
   type TreatyKind,
+  type Fleet,
   citiesOf,
   currentFaction,
   getFaction,
@@ -34,6 +35,7 @@ import { armyHolding, attackOptions, marchRoute, marchSchedule, reachableTiles, 
 import { reachableScoutTiles, scoutAt } from "@/systems/scouts.js";
 import { diplomatAt, reachableDiplomatTiles } from "@/systems/diplomats.js";
 import { warWith } from "@/systems/diplomacy.js";
+import { boardableFleets, canBoard, fleetAt, landingTiles, reachableSeaTiles } from "@/systems/boats.js";
 import { fogged, visibleTiles } from "@/systems/vision.js";
 import { renderCityScreen, type CityTab } from "@/ui/infoPanel.js";
 import { renderDock, renderDockPopup, type DockPopup, type DockTab } from "@/ui/dock.js";
@@ -283,6 +285,13 @@ function firstAgentKind(state: GameState, tile: TileId | null): "scout" | "diplo
   return tile && humanId && !scoutAt(state, tile, humanId) && diplomatAt(state, tile, humanId) ? "diplomat" : "scout";
 }
 
+/** The player's fleet on the selected sea tile, if any: it takes the orders there. */
+function selectedFleet(state: GameState): Fleet | undefined {
+  if (!humanId || !view.selected) return undefined;
+  const fleet = fleetAt(state, view.selected);
+  return fleet?.owner === humanId ? fleet : undefined;
+}
+
 /**
  * Keep the ticked regiments in step with the selected army. Selecting an army
  * ticks every regiment in it except those trained this turn, so the stack
@@ -356,13 +365,24 @@ function refreshHighlights(state: GameState): void {
     view.atPeace = new Set();
     return;
   }
+  const fleet = selectedFleet(state);
+  if (fleet) {
+    // Sea it can sail to (an own fleet there merges), and shore the army aboard can land on.
+    view.route = [];
+    view.routeTurns = [];
+    attackVia = new Map();
+    view.reachable = isPlayerTurn() ? new Set([...reachableSeaTiles(ctx, state, fleet).keys(), ...landingTiles(ctx, state, fleet)]) : new Set();
+    view.attackable = new Set();
+    return;
+  }
   const army = selectedArmy(seen);
   view.route = army?.destination ? marchRoute(ctx, seen, army, army.destination) : [];
   view.routeTurns = army ? marchSchedule(seen, army, view.route) : [];
   if (army && isPlayerTurn() && chosen.size > 0) {
     const ids = [...chosen];
     attackVia = attackOptions(ctx, seen, army, ids);
-    view.reachable = new Set(reachableTiles(ctx, seen, army, ids).keys());
+    const reachable = new Set(reachableTiles(ctx, seen, army, ids).keys());
+    view.reachable = reachable;
     const attackable = new Set(attackVia.keys());
     // A walled city that can't be stormed yet can still be besieged, so it stays a red tile.
     for (const city of Object.values(seen.cities)) {
@@ -376,6 +396,10 @@ function refreshHighlights(state: GameState): void {
       const o = owner(t);
       return o !== undefined && !atWar(seen, army.owner, o);
     }));
+    // Its own empty fleets next to it, to board.
+    for (const f of boardableFleets(ctx, state, army)) {
+      if (canBoard(ctx, state, army.owner, army.id, ids, f.id).ok) reachable.add(f.tile);
+    }
   } else {
     attackVia = new Map();
     view.reachable = new Set();
@@ -709,9 +733,31 @@ function handleRightClick(tile: TileId | null): void {
     }
     return;
   }
+  const fleet = selectedFleet(state);
+  if (fleet) {
+    if (!tile || !isPlayerTurn() || !view.reachable.has(tile)) return;
+    const sail = state.tiles[tile].terrain === "water";
+    const action: Action = sail
+      ? { type: "moveFleet", fleetId: fleet.id, boatIds: fleet.boats.map((b) => b.id), to: tile }
+      : { type: "land", fleetId: fleet.id, to: tile };
+    if (dispatch(action)) {
+      view.selected = tile;
+      chosenFor = null;
+      refreshAll(controller.getState());
+    }
+    return;
+  }
   const army = selectedArmy(state);
   if (!tile || !army || !isPlayerTurn() || chosen.size === 0 || tile === army.tile) return;
   const regimentIds = [...chosen];
+  const boarding = fleetAt(state, tile);
+  if (boarding && view.reachable.has(tile)) {
+    if (dispatch({ type: "board", armyId: army.id, regimentIds, fleetId: boarding.id })) {
+      view.selected = tile;
+      refreshAll(controller.getState());
+    }
+    return;
+  }
   if (view.reachable.has(tile)) {
     const moved = order({ type: "moveArmy", armyId: army.id, regimentIds, to: tile }, army.tile, regimentIds);
     if (moved && armyHolding(controller.getState(), regimentIds[0])?.tile !== tile) showNotice(HALTED);
@@ -1090,6 +1136,8 @@ function handlePanelClick(e: MouseEvent): void {
     requestRedraw();
   } else if (target.dataset.makeCapital) {
     dispatch({ type: "moveCapital", cityId: target.dataset.makeCapital });
+  } else if (target.dataset.trainBoat) {
+    dispatch({ type: "trainBoat", cityId: target.dataset.trainBoat, tier: Number(target.dataset.tier) as Tier });
   } else if (target.dataset.trainScout) {
     dispatch({ type: "trainScout", cityId: target.dataset.trainScout });
   } else if (target.dataset.trainDiplomat) {

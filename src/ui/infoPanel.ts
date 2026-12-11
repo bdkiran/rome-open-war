@@ -31,10 +31,10 @@ import { enterCost, isRoadTile } from "@/systems/pathfinding.js";
 import { buildingSvg } from "@/ui/buildingArt.js";
 import type { TileId } from "@/map/topology.js";
 import { describeAttackArmor, describeSpecials, formatMultiplier, formatNumber, formatPercent } from "@/render/format.js";
-import { diplomatSvg, figureSvg, scoutSvg } from "@/render/figures.js";
+import { boatSvg, diplomatSvg, figureSvg, scoutSvg } from "@/render/figures.js";
 import { besiegedCity, mercenaryCost, regimentCost, upkeepFor } from "@/systems/armies.js";
 import { canHire, canTopUp, territoryOf, topUpPlan } from "@/systems/mercenaries.js";
-import { canRetrain, canTrain, canTrainDiplomat, canTrainScout, retrainCost, trainableOptions, unitUnlocked } from "@/systems/recruitment.js";
+import { canRetrain, canTrain, canTrainBoat, canTrainDiplomat, canTrainScout, retrainCost, trainableOptions, unitUnlocked } from "@/systems/recruitment.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
 import { besiegeTargets, maxSupplies } from "@/systems/siege.js";
 import { SIEGE } from "@/data/siege.js";
@@ -43,6 +43,7 @@ import { capitalMoveEffect, cityOrder, unrestThreat } from "@/systems/order.js";
 import { isRebels } from "@/data/rebels.js";
 import { canMoveCapital, cityStats, mineableTiles, plainsTiles, tradeRoutes, type CityStats, type TradeRoute } from "@/systems/cities.js";
 import { canBuildWatchtower, towerOwner, towerSighter } from "@/systems/watchtowers.js";
+import { BOAT } from "@/data/boats.js";
 import { SCOUT } from "@/data/scouts.js";
 import { VISION } from "@/data/vision.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
@@ -464,6 +465,18 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
         <span class="unit-name">Diplomat</span>
         <span class="unit-stat">${DIPLOMAT.cost} gold</span>
       </button>`;
+  // Boats, one box a tier, in a city with sea to build a port on.
+  const boatBoxes = city.coast === 0 ? "" : ([1, 2, 3] as const).map((tier) => {
+    const check = canTrainBoat(state, humanId, city.id, tier);
+    const facts = `${BOAT.cost(tier)} gold, upkeep ${BOAT.upkeep(tier)} a turn, ${BOAT.turns} turns. Sails ${BOAT.speed[tier]} sea tiles a turn; one boat carries a whole army.`;
+    return `
+      <button type="button" class="unit-box" data-train-boat="${city.id}" data-tier="${tier}" ${check.ok ? "" : "disabled"}
+        title="${escapeHtml(`${BOAT.names[tier]}: ${facts} ${check.ok ? "Click to queue one." : check.reason}`)}">
+        ${boatSvg(color, tier)}
+        <span class="unit-name">${BOAT.names[tier]}</span>
+        <span class="unit-stat">${BOAT.cost(tier)} gold</span>
+      </button>`;
+  }).join("");
 
   const checks = options.map(({ unit, tier }) => canTrain(input.ctx, state, humanId, city.id, unit, tier));
   const blocked = checks.find((c) => !c.ok);
@@ -481,7 +494,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
   }
 
   return `
-    <div class="box-grid units">${boxes}${scoutBox}${diplomatBox}</div>
+    <div class="box-grid units">${boxes}${scoutBox}${diplomatBox}${boatBoxes}</div>
     ${next ? `<p class="hint">${escapeHtml(next)}</p>` : ""}
     ${recruitQueue(city, color)}
     ${note ? `<p class="hint">${note}</p>` : ""}`;
@@ -601,6 +614,18 @@ function recruitQueue(city: City, color: string): string {
   const retrainPeople = people;
   let trainingAhead = 0;
   const items = city.recruitQueue.map((order, index) => {
+    if (order.kind === "boat") {
+      const ahead = trainingAhead;
+      trainingAhead += order.turnsLeft;
+      const when = city.besiegedBy ? "Halted by the siege" : ahead + order.turnsLeft === 1 ? "Next turn" : `In ${ahead + order.turnsLeft} turns`;
+      return `
+      <div class="queue-entry" title="${escapeHtml(`Building ${BOAT.names[order.tier].toLowerCase()}: ${formatNumber(order.cost)} gold. Cancel to refund it.`)}">
+        ${boatSvg(color, order.tier)}
+        <span class="queue-entry-name">${escapeHtml(BOAT.names[order.tier])}</span>
+        <span class="reg-status">${escapeHtml(when)}</span>
+        <button type="button" class="queue-cancel" data-cancel-recruit="${index}" aria-label="Cancel ${escapeHtml(BOAT.names[order.tier])}">&times;</button>
+      </div>`;
+    }
     if (order.kind === "scout" || order.kind === "diplomat") {
       const when = city.besiegedBy ? "Halted by the siege" : trainingAhead === 0 ? "Next turn" : `In ${trainingAhead + 1} turns`;
       trainingAhead++;

@@ -14,6 +14,8 @@ import {
   type ScoutId,
   type DiplomatId,
   type TreatyKind,
+  type FleetId,
+  type BoatId,
 } from "@/core/state.js";
 import { TAX_RATES, type TaxRate } from "@/data/economy.js";
 import type { Tier, UnitType } from "@/data/units.js";
@@ -40,17 +42,20 @@ import {
   canTrain,
   canTrainScout,
   canTrainDiplomat,
+  canTrainBoat,
   cancelRecruitOrder,
   dropStrayRetraining,
   queueRetraining,
   queueScout,
   queueDiplomat,
+  queueBoat,
   queueTraining,
 } from "@/systems/recruitment.js";
 import { canHire, canTopUp, hire, topUp } from "@/systems/mercenaries.js";
 import { canMoveScout, dismissScout, moveScout } from "@/systems/scouts.js";
 import { canMoveDiplomat, dismissDiplomat, moveDiplomat } from "@/systems/diplomats.js";
 import { answer, canAnswer, canPropose, propose, startWar } from "@/systems/diplomacy.js";
+import { board, canBoard, canLand, canMoveFleet, land, moveFleet } from "@/systems/boats.js";
 import { canSettle, settleCity, unsettledCities } from "@/systems/conquest.js";
 import { canMoveCapital, setCapital } from "@/systems/cities.js";
 import type { SettlementChoice } from "@/data/conquest.js";
@@ -113,6 +118,14 @@ export type Action =
   | { type: "proposeTreaty"; diplomatId: DiplomatId; to: FactionId; kind: TreatyKind }
   /** Accepts or refuses a treaty offered to you. */
   | { type: "answerOffer"; offerId: number; accept: boolean }
+  /** Queues a boat of a tier in a city's Port. */
+  | { type: "trainBoat"; cityId: CityId; tier: Tier }
+  /** Sails some or all of a fleet's boats to a sea tile (splitting or merging fleets). */
+  | { type: "moveFleet"; fleetId: FleetId; boatIds: BoatId[]; to: TileId }
+  /** Some of an army's regiments board a fleet of its own next to it. */
+  | { type: "board"; armyId: ArmyId; regimentIds: RegimentId[]; fleetId: FleetId }
+  /** The army aboard a fleet lands on a tile next to it. */
+  | { type: "land"; fleetId: FleetId; to: TileId }
   /** Sets a city's tax rate. */
   | { type: "setTaxRate"; cityId: CityId; rate: TaxRate }
   /** Makes one of the faction's cities its capital. Free, and as often as it likes. */
@@ -344,6 +357,30 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
       const check = canMoveScout(ctx, state, factionId, action.scoutId, action.to);
       if (!check.ok) return check;
       return { ok: true, state: moveScout(ctx, state, action.scoutId, action.to) };
+    }
+
+    case "trainBoat": {
+      const check = canTrainBoat(state, factionId, action.cityId, action.tier);
+      if (!check.ok) return check;
+      return { ok: true, state: queueBoat(state, factionId, action.cityId, action.tier) };
+    }
+
+    case "moveFleet": {
+      const check = canMoveFleet(ctx, state, factionId, action.fleetId, action.boatIds, action.to);
+      if (!check.ok) return check;
+      return { ok: true, state: moveFleet(ctx, state, action.fleetId, action.boatIds, action.to) };
+    }
+
+    case "board": {
+      const check = canBoard(ctx, state, factionId, action.armyId, action.regimentIds, action.fleetId);
+      if (!check.ok) return check;
+      return { ok: true, state: board(state, action.armyId, action.regimentIds, action.fleetId) };
+    }
+
+    case "land": {
+      const check = canLand(ctx, state, factionId, action.fleetId, action.to);
+      if (!check.ok) return check;
+      return { ok: true, state: land(state, action.fleetId, action.to) };
     }
 
     case "dismissScout": {

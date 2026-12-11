@@ -1,5 +1,7 @@
 import type { Rng } from "@/core/rng.js";
 import {
+  everyArmy,
+  allArmiesOf,
   addLog,
   armiesOf,
   getFaction,
@@ -86,7 +88,7 @@ export function freshMovement(r: Regiment, swift: boolean): number {
 
 /** How many generals a faction has. */
 export function generalCount(state: GameState, factionId: FactionId): number {
-  return armiesOf(state, factionId).reduce((n, a) => n + a.regiments.filter(isGeneral).length, 0);
+  return allArmiesOf(state, factionId).reduce((n, a) => n + a.regiments.filter(isGeneral).length, 0);
 }
 
 /** The most generals a faction can have: GENERALS.perCity for each city it holds. */
@@ -188,7 +190,7 @@ export function grantGeneral(state: GameState, rng: Rng, armyId: ArmyId, place: 
 export function newGeneral(state: GameState, rng: Rng, owner: FactionId): Regiment {
   const faction = getFaction(state, owner)!;
   const taken = new Set(
-    Object.values(state.armies).flatMap((a) => a.regiments.flatMap((r) => (r.general ? [r.general.name] : []))),
+    everyArmy(state).flatMap((a) => a.regiments.flatMap((r) => (r.general ? [r.general.name] : []))),
   );
   const names = GENERAL_NAMES[faction.culture];
   const free = names.filter((n) => !taken.has(n));

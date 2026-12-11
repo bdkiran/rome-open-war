@@ -70,6 +70,13 @@ export const AI = {
   leaderTargetWeight: 0.5,
   /** Keep at least this share of income free after upkeep; only emergencies ignore it. */
   upkeepHeadroom: 0.25,
+  /**
+   * Turns sooner a field army must reach its target by sea than by land to
+   * sail (boarding and landing each take a turn of their own; see ai/voyages.ts).
+   */
+  voyageGain: 2,
+  /** A field army that would sail waits for an empty fleet of ours this many turns' sailing away, rather than march. */
+  fleetWaitTurns: 2,
 
   /** Below this much gold, a conquered city is exterminated for its plunder (otherwise enslaved or occupied). */
   plunderWhenBelow: 100,

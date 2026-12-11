@@ -41,9 +41,9 @@ so.
   A crossing never lands on a city tile: Sicily–Africa once joined
   Lilybaeum to Carthago directly, so an army in one could besiege the other
   across the sea. `tests/map.test.ts` checks no two cities touch.
-- **Crossing the sea by boat only (direction, not built yet).** The player wants the sea
-  crossed only by boats trained in ports, so the crossings are to go (see
-  `docs/proposals/boats.md`). A sail order with no ship on the map (an army in a port
+- **Crossing the sea by boat only (direction; step 1 built).** The player wants the sea
+  crossed only by boats trained in ports, so the crossings are to go (boats are built,
+  see Armies and recruitment; removing the crossings is step 2). A sail order with no ship on the map (an army in a port
   jumps to a shore in range) was set aside for boats as pieces on the water.
 - **Every starting city can reach level 3**, still true with the new city
   list (see below). Tarsus's land held only 14,000
@@ -1368,6 +1368,46 @@ so.
     - **Rout losses** (`bodyguardRoutShare` 0.5 or 1, with or without home refill) took the
       kill rate to 20–31%, but a fallen general's lifetime to 6–8 turns, below the 8 the
       player had chosen. The player chose home refill alone.
+
+- **Boats, step 1: transports trained in ports, alongside the sea crossings.** Built from
+  the boats proposal with its recommended picks. A boat is a piece on the water, trained in
+  a Port's queue (basic / advanced / elite by Port level: Barges, Transports, Galleys),
+  120 / 180 / 252 gold, upkeep 2 / 3 / 4, 2 turns; the tier sets speed, 8 / 10 / 12 sea
+  tiles a turn. Boats on a tile are a fleet (one per tile, up to 10), and a fleet carries
+  one army whatever its size: extra boats are for sea battles later. Boarding ends the
+  army's move (the fleet can still sail); landing takes the army's whole turn and it can't
+  attack or lay siege until its next (`Army.landed`, since a siege needs no movement).
+  Fleets never fight and put out no zone of control. The army aboard lives in
+  `Fleet.cargo`, out of the map's way, so everything that counts every regiment uses
+  `allArmiesOf` / `everyArmy` (upkeep, scoreboard, generals' cap, mercenaries, AI caps).
+  A boat launches on the nearest free sea tile of the city's coast, not only beside the
+  city: just 23 of the 45 port cities stand on the sea themselves.
+  - **AI:** with the crossings still there, nearly every target can be reached by land, so
+    it sails when landing beside its target is at least 2 turns quicker than marching
+    (`AI.voyageGain`), waits for a fleet up to 2 turns' sailing away, and builds a boat at
+    its port nearest the army when it has none to send, out of spare income. Idle fleets
+    stay where they are (the proposal's "go home" was left out: nothing needs them home).
+  - **Measured,** 8 seeds × 100 turns, master → boats, normal / `--garrison`:
+
+    | Measure | Normal | Garrison | Target |
+    |---|---|---|---|
+    | Boats ordered | 8 (4–12) | 9 (7–10) | built in most games |
+    | Landings | 5 (1–17) | 11 (8–15) | 5–40 |
+    | Regiments landed | 19 | 52 | — |
+    | One faction's largest share of boats | 33% | 34% | ≤ 40% |
+    | Battles | 288 → 271 | 303 → 316 | ±15% |
+    | Cities not with first owner | 43 → 42 | 42 → 40 | ±15% |
+    | Factions fallen | 9 → 8 | 8 → 9 | ±15% |
+    | AI net income | −4% | +23% | ±10% |
+    | AI time per action | +2% | +4% | — |
+
+    Garrison income misses its target, but master's own range there is 198–736 across
+    seeds; boats are a small cost next to it. No invalid AI orders, stuck turns or debt.
+  - **For step 2** (removing the crossings): 16% of captures crossed the sea before boats.
+    Re-measure that, factions fallen, and whether Britain, Sicily and Sardinia still change
+    hands; the levers are boat price and speed and `AI.voyageGain`. Still later: blockades
+    (an enemy fleet off a port cuts its sea trade and speeds surrender, −2 supplies a turn
+    rather than sea resupply) and sea battles (their own proposal).
 
 ## Cities and economy
 

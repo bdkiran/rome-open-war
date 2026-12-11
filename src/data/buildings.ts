@@ -113,7 +113,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   },
   port: {
     name: "Port",
-    purpose: "Trade by sea with your other ports in range, a little gold from fishing, and faster growth the more of the city's reach is sea. Needs sea.",
+    purpose: "Boats to carry an army over the sea (its level is their best tier), trade by sea with your other ports in range, a little gold from fishing, and faster growth the more of the city's reach is sea. Needs sea.",
     levels: [
       { name: "Jetty", cost: 130, turns: 2 },
       { name: "Harbour", cost: 250, turns: 3 },

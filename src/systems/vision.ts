@@ -1,5 +1,6 @@
 import type { GameContext } from "@/core/context.js";
 import { allied, armiesOf, citiesOf, friendly, type FactionId, type GameState } from "@/core/state.js";
+import { BOAT } from "@/data/boats.js";
 import { UNITS } from "@/data/units.js";
 import { VISION } from "@/data/vision.js";
 import type { TileId } from "@/map/topology.js";
@@ -7,8 +8,8 @@ import { tilesWithin } from "@/systems/cities.js";
 import { towerSighter } from "@/systems/watchtowers.js";
 
 /**
- * Every tile a faction can currently see: around its cities, armies and
- * scouts and watchtowers (or an enemy's tower one of its armies stands on), and all of
+ * Every tile a faction can currently see: around its cities, armies,
+ * fleets, scouts and watchtowers (or an enemy's tower one of its armies stands on), and all of
  * its own territory. Everywhere else, enemy armies are hidden from it.
  * The map itself and the cities on it are always known. Allies see what
  * each other sees.
@@ -46,6 +47,9 @@ function ownSight(ctx: GameContext, state: GameState, factionId: FactionId): Set
   for (const scout of Object.values(state.scouts)) {
     if (scout.owner === factionId) add(tilesWithin(ctx.topology, scout.tile, VISION.scout));
   }
+  for (const fleet of Object.values(state.fleets)) {
+    if (fleet.owner === factionId) add(tilesWithin(ctx.topology, fleet.tile, BOAT.sight));
+  }
   for (const tile of Object.keys(state.watchtowers)) {
     if (towerSighter(state, tile) === factionId) add(tilesWithin(ctx.topology, tile, VISION.watchtower));
   }
@@ -72,5 +76,8 @@ export function fogged(state: GameState, factionId: FactionId, visible: Readonly
   const diplomats = Object.fromEntries(
     Object.entries(state.diplomats).filter(([, d]) => d.owner === factionId || visible.has(d.tile)),
   );
-  return { ...state, armies, scouts, diplomats };
+  const fleets = Object.fromEntries(
+    Object.entries(state.fleets).filter(([, f]) => f.owner === factionId || visible.has(f.tile)),
+  );
+  return { ...state, armies, scouts, diplomats, fleets };
 }

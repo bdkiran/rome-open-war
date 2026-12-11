@@ -318,7 +318,7 @@ militia until it builds one.
 | Farms    | +25% / +50% / +75% population growth, and +0.5 / +1 / +1.5 gold per plains tile in its land | 130 / 300 / 550 gold | 2 / 3 / 4 |
 | Market   | +100% / +200% / +300% trade gold (nothing else); lets the city train scouts | 130 / 300 / 500 gold | 2 / 3 / 4 |
 | Mine     | +1 / +2 / +3 gold per hills or mountain tile in its land   | 170 / 400 / 700 gold | 2 / 3 / 4 |
-| Port     | trade by sea with your other ports (cities whose land touches the sea), +0.2 / +0.4 / +0.6 gold per fishing ground, and +30% / +60% / +90% growth, times the city's share of sea | 130 / 250 / 450 gold | 2 / 3 / 4 |
+| Port     | boats (see Boats: basic at a Jetty, advanced at a Harbour, elite at a Great harbour), trade by sea with your other ports (cities whose land touches the sea), +0.2 / +0.4 / +0.6 gold per fishing ground, and +30% / +60% / +90% growth, times the city's share of sea | 130 / 250 / 450 gold | 2 / 3 / 4 |
 | Roads    | Builds the city's half of its roads: faster movement on them for every army (see Movement), and trade by land with your cities at the other end | 130 / 300 / 500 gold | 2 / 3 / 4 |
 
 A mine can only be built in a city whose territory has at least 5 hills or
@@ -698,6 +698,37 @@ route is drawn in a different colour for each turn of the journey, with a dot
 where each turn's march ends. A march stops when the army arrives, when its
 way is blocked, or when an army it's at war with is next to it.
 
+**Boats.** A city with a Port trains boats from its Recruitment tab, one unit
+in three tiers, the Port's level the best it builds:
+
+| Boat        | Needs         | Cost     | Upkeep | Speed (sea tiles a turn) |
+|-------------|---------------|----------|--------|--------------------------|
+| Barges      | Jetty         | 120 gold | 2      | 8                        |
+| Transports  | Harbour       | 180 gold | 3      | 10                       |
+| Galleys     | Great harbour | 252 gold | 4      | 12                       |
+
+A boat takes 2 turns, then is launched on the sea nearest the city (it waits
+in the queue while every such tile is taken). Boats on one sea tile are a
+**fleet**, of up to 10 boats; one fleet per tile, and never onto another
+faction's. A fleet sails at its slowest boat, sees 3 tiles, and **carries one
+army** of up to 10 regiments, whether it has one boat or ten (extra boats
+add nothing yet). Fleets never fight: they can't attack or be attacked and
+put out no zone of control. Select a fleet and right-click a highlighted sea
+tile to sail it (onto your own fleet, they join).
+
+**Boarding:** with an army selected, your empty fleet next to it is
+highlighted; right-click it and the ticked regiments board, ending their move
+(the fleet can still sail that turn). The rest stay ashore. Not out of a
+besieged city.
+
+**Landing:** on a later turn, select the fleet and right-click a highlighted
+shore: open land next to the fleet, or your own city there (joining its army
+if there's room), never another faction's city or an army. **Landing takes the
+army's whole turn**: it has no moves left, and can't attack or lay siege until
+your next turn. Regiments aboard pay upkeep as usual and can't be retrained.
+A faction that falls loses its fleets and the armies aboard. The sea crossings
+still stand alongside boats.
+
 ## Battles
 
 Armies attack an enemy army, or an enemy city with no army in it, which
@@ -1012,6 +1043,11 @@ to expect from them:
   with factions a route could join, except one they mean to fight. They refuse
   every offer from a faction that broke faith. They keep two diplomats and
   send them to the factions they want something from.
+- **They sail** when landing beside the city they're after is at least 2 turns
+  quicker than marching: a field army boards an empty fleet next to it (or
+  waits for one up to 2 turns' sailing away), sails for the target's shore,
+  lands beside it and lays siege the next turn. With no fleet to send, their
+  port nearest the army builds a boat out of spare income.
 - They attack when the odds are good (about 10% stronger, counting every army
   that would join in), march a field army up to a city they can't see into
   before storming it (a garrison never marches out just to look: scouts do
