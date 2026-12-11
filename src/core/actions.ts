@@ -54,6 +54,7 @@ import {
 import { canHire, canTopUp, hire, topUp } from "@/systems/mercenaries.js";
 import { canMoveScout, dismissScout, moveScout } from "@/systems/scouts.js";
 import { canMoveDiplomat, dismissDiplomat, moveDiplomat } from "@/systems/diplomats.js";
+import { bribe, canBribe } from "@/systems/bribes.js";
 import { answer, canAnswer, canPropose, propose, startWar } from "@/systems/diplomacy.js";
 import { board, canBoard, canLand, canMoveFleet, land, moveFleet } from "@/systems/boats.js";
 import { canSettle, settleCity, unsettledCities } from "@/systems/conquest.js";
@@ -116,6 +117,8 @@ export type Action =
   | { type: "dismissDiplomat"; diplomatId: DiplomatId }
   /** A diplomat standing in another faction's land offers it a treaty. */
   | { type: "proposeTreaty"; diplomatId: DiplomatId; to: FactionId; kind: TreatyKind }
+  /** A diplomat next to another faction's army led by a general offers him gold to change sides (see systems/bribes.ts). */
+  | { type: "bribe"; diplomatId: DiplomatId; armyId: ArmyId }
   /** Accepts or refuses a treaty offered to you. */
   | { type: "answerOffer"; offerId: number; accept: boolean }
   /** Queues a boat of a tier in a city's Port. */
@@ -409,6 +412,12 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
       const check = canPropose(state, factionId, action.diplomatId, action.to, action.kind);
       if (!check.ok) return check;
       return { ok: true, state: propose(state, factionId, action.to, action.kind) };
+    }
+
+    case "bribe": {
+      const check = canBribe(ctx, state, factionId, action.diplomatId, action.armyId);
+      if (!check.ok) return check;
+      return { ok: true, state: bribe(state, factionId, action.diplomatId, action.armyId) };
     }
 
     case "answerOffer": {

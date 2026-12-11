@@ -1,3 +1,4 @@
+import { BRIBE } from "@/data/diplomacy.js";
 import type { General, Regiment } from "@/core/state.js";
 import type { Culture } from "@/data/cultures.js";
 import { GENERALS, TRAIT_INFO } from "@/data/generals.js";
@@ -27,7 +28,9 @@ function statEffects(general: General): string[] {
   return [
     `Command ${general.command}: his army deals ${pct(GENERALS.meleePerCommand * general.command)} more in melee and takes ${pct(GENERALS.defencePerCommand * general.command)} less defending; morale +${pct(generalMorale(general.command))} while he's on the line.`,
     `Authority ${general.authority}: +${general.authority * GENERALS.orderPerAuthority} order in your city his army stands in${drill > 0 ? `; his regiments gain ${drill} more experience a battle` : ""}.`,
-    `Loyalty ${general.loyalty} (no effect yet).`,
+    general.loyalty >= BRIBE.loyalAt
+      ? `Loyalty ${general.loyalty}: he refuses every bribe.`
+      : `Loyalty ${general.loyalty}: offered a bribe, he takes it ${Math.round((BRIBE.loyalAt - general.loyalty) * BRIBE.chancePerPoint * 100)}% of the time.`,
   ];
 }
 

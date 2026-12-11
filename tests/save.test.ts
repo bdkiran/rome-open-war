@@ -10,11 +10,16 @@ const SCENARIO = ROMAN_WORLD.name;
 
 describe("save and load", () => {
   it("a game saved at turn 50 and loaded plays on as if it never stopped", () => {
-    // A seed in which Rome still stands at turn 50 and nobody has won by 60 (a won game stops early).
-    const options = { seed: 4, garrison: true };
-    const saved = simulate({ ...options, turns: 49 }).state;
+    // The first seed in which Rome still stands at turn 50 and nobody has won by 60 (a won game
+    // stops early). Found rather than fixed, since any rule change can end Rome sooner on a given seed.
+    let options = { seed: 1, garrison: true };
+    let saved = simulate({ ...options, turns: 49 }).state;
+    while (currentFaction(saved).controller !== "human" || simulate({ ...options, turns: 60 }).state.turn !== 61) {
+      assert.ok(options.seed < 12, "no seed in 1-12 has Rome standing at turn 50 and no winner by 60");
+      options = { ...options, seed: options.seed + 1 };
+      saved = simulate({ ...options, turns: 49 }).state;
+    }
     assert.equal(saved.turn, 50);
-    assert.equal(currentFaction(saved).controller, "human", "saved at the start of the player's turn");
 
     const json = serialize(saved, SCENARIO);
     const loaded = deserialize(json, SCENARIO);

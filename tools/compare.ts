@@ -124,6 +124,10 @@ interface GameMetrics {
   winningTurn: number;
   mostKeyCities: number;
   boatsOrdered: number;
+  bribesOffered: number;
+  bribesTaken: number;
+  bribesOfPlayer: number;
+  bribeGold: number;
   boatsEnd: number;
   boatsTopShare: number;
   landings: number;
@@ -263,6 +267,10 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "gamesWon", label: "Games won before the last turn" },
   { key: "winningTurn", label: "...on turn (0: not won)" },
   { key: "mostKeyCities", label: "Most key cities held by one faction" },
+  { key: "bribesOffered", label: "Bribes offered" },
+  { key: "bribesTaken", label: "...taken (armies that changed sides)" },
+  { key: "bribesOfPlayer", label: "...of them the player's" },
+  { key: "bribeGold", label: "...gold paid for them" },
   { key: "boatsOrdered", label: "Boats ordered" },
   { key: "boatsEnd", label: "...afloat at the end" },
   { key: "boatsTopShare", label: "...one faction's largest share of them, %" },
@@ -409,6 +417,7 @@ async function runWorker(): Promise<void> {
   const started = performance.now();
   const mercenaries = { hired: 0, toppedUp: 0 };
   const boats = { ordered: 0, landings: 0, carried: 0 };
+  const bribes = { offered: 0, taken: 0, ofPlayer: 0, gold: 0 };
   // Versions before generals have none: every generals row shows 0.
   const withdraws = { done: 0, caught: 0, fledCaught: 0, destroyed: 0 };
   // Battle lengths, early conquest and merges: how fronts (formations) change the fighting.
@@ -625,6 +634,18 @@ async function runWorker(): Promise<void> {
       // Versions before boats have no such actions, and show 0.
       const plain = action as { type: string; fleetId?: string };
       if (plain.type === "trainBoat") boats.ordered++;
+      // Versions before bribes have no such action, and show 0.
+      if (plain.type === "bribe") {
+        bribes.offered++;
+        const armyId = (action as { armyId?: string }).armyId!;
+        const victim = before.armies[armyId]?.owner;
+        if (after.armies[armyId]?.owner === factionId) {
+          bribes.taken++;
+          if (before.factions.find((f) => f.id === victim)?.controller === "human") bribes.ofPlayer++;
+          const gold = (s: GameState) => s.factions.find((f) => f.id === factionId)?.gold ?? 0;
+          bribes.gold += gold(before) - gold(after);
+        }
+      }
       if (plain.type === "land") {
         boats.landings++;
         const fleets = (before as { fleets?: Record<string, { cargo: { regiments: unknown[] } | null }> }).fleets ?? {};
@@ -822,6 +843,10 @@ async function runWorker(): Promise<void> {
     // Counted by name, so versions without key cities report it too.
     mostKeyCities: Math.max(0, ...state.factions.map((f) => cities.filter((c) => KEY_CITIES.includes(c.name) && c.owner === f.id).length)),
     boatsOrdered: boats.ordered,
+    bribesOffered: bribes.offered,
+    bribesTaken: bribes.taken,
+    bribesOfPlayer: bribes.ofPlayer,
+    bribeGold: bribes.gold,
     ...(() => {
       const fleets = Object.values((state as { fleets?: Record<string, { owner: string; boats: unknown[] }> }).fleets ?? {});
       const total = fleets.reduce((n, f) => n + f.boats.length, 0);

@@ -2258,6 +2258,36 @@ in detail, and `npm run levers` covers the economy.
     of K routes per city was proposed (2026-12-11); the user chose not to fix it. Most games are
     won before it shows. Don't propose it again unless the user asks.
 
+- **Bribes, on fixed Loyalty (2026-12-11).** A diplomat on or next to another faction's
+  army in the field, led by a general, offers gold; if he takes it his army joins the
+  briber where it stands, its moves spent. Loyalty never changes yet (generals as
+  characters, step 5, isn't built), so the user chose a fixed risk per general over
+  waiting for it: at Loyalty 8+ he always refuses, and each point under 8 gives
+  `BRIBE.chancePerPoint` 15%. The price is 30% of the army's training cost as it stands,
+  +10% of that per point of Authority (the user's target: about a third of the army).
+  Plain limits rather than new rules: not an army in a city or laying siege (a garrison
+  changing sides would hand over its city; a besieger, its siege), not the Rebels, and
+  only with room for another general; the gold is paid only if he takes it, and the
+  diplomat is used up either way. A bribe starts no war and breaks no faith. The AI
+  bribes only its foes' armies that it can see, when a diplomat can reach them this
+  turn and the price leaves `AI.buildReserve`. The chance, swept for the user's target
+  of 1–3 bribes taken a game, 8 seeds × 100 turns, normal / `--garrison`:
+
+  | Chance a point | 0.05 | 0.10 | **0.15** | 0.20 |
+  |---|---|---|---|---|
+  | Bribes offered a game | 7 / 6 | 6 / 6 | **6 / 7** | 8 / 5 |
+  | Bribes taken a game (range) | 0 (0–2) / 0 (0–2) | 1 (0–2) / 1 (0–3) | **2 (1–6) / 2 (0–4)** | 2 (1–8) / 3 (0–4) |
+  | Gold paid for them a game | 0 / 0 | 157 / 202 | **228 / 238** | 330 / 294 |
+  | Factions fallen (master 10 / 9) | 10 / 11 | 10 / 10 | **10 / 10** | 10 / 11 |
+
+  Rarity comes from the chance to bribe, not the price: AI diplomats seldom stand next
+  to a foe's field army, and the gold is a sliver of AI income. Cities taken, wars and
+  generals alive stayed within noise of master; no invalid AI orders, stuck turns or debt.
+  The passive player of these games keeps its armies in cities, so none of its armies
+  was bribed; a real player's field armies with disloyal generals are at risk. The
+  diplomat's orders became Treaty (a popup with peace, alliance and trade) and Bribe, to
+  fit the bar's four slots.
+
 - **The AI's generals ride out; a reserve (2026-12-11).** From
   `docs/proposals/ai-defence.md`, with choices 1b, 2a, 3a, 4b and 5a. 80% of AI
   garrisons attacked fell, and most generals who died fell inside them.

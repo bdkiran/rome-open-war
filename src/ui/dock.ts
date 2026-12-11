@@ -1,6 +1,7 @@
 import { armyAt, armySoldiers, atWar, cityAt, getFaction, relationOf, type Army, type City, type Diplomat, type Faction, type Fleet, type GameState, type Scout, type TreatyKind } from "@/core/state.js";
-import { DIPLOMAT } from "@/data/diplomacy.js";
+import { BRIBE, DIPLOMAT } from "@/data/diplomacy.js";
 import { canPropose } from "@/systems/diplomacy.js";
+import { bribeChance, bribePrice, canBribe } from "@/systems/bribes.js";
 import { diplomatAt } from "@/systems/diplomats.js";
 import { BUILDING_ORDER, BUILDINGS, CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
 import { experienceLevel, MAX_EXPERIENCE_LEVEL } from "@/data/experience.js";
@@ -45,7 +46,7 @@ import {
 export type DockTab = "army" | "town" | "agents";
 
 /** A small panel over the bar, opened by one of its order buttons. */
-export type DockPopup = "hire" | "besiege" | null;
+export type DockPopup = "hire" | "besiege" | "treaty" | "bribe" | null;
 
 /**
  * The tabs the bar's middle offers for a tile: Army for an army or any city
@@ -98,7 +99,7 @@ export function renderDock(input: InfoPanelInput, tab: DockTab): string {
     selection = diplomatFacts(input, diplomat);
     middle = tabs.length > 0 || scoutAt(input.state, tile, diplomat.owner)
       ? tabbed(input, tabs, "agents", agentSlots(input, tile))
-      : `<p class="dock-note">${diplomat.movementLeft > 0 ? "Right-click a highlighted tile to move the diplomat. In another faction's land, he can offer it a treaty." : "No moves left this turn."}</p>`;
+      : `<p class="dock-note">${diplomat.movementLeft > 0 ? "Right-click a highlighted tile to move the diplomat. In another faction's land, he can offer it a treaty; next to an army led by a general, a bribe." : "No moves left this turn."}</p>`;
     orders = diplomatOrders(input, diplomat);
   } else if (city) {
     selection = cityFacts(input, city);
@@ -131,6 +132,11 @@ export function renderDockPopup(input: InfoPanelInput, popup: DockPopup): string
   if (popup === "hire") {
     const body = mercenarySection(input, tile);
     return body ? `${close}${body}` : "";
+  }
+  const diplomat = input.orderedDiplomat ? input.state.diplomats[input.orderedDiplomat] : undefined;
+  if (popup === "treaty" || popup === "bribe") {
+    if (!diplomat) return "";
+    return `${close}${popup === "treaty" ? treatyPopup(input, diplomat) : bribePopup(input, diplomat)}`;
   }
   const army = armyAt(input.state, tile);
   if (!army || army.owner !== input.humanId) return "";
@@ -613,23 +619,60 @@ function diplomatOrders(input: InfoPanelInput, diplomat: Diplomat): string {
     );
   }
   const host = state.territory[diplomat.tile]?.owner;
-  const hostName = host ? getFaction(state, host)?.shortName ?? "them" : "";
-  const offer = (kind: TreatyKind, label: string) => {
-    let why: string | null = input.playerTurn ? null : "Not your turn";
-    if (!why && (!host || host === diplomat.owner)) why = "Stand in another faction's land to offer it a treaty.";
-    if (!why) {
-      const check = canPropose(state, diplomat.owner, diplomat.id, host!, kind);
-      if (!check.ok) why = check.reason;
-    }
-    const titles: Record<TreatyKind, string> = {
-      peace: `Offer ${hostName} peace: the war ends, and sieges between you are lifted.`,
-      alliance: `Offer ${hostName} an alliance: shared sight, free passage, and each other's armies join battles you're attacked in.`,
-      trade: `Offer ${hostName} a trade pact: your cities and theirs can trade by road and sea.`,
-    };
-    return orderButton({ icon: "treaty", label, sub: host && host !== diplomat.owner ? hostName : "Treaty", attr: `data-propose="${kind}" data-diplomat="${diplomat.id}" data-to="${host ?? ""}"`, title: why ?? titles[kind], enabled: why === null });
-  };
+  const hostName = host && host !== diplomat.owner ? getFaction(state, host)?.shortName ?? "" : "";
+  const treatyWhy = !input.playerTurn ? "Not your turn" : !hostName ? "Stand in another faction's land to offer it a treaty." : null;
+  const treaty = orderButton({ icon: "treaty", label: "Treaty", sub: hostName || "In their land", attr: `data-dock-popup="treaty"`, title: treatyWhy ?? `Offer ${hostName} peace, an alliance or a trade pact`, enabled: treatyWhy === null });
+  const armies = bribable(input, diplomat);
+  const bribeWhy = !input.playerTurn ? "Not your turn" : armies.length === 0 ? "Stand next to another faction's army led by a general to offer him gold." : null;
+  const bribeButton = orderButton({ icon: "hire", label: "Bribe", sub: armies.length > 0 ? `${armies.length} nearby` : "A general", attr: `data-dock-popup="bribe"`, title: bribeWhy ?? "Offer a general gold to bring his army over to you", enabled: bribeWhy === null });
   const dismiss = orderButton({ icon: "cancel", label: "Dismiss", sub: "No refund", attr: "data-ask-dismiss", title: `Send this diplomat home for good, ending his ${DIPLOMAT.upkeep} gold upkeep. No refund.`, enabled: input.playerTurn });
-  return offer("peace", "Peace") + offer("alliance", "Alliance") + offer("trade", "Trade") + dismiss;
+  return treaty + bribeButton + dismiss + emptySlots(1);
+}
+
+/** The treaties the player's diplomat can offer the faction whose land he stands in: each, or why not. */
+function treatyPopup(input: InfoPanelInput, diplomat: Diplomat): string {
+  const { state } = input;
+  const host = state.territory[diplomat.tile]?.owner;
+  if (!host || host === diplomat.owner) return "";
+  const hostName = getFaction(state, host)?.shortName ?? "them";
+  const titles: Record<TreatyKind, string> = {
+    peace: `Offer ${hostName} peace: the war ends, and sieges between you are lifted.`,
+    alliance: `Offer ${hostName} an alliance: shared sight, free passage, and each other's armies join battles you're attacked in.`,
+    trade: `Offer ${hostName} a trade pact: your cities and theirs can trade by road and sea.`,
+  };
+  const labels: Record<TreatyKind, string> = { peace: "Peace", alliance: "Alliance", trade: "Trade pact" };
+  const buttons = (["peace", "alliance", "trade"] as const).map((kind) => {
+    const check = canPropose(state, diplomat.owner, diplomat.id, host, kind);
+    const title = check.ok ? titles[kind] : check.reason;
+    return `<button type="button" class="action secondary" data-propose="${kind}" data-diplomat="${diplomat.id}" data-to="${host}" ${check.ok ? "" : "disabled"} title="${escapeHtml(title)}">${labels[kind]}</button>`;
+  });
+  return `<h4 class="queue-title">Offer ${escapeHtml(hostName)}</h4><div class="dock-popup-list">${buttons.join("")}</div>`;
+}
+
+/** Other factions' armies led by a general on or next to the diplomat's tile: the ones he could offer gold. */
+function bribable(input: InfoPanelInput, diplomat: Diplomat): Army[] {
+  const { state, ctx } = input;
+  const near = new Set([diplomat.tile, ...ctx.topology.neighbors(diplomat.tile)]);
+  return Object.values(state.armies)
+    .filter((a) => near.has(a.tile) && a.owner !== diplomat.owner && !isRebels(a.owner) && a.regiments.some((r) => r.general))
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
+/** The armies the player's diplomat could bribe: each with its general, price and chance, or why not. */
+function bribePopup(input: InfoPanelInput, diplomat: Diplomat): string {
+  const { state, ctx } = input;
+  const armies = bribable(input, diplomat);
+  if (armies.length === 0) return "";
+  const buttons = armies.map((army) => {
+    const general = generalOf(army.regiments)!.general!;
+    const owner = getFaction(state, army.owner)?.shortName ?? "";
+    const chance = Math.round(bribeChance(army) * 100);
+    const check = canBribe(ctx, state, diplomat.owner, diplomat.id, army.id);
+    const why = !check.ok ? check.reason : chance === 0 ? `${general.name} is loyal (Loyalty ${BRIBE.loyalAt} or more): he always refuses.` : null;
+    const title = why ?? `${general.name} (Loyalty ${general.loyalty}) takes the gold ${chance}% of the time, and his army of ${army.regiments.length} comes over to you. The gold is paid only if he takes it; your diplomat is used up either way.`;
+    return `<button type="button" class="action secondary" data-bribe="${army.id}" data-diplomat="${diplomat.id}" ${why ? "disabled" : ""} title="${escapeHtml(title)}">${escapeHtml(general.name)} (${escapeHtml(owner)}): ${formatNumber(bribePrice(army))} gold, ${chance}%</button>`;
+  });
+  return `<h4 class="queue-title">Bribe which general?</h4><div class="dock-popup-list">${buttons.join("")}</div>`;
 }
 
 /** An empty tile's one order: a watchtower, offered only where the player could build one. */

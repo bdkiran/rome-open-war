@@ -637,7 +637,7 @@ doesn't gain a new one from it.
 |-----------|---------------|--------|
 | Command   | 1–3 | Per point, his army deals 1.5% more in melee and takes 1.5% less when defending; it also adds to his steadying (above) |
 | Authority | 1–3 | +1 order per point in your city his army stands in; his regiments gain 1 more experience point from a battle for every 5 points |
-| Loyalty   | 5–8 | No effect yet |
+| Loyalty   | 5–8 | Never changes. At 8 or more he refuses every bribe; below 8, each point less makes him likelier to take one (see Diplomacy) |
 
 He also starts with one **trait**, and each battle his side wins may teach
 him something: a trait he hasn't got, or a point of Command or Authority,
@@ -1016,8 +1016,8 @@ Recruitment tab, for 100 gold and 3 gold a turn: an envoy in a pale robe with a
 white flag of truce. He moves 16 points a turn, goes anywhere on land through
 armies and cities, never fights, blocks nothing and can't be caught. He's moved
 as scouts are (in the bottom bar's **Agents** tab when he's inside an army or a
-city), and dismissed the same way. Standing in another faction's land, his order
-buttons offer it:
+city), and dismissed the same way. Standing in another faction's land, his
+**Treaty** order offers it:
 
 - **Peace**, to a faction you're at war with: the war ends, and sieges between
   you are lifted (the cities' supplies refill).
@@ -1030,6 +1030,17 @@ with **Accept** and **Decline**; it never holds up your turn, and lapses
 unanswered when your turn ends. Only one offer between two factions waits at a
 time, and after a refusal neither side may offer the other anything for 5 turns.
 The diplomat stays where he is and can make the next offer.
+
+**Bribes.** A diplomat standing on or next to another faction's army in the field
+(not in a city, not laying siege), led by a general, can offer him gold with his
+**Bribe** order. The price is 30% of what the army would cost to train as it
+stands, plus 10% of that for each point of the general's Authority. A general
+with Loyalty 8 or more always refuses; below that, each point less gives a 15%
+chance (45% at Loyalty 5). If he takes it, his army is yours where it stands,
+its moves spent for this turn, and you pay; if he refuses, you pay nothing. The
+diplomat is used up either way. You need room for another general (one for
+every city you hold). A bribe starts no war and breaks no faith, and the Rebels can't be
+bribed.
 
 **Breaking faith.** Attacking an ally, a trade partner, or a faction you made
 peace with under 10 turns ago is allowed, but the other factions won't accept
@@ -1056,7 +1067,9 @@ to expect from them:
   neighbour (half again their soldiers), and sign a **trade pact** (one at most)
   with factions a route could join, except one they mean to fight. They refuse
   every offer from a faction that broke faith. They keep two diplomats and
-  send them to the factions they want something from.
+  send them to the factions they want something from. A diplomat that can
+  reach an army of a faction they're at war with or mean to fight, led by a
+  general who might take the gold, offers it a bribe if they can spare the price.
 - **They sail** when landing beside the city they're after is at least 2 turns
   quicker than marching: a field army boards an empty fleet next to it (or
   waits for one up to 2 turns' sailing away), sails for the target's shore,
