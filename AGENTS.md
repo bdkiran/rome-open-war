@@ -77,7 +77,8 @@ src/
                rebels (who holds revolted cities), vision (fog),
                scouts (moving them), watchtowers (building them, who sees
                through them), diplomacy (war and peace, alliances, trade
-               pacts, offers, breaking faith), diplomats (moving them),
+               pacts, offers, breaking faith), diplomats (moving them), bribes (buying an
+               enemy general's army),
                boats (fleets: sailing, boarding, landing, launching),
                turn (start/end of each faction's turn), victory (last standing,
                key cities), chronicle (each round's snapshot, key moments),
@@ -117,7 +118,7 @@ tests/         simulation.test.ts (whole games: invalid orders, debt, state
                flight.test.ts, crossings.test.ts, order.test.ts,
                controller.test.ts, playbackBanner.test.ts, aiGovernment.test.ts,
                movement.test.ts, playerFaction.test.ts, chronicle.test.ts,
-               save.test.ts, diplomacy.test.ts, boats.test.ts (rules
+               save.test.ts, diplomacy.test.ts, bribes.test.ts, boats.test.ts (rules
                checked directly; war.ts puts factions at war for tests
                about fighting),
                balance.test.ts (no tax policy or conquest choice dominates)

@@ -1163,7 +1163,11 @@ function handlePanelClick(e: MouseEvent): void {
     confirmDismiss = false;
     dispatch({ type: "dismissDiplomat", diplomatId: target.dataset.dismissDiplomat });
   } else if (target.dataset.propose && target.dataset.diplomat && target.dataset.to) {
+    popup = null;
     dispatch({ type: "proposeTreaty", diplomatId: target.dataset.diplomat, to: target.dataset.to, kind: target.dataset.propose as TreatyKind });
+  } else if (target.dataset.bribe && target.dataset.diplomat) {
+    popup = null;
+    dispatch({ type: "bribe", diplomatId: target.dataset.diplomat, armyId: target.dataset.bribe });
   } else if (target.dataset.answerOffer) {
     dispatch({ type: "answerOffer", offerId: Number(target.dataset.answerOffer), accept: target.dataset.accept === "true" });
   } else if (target.dataset.cityTab) {

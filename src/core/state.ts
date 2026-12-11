@@ -167,7 +167,7 @@ export interface General {
   command: number;
   /** Order in his faction's city where his army stands, and experience his men earn. 0 to GENERALS.statCap. */
   authority: number;
-  /** How faithful he is to his faction (no effect yet). 0 to GENERALS.statCap. */
+  /** How faithful he is to his faction: the lower, the likelier he takes a bribe (see systems/bribes.ts). 0 to GENERALS.statCap. */
   loyalty: number;
   /** The turn he rose. */
   born: number;
