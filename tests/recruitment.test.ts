@@ -126,7 +126,7 @@ describe("recruitment", () => {
     const roma = cityNamed(state, "Roma");
     const army = armyAt(state, roma.tile)!;
     const base = army.regiments[0];
-    const guard = (id: string, name: string) => ({ ...base, id, unit: "bodyguard" as const, tier: 1 as const, soldiers: 20, general: { name, traits: [] } });
+    const guard = (id: string, name: string) => ({ ...base, id, unit: "bodyguard" as const, tier: 1 as const, soldiers: 20, general: { name, traits: [], command: 0, authority: 0, loyalty: 6, born: 0 } });
     state = { ...state, armies: { ...state.armies, [army.id]: { ...army, regiments: [guard("g1", "Primus"), guard("g2", "Secundus")] } } };
     assert.equal(canMerge(state.armies[army.id]), false);
     const merged = mergeRegiments(state, army.id).armies[army.id].regiments;

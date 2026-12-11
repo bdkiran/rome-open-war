@@ -229,6 +229,7 @@ export function orderFact(input: InfoPanelInput, city: City): string {
   part(`${t.tilesFromCapital} tiles from the capital`, t.distance);
   part("Squalor", t.squalor);
   part("Temple", t.temples);
+  part("General", t.general);
   if (t.soldiers > 0) part(`${formatNumber(t.soldiers)} soldiers, ${(t.soldierShare * 100).toFixed(1)}% of the people:`, t.garrison);
   const capped = t.sum > 100 ? ", capped at 100" : t.sum < 0 ? ", but never below 0" : "";
   const title = `${parts.join(", ")}${capped}.${band === "unrest" ? ` Under ${ORDER.bands.unrest}%: no growth; it riots, then revolts, if it stays.` : band === "uneasy" ? uneasyNote() : ""}`;

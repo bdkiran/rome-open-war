@@ -1245,6 +1245,26 @@ so.
   chose 1,000. No log entry at setup: a turn-1 report from 16 factions would
   be noise. (Raising starting gold "did little" in an earlier economy pass;
   this time buildings by turn 20 rose clear of the spread between seeds.)
+- **Generals have three stats: Command, Authority, Loyalty** (step 1 of the generals as
+  characters proposal). Each is 0–10; a new general rolls Command 1–3, Authority 1–3,
+  Loyalty 5–8, and records the turn he rose (`born`, for aging later). Fierce, Stubborn
+  and Drillmaster became the stats: **Command** gives +1.5% melee dealt and −1.5% taken
+  defending per point (at 10, what Fierce and Stubborn gave together), and his steadying
+  is 0.09 + 0.005 a point (0.10 at the median 2, as before); **Authority** gives +1 order a
+  point in his own city where his army stands (none when the AI weighs a city without its
+  garrison) and +1 experience a battle per 5 points; **Loyalty** does nothing yet (step 5).
+  Swift, Besieger and Wary stay traits. A hard win now teaches a missing trait or +1
+  Command or Authority, rolled among what's left, so a win teaches as often as before.
+  His first wound makes him **Scarred** (−1 Command, +1 Authority). The leader is now the
+  one with most Command, then traits, then experience. Calibrated so a general is worth
+  what he was: battles won when led stayed 60%.
+  - **Measured,** 8 seeds × 100 turns, master → stats, normal / `--garrison`: generals
+    risen 60 → 57 / 63 → 64, alive at the end 14 → 14 / 16 → 13, a fallen one's lifetime
+    8 → 9 / 10 → 10 turns, battles won when led 60 → 60 / 60 → 59%, battles 288 → 281 /
+    303 → 283, cities not with first owner 43 → 39 / 42 → 39, factions fallen 9 → 8 /
+    8 → 8, AI income −7% / +59% (garrison income's ranges overlap almost entirely,
+    198–736 vs 215–778, as in other recent measures). No invalid orders or AI debt.
+
 - **Generals have two hit points; bodyguards no longer outride the pursuit**
   (`GENERALS.hitPoints` 2, `General.wounds`; the player, 2026-12-10). Generals died too
   easily to become characters, and lone bodyguards escaping every rout were annoying to

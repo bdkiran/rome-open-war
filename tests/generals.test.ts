@@ -17,13 +17,16 @@ import { resolveBattle, routLosses, routSpread, type Battlefield } from "@/syste
 import {
   generalCap,
   generalCount,
+  generalMorale,
   grantChance,
   leadershipOf,
   replenishBodyguards,
   traitChanceFor,
   rewardVictors,
+  woundGenerals,
 } from "@/systems/generals.js";
 import { canRetrain } from "@/systems/recruitment.js";
+import { cityOrder } from "@/systems/order.js";
 import { brokenRules } from "./invariants.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
@@ -33,8 +36,9 @@ let next = 0;
 const regiment = (unit: UnitType, soldiers = regimentSize(unit), experience = 0): Regiment => ({
   id: `x${next++}`, unit, tier: 1, soldiers, experience, movementLeft: UNITS[unit].movement, pinned: false,
 });
-const general = (traits: GeneralTrait[], soldiers: number = GENERALS.bodyguardSize): Regiment => ({
-  ...regiment("bodyguard", soldiers), general: { name: "Testus", traits },
+/** A general with these traits, and no Command or Authority unless given. */
+const general = (traits: GeneralTrait[], soldiers: number = GENERALS.bodyguardSize, stats: { command?: number; authority?: number } = {}): Regiment => ({
+  ...regiment("bodyguard", soldiers), general: { name: "Testus", traits, command: stats.command ?? 0, authority: stats.authority ?? 0, loyalty: 6, born: 0 },
 });
 /** Dice that always roll the same. */
 const dice = (value: number): Rng => ({ next: () => value, state: 0 });
@@ -55,21 +59,18 @@ function standoff(mine: Regiment[], theirs: Regiment[]): { state: GameState; att
 }
 
 describe("a general's traits", () => {
-  it("Fierce: his side deals more in melee", () => {
+  it("Command: his side deals more in melee, and takes less when it defends", () => {
     const plain = resolveBattle([general(["wary"]), ...line()], line(), open, null);
-    const fierce = resolveBattle([general(["fierce"]), ...line()], line(), open, null);
-    assert.ok(fierce.attackerWins);
-    assert.ok(fierce.attackerLosses < plain.attackerLosses, `${fierce.attackerLosses} vs ${plain.attackerLosses}`);
-  });
-
-  it("Stubborn: his side takes less when it defends, and nothing more when it attacks", () => {
-    const plain = resolveBattle(line(), [general(["wary"]), ...line()], open, null);
-    const stubborn = resolveBattle(line(), [general(["stubborn"]), ...line()], open, null);
+    const bold = resolveBattle([general(["wary"], undefined, { command: 10 }), ...line()], line(), open, null);
+    assert.ok(bold.attackerWins);
+    assert.ok(bold.attackerLosses < plain.attackerLosses, `${bold.attackerLosses} vs ${plain.attackerLosses}`);
+    const held = resolveBattle(line(), [general(["wary"]), ...line()], open, null);
+    const stubborn = resolveBattle(line(), [general(["wary"], undefined, { command: 10 }), ...line()], open, null);
     assert.ok(!stubborn.attackerWins);
-    assert.ok(stubborn.defenderLosses < plain.defenderLosses);
-    const attacking = resolveBattle([general(["stubborn"]), ...line()], line(), open, null);
-    const attackingPlain = resolveBattle([general(["wary"]), ...line()], line(), open, null);
-    assert.equal(attacking.attackerLosses, attackingPlain.attackerLosses);
+    assert.ok(stubborn.defenderLosses < held.defenderLosses);
+    const lead = leadershipOf([general(["wary"], undefined, { command: 10 })]);
+    assert.equal(lead.meleeDealt, 1 + 10 * GENERALS.meleePerCommand);
+    assert.equal(lead.takenWhenDefending, 1 - 10 * GENERALS.defencePerCommand);
   });
 
   it("Besieger: walls count less when he storms, but never below none", () => {
@@ -85,7 +86,7 @@ describe("a general's traits", () => {
   });
 
   it("his bodyguard takes its share of the rout like any regiment: no outriding the pursuit", () => {
-    const guard = general(["fierce"]);
+    const guard = general(["wary"]);
     const foot = regiment("militia");
     const losses = Math.round((guard.soldiers + foot.soldiers) / 2);
     assert.deepEqual(routSpread([guard, foot], losses), routSpread([{ ...guard, general: undefined }, foot], losses));
@@ -108,17 +109,18 @@ describe("a general's traits", () => {
     assert.equal(refreshed[0].movementLeft, GENERALS.swiftCap);
   });
 
-  it("Drillmaster: his regiments that earn experience earn more", () => {
-    const earned = (trait: GeneralTrait) => {
+  it("Authority: his regiments that earn experience earn more, a point for every few of it", () => {
+    const earned = (authority: number) => {
       const spear = regiment("spearmen");
-      const { state, attacker, target } = standoff([general([trait]), spear, regiment("spearmen")], [regiment("spearmen"), regiment("militia")]);
+      const { state, attacker, target } = standoff([general(["swift"], undefined, { authority }), spear, regiment("spearmen")], [regiment("spearmen"), regiment("militia")]);
       const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
       assert.ok(result.ok);
       return Object.values(result.state.armies).flatMap((a) => a.regiments).find((r) => r.id === spear.id)!.experience;
     };
-    // Swift changes nothing in a battle, so the same fight is fought both times.
-    assert.ok(earned("swift") > 0);
-    assert.equal(earned("drillmaster"), earned("swift") + GENERALS.drillmaster);
+    // Authority changes nothing in the fight itself, so the same fight is fought each time.
+    assert.ok(earned(0) > 0);
+    assert.equal(earned(GENERALS.authorityPerDrill - 1), earned(0));
+    assert.equal(earned(GENERALS.authorityPerDrill), earned(0) + 1);
   });
 });
 
@@ -166,7 +168,7 @@ describe("gaining and losing generals", () => {
     const full = rewardVictors(crowded, dice(0), "a", [], "", 1);
     assert.equal(full.armies.a.regiments.length, 10);
     assert.match(full.log.at(-1)!.text, /no room for a general/);
-    const led = { ...state, armies: { ...state.armies, a: { ...state.armies.a, regiments: [general(["fierce"], 60), ...line()] } } };
+    const led = { ...state, armies: { ...state.armies, a: { ...state.armies.a, regiments: [general(["wary"], 60), ...line()] } } };
     assert.equal(generalCount(rewardVictors(led, dice(0.99), "a", [], "", 1), "rome"), 1);
     const many: Army[] = Array.from({ length: cap }, (_, i) => ({ id: `g${i}`, owner: "rome", tile: `far${i}`, regiments: [general(["wary"])], destination: null }));
     const capped: GameState = { ...state, armies: { ...state.armies, ...Object.fromEntries(many.map((a) => [a.id, a])) } };
@@ -219,7 +221,7 @@ describe("gaining and losing generals", () => {
   });
 
   it("a winning general may learn a trait he doesn't have", () => {
-    const { state } = standoff([general(["fierce"]), ...line()], line());
+    const { state } = standoff([general(["wary"]), ...line()], line());
     const taught = rewardVictors(state, dice(0), "a", state.armies.a.regiments, "", 1);
     const traits = taught.armies.a.regiments[0].general!.traits;
     assert.equal(traits.length, 2);
@@ -227,7 +229,7 @@ describe("gaining and losing generals", () => {
   });
 
   it("he dies with his bodyguard, and both sides hear of it", () => {
-    const wounded = { ...general(["fierce"], 10), general: { name: "Testus", traits: ["fierce" as GeneralTrait], wounds: GENERALS.hitPoints - 1 } };
+    const wounded = { ...general(["wary"], 10), general: { name: "Testus", traits: ["wary" as GeneralTrait], command: 0, authority: 0, loyalty: 6, born: 0, wounds: GENERALS.hitPoints - 1 } };
     const { state, attacker, target } = standoff([wounded, regiment("militia", 10)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
     const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
     assert.ok(result.ok);
@@ -239,7 +241,7 @@ describe("gaining and losing generals", () => {
 
   it("the rout wounds him rather than cutting him down, unless he's wounded already", () => {
     const beaten = (wounds: number) => {
-      const guard = { ...general(["fierce"], 6), general: { name: "Testus", traits: ["fierce" as GeneralTrait], wounds } };
+      const guard = { ...general(["wary"], 6), general: { name: "Testus", traits: ["wary" as GeneralTrait], command: 0, authority: 0, loyalty: 6, born: 0, wounds } };
       const mine = [guard, regiment("spearmen"), regiment("spearmen"), regiment("spearmen")];
       const theirs = Array.from({ length: 8 }, () => regiment("cavalry"));
       const { state, attacker, target } = standoff(theirs, mine);
@@ -259,7 +261,7 @@ describe("gaining and losing generals", () => {
   });
 
   it("a side that lost a general in the battle doesn't raise a new one from it", () => {
-    const { state } = standoff([general(["fierce"]), ...line()], line());
+    const { state } = standoff([general(["wary"]), ...line()], line());
     const fallen = state.armies.a.regiments;
     const without = { ...state, armies: { ...state.armies, a: { ...state.armies.a, regiments: line() } } };
     assert.equal(generalCount(rewardVictors(without, dice(0), "a", fallen, "", 1), "rome"), 0);
@@ -282,21 +284,22 @@ describe("gaining and losing generals", () => {
 });
 
 describe("several generals", () => {
-  it("can share an army, moving onto one another, but only the leader's traits count", () => {
+  it("can share an army, moving onto one another, but only the leader's stats and traits count", () => {
     const { state } = standoff([general(["wary"])], line());
     const tile = ctx.topology.neighbors(state.armies.a.tile).find((n) => n !== state.armies.d.tile && map.tiles[n].terrain === "plains")!;
-    const other: Army = { id: "b", owner: "rome", tile, regiments: [general(["fierce", "wary"])], destination: null };
+    const other: Army = { id: "b", owner: "rome", tile, regiments: [general(["besieger", "wary"], undefined, { command: 3 })], destination: null };
     const both: GameState = { ...state, armies: { ...state.armies, b: other } };
     const ids = both.armies.a.regiments.map((r) => r.id);
     assert.ok(canMove(ctx, both, "rome", "a", ids, tile).ok);
-    // The one with more traits leads, wherever he stands.
+    // The one with more Command leads, wherever he stands.
     const lead = leadershipOf([...both.armies.a.regiments, ...other.regiments]);
-    assert.equal(lead.meleeDealt, 1 + GENERALS.fierce);
-    assert.equal(lead.routFactor, GENERALS.wary);
-    // With as many traits, the more experienced leads; then the first.
-    const veteran = { ...general(["fierce"]), experience: 3 };
-    assert.equal(leadershipOf([general(["wary"]), veteran]).meleeDealt, 1 + GENERALS.fierce);
-    assert.equal(leadershipOf([general(["wary"]), general(["fierce"])]).meleeDealt, 1);
+    assert.equal(lead.meleeDealt, 1 + 3 * GENERALS.meleePerCommand);
+    assert.equal(lead.wallsCut, GENERALS.besieger);
+    // With as much Command, more traits; then more experience; then the first.
+    assert.equal(leadershipOf([general(["wary"]), general(["besieger", "swift"])]).wallsCut, GENERALS.besieger);
+    const veteran = { ...general(["besieger"]), experience: 3 };
+    assert.equal(leadershipOf([general(["wary"]), veteran]).wallsCut, GENERALS.besieger);
+    assert.equal(leadershipOf([general(["wary"]), general(["besieger"])]).wallsCut, 0);
   });
 
   it("his bodyguard can't be retrained in a city", () => {
@@ -306,5 +309,47 @@ describe("several generals", () => {
     const guard = general(["wary"], 30);
     const led: GameState = { ...state, armies: { ...state.armies, [garrison.id]: { ...garrison, regiments: [...garrison.regiments, guard] } } };
     assert.ok(!canRetrain(led, "rome", capital.id, [guard.id]).ok);
+  });
+});
+
+describe("a general's stats", () => {
+  it("are rolled within their ranges when he rises, with the turn he rose", () => {
+    const s = newGame();
+    for (const army of Object.values(s.armies)) {
+      for (const r of army.regiments) {
+        if (!r.general) continue;
+        for (const stat of ["command", "authority", "loyalty"] as const) {
+          const [low, high] = GENERALS.newStats[stat];
+          assert.ok(r.general[stat] >= low && r.general[stat] <= high, `${r.general.name}'s ${stat} is ${r.general[stat]}`);
+        }
+        assert.equal(r.general.born, s.turn);
+      }
+    }
+  });
+
+  it("Command steadies his side more, the higher it is", () => {
+    assert.ok(generalMorale(10) > generalMorale(2));
+    assert.equal(generalMorale(2), GENERALS.moraleBase + 2 * GENERALS.moralePerCommand);
+  });
+
+  it("Authority raises order in his own city where his army stands", () => {
+    const s = newGame();
+    const roma = Object.values(s.cities).find((c) => c.name === "Roma")!;
+    const garrison = Object.values(s.armies).find((a) => a.tile === roma.tile)!;
+    const withAuthority = (authority: number): GameState => ({
+      ...s,
+      armies: { ...s.armies, [garrison.id]: { ...garrison, regiments: [...garrison.regiments.filter((r) => !r.general), general(["wary"], undefined, { authority })] } },
+    });
+    const order = (state: GameState) => cityOrder(ctx, state, state.cities[roma.id]);
+    assert.equal(order(withAuthority(4)).general, 4 * GENERALS.orderPerAuthority);
+    assert.equal(order(withAuthority(0)).general, 0);
+  });
+
+  it("a first wound leaves him Scarred: less Command, more Authority", () => {
+    const { state } = standoff([general(["wary"], undefined, { command: 3, authority: 2 }), ...line()], line());
+    const guard = state.armies.a.regiments[0];
+    const hurt = woundGenerals(state, [guard], "here", ["rome"]);
+    const g = hurt.armies.a.regiments[0].general!;
+    assert.deepEqual([g.command, g.authority, g.wounds, g.traits.includes("scarred")], [2, 3, 1, true]);
   });
 });

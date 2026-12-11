@@ -3,12 +3,17 @@ import type { Culture } from "@/data/cultures.js";
 /**
  * Generals: named commanders who ride with an army in a bodyguard regiment of
  * their own (UNITS.bodyguard in data/units.ts). An army without one gains one
- * by winning a battle that counts; he learns traits by winning more, and may die
+ * by winning a battle that counts; he has three stats (Command, Authority,
+ * Loyalty), learns traits or raises a stat by winning more, and may die
  * in battle by chance, or when his bodyguard is cut down. See systems/generals.ts.
  */
-export type GeneralTrait = "fierce" | "stubborn" | "swift" | "besieger" | "drillmaster" | "wary";
+export type GeneralTrait = "swift" | "besieger" | "wary" | "scarred";
 
-export const GENERAL_TRAITS: readonly GeneralTrait[] = ["fierce", "stubborn", "swift", "besieger", "drillmaster", "wary"];
+/** The traits a general can learn from a hard win (Scarred comes only from a wound). */
+export const GENERAL_TRAITS: readonly GeneralTrait[] = ["swift", "besieger", "wary"];
+
+/** A general's three stats (0 to GENERALS.statCap), on his card. */
+export type GeneralStat = "command" | "authority" | "loyalty";
 
 export const GENERALS = {
   /** Riders in a full bodyguard, the most it can hold. */
@@ -55,8 +60,14 @@ export const GENERALS = {
    * dies if his bodyguard is cut down.
    */
   fallPerRound: 0.0098,
-  /** Added to the morale of every unit on his side while a general is on the line (several don't add up). */
-  moraleBonus: 0.1,
+  /**
+   * Added to the morale of every unit on his side while a general is on the
+   * line: `moraleBase` plus `moralePerCommand` for each point of his Command
+   * (the best general's on the line; several don't add up). The median new
+   * general (Command 2) gives 0.1, as every general did before stats.
+   */
+  moraleBase: 0.09,
+  moralePerCommand: 0.005,
   /** Taken off the morale of every unit still fighting on his side when a general falls. */
   deathShock: 0.25,
   /**
@@ -71,29 +82,39 @@ export const GENERALS = {
    * blow in battle does.
    */
   routEscapeRiders: 10,
-  /** Fierce: his army's melee blows deal this much more, e.g. 0.15 = +15%. */
-  fierce: 0.15,
-  /** Stubborn: his army takes this much less when it defends. */
-  stubborn: 0.15,
+  /** The most any stat reaches. */
+  statCap: 10,
+  /** What a new general rolls for each stat, both ends included. */
+  newStats: { command: [1, 3], authority: [1, 3], loyalty: [5, 8] } as Record<GeneralStat, readonly [number, number]>,
+  /**
+   * Command: per point, his side's melee blows deal this much more, and it
+   * takes this much less when defending. At 10 he's worth what Fierce and
+   * Stubborn together were (15% each); the median new general's 2 is worth
+   * about what the average general's traits were.
+   */
+  meleePerCommand: 0.015,
+  defencePerCommand: 0.015,
+  /** Authority: points of order per point in a city of his faction his army stands in. */
+  orderPerAuthority: 1,
+  /** Authority: his regiments gain an extra experience point from a battle for every this many points (Drillmaster gave 1). */
+  authorityPerDrill: 5,
+  /** Scarred, the first time he's wounded: his Command and Authority change by this much. */
+  scarred: { command: -1, authority: 1 } as Partial<Record<GeneralStat, number>>,
   /** Swift: movement points added to each of his army's regiments every turn, never above `swiftCap`. */
   swift: 3,
   swiftCap: 16,
   /** Besieger: when his army storms a city, the walls' bonus is this much lower (never below 0). */
   besieger: 0.15,
-  /** Drillmaster: extra experience points for his army's regiments in a battle that counts. */
-  drillmaster: 1,
   /** Wary: his beaten army loses this share of the usual losses while it flees. */
   wary: 0.6,
 } as const;
 
 /** Each trait's name, and what it does in a few words (for the army card's tooltips). */
 export const TRAIT_INFO: Record<GeneralTrait, { name: string; effect: string }> = {
-  fierce: { name: "Fierce", effect: `His army deals ${pct(GENERALS.fierce)} more in melee.` },
-  stubborn: { name: "Stubborn", effect: `His army takes ${pct(GENERALS.stubborn)} less when defending.` },
   swift: { name: "Swift", effect: `His army moves ${GENERALS.swift} points further a turn (at most ${GENERALS.swiftCap}).` },
   besieger: { name: "Besieger", effect: `Walls count ${pct(GENERALS.besieger)} less when his army storms a city.` },
-  drillmaster: { name: "Drillmaster", effect: `His regiments gain ${GENERALS.drillmaster} more experience from a battle.` },
   wary: { name: "Wary", effect: `His army loses ${pct(1 - GENERALS.wary)} fewer men when it flees.` },
+  scarred: { name: "Scarred", effect: "Wounded in battle: 1 less Command, 1 more Authority." },
 };
 
 function pct(share: number): string {

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createRng, type Rng } from "@/core/rng.js";
 import { GENERALS } from "@/data/generals.js";
+import { generalMorale } from "@/systems/generals.js";
 import { COMBAT, FORMATIONS, STANCES, type Stance } from "@/data/combat.js";
 import { LINE_UNITS, morale, regimentSize, UNITS, unitStats, type Tier, type UnitType } from "@/data/units.js";
 import { battleStrength, bestStance, breakingLosses, estimateBattle, inFormation, meleeBlow, missileBlow, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
@@ -250,7 +251,7 @@ describe("a battle", () => {
 
 describe("morale", () => {
   const lost = (left: readonly number[], side: readonly Troops[], i: number) => 1 - left[i] / side[i].soldiers;
-  const bodyguard = (wounds = 0): Troops => ({ unit: "bodyguard", soldiers: GENERALS.bodyguardSize, general: { name: "Testus", traits: [], wounds } });
+  const bodyguard = (wounds = 0): Troops => ({ unit: "bodyguard", soldiers: GENERALS.bodyguardSize, general: { name: "Testus", traits: [], command: 0, authority: 0, loyalty: 6, born: 0, wounds } });
   const spears = (n: number) => regiments("spearmen", n * regimentSize("spearmen"));
   const swords = (n: number) => regiments("swordsmen", n * regimentSize("swordsmen"));
   /** Dice that roll `first` once, then 0.5 (no luck either way) for ever. */
@@ -293,7 +294,7 @@ describe("morale", () => {
     const defenders: Troops[] = [bodyguard(), ...spears(3)];
     const r = resolveBattle(swords(10), defenders, ROUGH, null);
     assert.equal(r.attackerWins, true);
-    assert.ok(Math.abs(lost(r.defenderSoldiers, defenders, 1) - (morale("spearmen") + GENERALS.moraleBonus)) < 0.01);
+    assert.ok(Math.abs(lost(r.defenderSoldiers, defenders, 1) - (morale("spearmen") + generalMorale(0))) < 0.01);
   });
 
   it("shakes his side hard when a general falls, and his bodyguard goes with him", () => {

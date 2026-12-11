@@ -4,6 +4,9 @@
   (Command, Loyalty, Authority); traits from deeds; an event deck; rebellion; aging and
   death; historical generals at the start. No retinue or
   followers: nothing extra to manage.
+- **Step 1 built (2026-12-10):** the three stats, Fierce / Stubborn / Drillmaster folded into
+  Command and Authority, and Scarred (rules in `README.md`, Generals; numbers in
+  `docs/DECISIONS.md`, "Generals have three stats"). Steps 2–5 are still to agree and build.
 - **Builds on:** generals' two hit points (built: `docs/DECISIONS.md`, "Generals have two
   hit points").
 - **Replaces:** the Generals and politics proposal (triumphs and ambition). Its triumph is

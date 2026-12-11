@@ -80,7 +80,7 @@ describe("disbanding", () => {
     state = withArmy(state, "abroad", "rome", foreign, [abroad]);
     assert.match(reason(disband(state, "abroad", [abroad.id])), /own territory/);
 
-    const guard = regiment("bodyguard", { general: { name: "Test", traits: [] } });
+    const guard = regiment("bodyguard", { general: { name: "Test", traits: [], command: 0, authority: 0, loyalty: 6, born: 0 } });
     state = withArmy(state, "guarded", "rome", romanField(state), [guard]);
     assert.match(reason(disband(state, "guarded", [guard.id])), /bodyguard/);
 

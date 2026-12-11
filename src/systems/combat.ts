@@ -44,7 +44,7 @@ import {
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
 import { isKeyCity } from "@/systems/victory.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
-import { leadershipOf, reportFallen, rewardVictors, woundGenerals } from "@/systems/generals.js";
+import { generalMorale, leadershipOf, reportFallen, rewardVictors, woundGenerals } from "@/systems/generals.js";
 
 // ---- Battle maths -------------------------------------------------------
 //
@@ -149,6 +149,8 @@ interface Kind {
   morale: number;
   /** A general's bodyguard: each general is a kind of his own, so he can fall alone. */
   general: boolean;
+  /** The general's Command, if this kind is a general's bodyguard (0 otherwise). */
+  command: number;
   /** Off the line: its unit broke, or it was a general who fell. It deals and takes no more blows. */
   out: boolean;
   /** A general who fell in the battle: his bodyguard goes with him. */
@@ -177,7 +179,7 @@ function kindsOf(side: readonly Troops[], stance: Stance = "steady", free?: read
       i = keys.push(key) - 1;
       kinds.push({
         unit: t.unit, stats: inFormation(t.unit, unitStats(t.unit, tier, level), stance), drill: TIERS[tier].stats,
-        soldiers: 0, start: 0, morale: morale(t.unit, tier), general: Boolean(t.general), out: false, fallen: false, wounded: false, wounds: t.general?.wounds ?? 0, trapped,
+        soldiers: 0, start: 0, morale: morale(t.unit, tier), general: Boolean(t.general), command: t.general?.command ?? 0, out: false, fallen: false, wounded: false, wounds: t.general?.wounds ?? 0, trapped,
         ...(t.general ? { name: t.general.name } : {}),
       });
     }
@@ -475,7 +477,9 @@ function unitCount(u: LineUnit): { start: number; lost: number } {
  */
 function breakingPoint(line: Line, u: LineUnit, start: number): number {
   if (u.trapped) return start;
-  const general = line.kinds.some((k) => k.general && !k.out) ? GENERALS.moraleBonus : 0;
+  // The best general still on the line steadies everyone (several don't add up).
+  const on = line.kinds.filter((k) => k.general && !k.out);
+  const general = on.length > 0 ? generalMorale(Math.max(...on.map((k) => k.command))) : 0;
   return Math.max(0, Math.min(COMBAT.moraleCap, u.morale + general - u.shaken)) * start;
 }
 
@@ -1283,12 +1287,12 @@ function creditRout(kills: Map<RegimentId, number>, winners: readonly Regiment[]
 /**
  * Adds experience to the regiments that fought and are still alive, from the
  * enemy soldiers each killed: a point per EXPERIENCE.killsPerPoint, won or
- * lost, capped at the top level. A Drillmaster general adds his points to each
+ * lost, capped at the top level. A general with Authority adds his points to each
  * regiment of his side that earned any. Takes the regiments as they went into
  * the battle.
  */
 function gainExperience(state: GameState, before: GameState, fought: readonly Regiment[], kills: ReadonlyMap<RegimentId, number>): GameState {
-  // Sides as they stood before the battle: a Drillmaster who fell in it still taught his men.
+  // Sides as they stood before the battle: a general who fell in it still taught his men.
   const sideOf = new Map<RegimentId, FactionId>();
   for (const army of Object.values(before.armies)) for (const r of army.regiments) sideOf.set(r.id, army.owner);
   const drill = new Map<FactionId, number>();
