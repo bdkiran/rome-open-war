@@ -2248,11 +2248,15 @@ in detail, and `npm run levers` covers the economy.
     against master's 14). No invalid AI orders, stuck turns or debt in any run.
     A built-out AI with gold to spare gets no other way to spend it for now: re-measure
     first; a standing reserve belongs to the AI defence proposal.
-  - **Late-game trade (found by this sweep, open).** In every game that reaches turn 150
+  - **Late-game trade (found by this sweep; left as it is).** In every game that reaches turn 150
     without a winner, master's included, AI income is 20–70k gold a turn (about 900 at
     turn 100): level-3 cities grow to 25–35k people, every level-3 port trades with every
     partner port in range (100–300 routes for the largest factions), and with markets
     trade is most of it; upkeep is about 2%. Victories usually end games first.
+    Measured over time (8 seeds): trade is 16% of AI income at turn 100, 46% at 125 and
+    76% at 150, as level-3 ports (40 steps: the whole sea) arrive after turn 100. A cap
+    of K routes per city was proposed (2026-12-11); the user chose not to fix it. Most games are
+    won before it shows. Don't propose it again unless the user asks.
 
 - **The AI's generals ride out; a reserve (2026-12-11).** From
   `docs/proposals/ai-defence.md`, with choices 1b, 2a, 3a, 4b and 5a. 80% of AI
