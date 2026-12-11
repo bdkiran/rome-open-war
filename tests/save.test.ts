@@ -11,7 +11,7 @@ const SCENARIO = ROMAN_WORLD.name;
 describe("save and load", () => {
   it("a game saved at turn 50 and loaded plays on as if it never stopped", () => {
     // A seed in which Rome still stands at turn 50 and nobody has won by 60 (a won game stops early).
-    const options = { seed: 1, garrison: true };
+    const options = { seed: 4, garrison: true };
     const saved = simulate({ ...options, turns: 49 }).state;
     assert.equal(saved.turn, 50);
     assert.equal(currentFaction(saved).controller, "human", "saved at the start of the player's turn");

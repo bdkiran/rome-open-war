@@ -111,6 +111,33 @@ Underneath all of this: an attacker who gathers his army beats a defender who sp
 The AI does exactly that to its neighbours, and that's how factions fall. Any fix has to
 keep conquest going. The last-standing and key-cities victories need factions to fall.
 
+### Measured again after diplomacy (2026-12-11)
+
+The same measures on master (`64482b5`: diplomacy, boats and generals' stats) against the
+last commit before diplomacy (`0ecbff5`), 8 seeds, 100 turns, normal / `--garrison`:
+
+| Measure | Before diplomacy | Master |
+|---|---|---|
+| Fallen generals' lifetime, median | 11 / 13 turns | 16 / 16 |
+| Generals' deaths in a stormed garrison | 84 / 84% | 77 / 78% |
+| Assaults on AI garrisons won by the attacker | 81 / 81% | 85 / 84% |
+| Assaults on a city already under siege | 3 / 5% | 6 / 6% |
+| Attackers per defender, median | 1.8 / 1.8 | 1.9 / 1.8 |
+| Fallen cities: attacker seen on the owner's last turn | 61 / 63% | 73 / 70% |
+| Fallen cities: owner's gold, median; under 100 | 99, 50% / 109, 46% | 112, 45% / 101, 49% |
+| Fallen cities: own field soldiers within 4 tiles, median | 0 / 0 | 0 / 0 |
+| Fallen cities: garrison plus field within 4 tiles would match | 30 / 31% | 28 / 32% |
+
+What changed: fewer battles (wars are short), so generals live longer, and allies share
+sight, so the owner sees the blow coming more often. Findings 2 to 5 stand: the cities
+that fall belong to broke owners, spread thin, with no field army near. Finding 1 is weaker,
+which leaves choice 2 (remembering unseen armies) even less needed.
+
+The factions with gold to spare aren't the ones losing cities. Since diplomacy, AI
+treasuries pile up late (median 1,809 at turn 100, against 820 before; see
+`docs/DECISIONS.md`, Diplomacy), but in the factions that are winning. A reserve (choice
+4) has to work for a poor faction too.
+
 ## Choices
 
 | # | Question | Options | Recommended |

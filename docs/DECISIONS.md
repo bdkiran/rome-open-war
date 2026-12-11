@@ -2206,6 +2206,53 @@ in detail, and `npm run levers` covers the economy.
     lets cities grow (master's `--garrison` income is also low and noisy, 106–861 across
     seeds). Left for the user to judge rather than tuned away with a new rule. No
     invalid AI orders, stuck turns or AI debt in any run.
+  - **The income is kept (2026-12-11).** Measured again after boats and generals' stats
+    (16 seeds, 100 turns, normal / `--garrison`, against the last commit before
+    diplomacy): AI net income +118% / +81%, gold per AI city +38% / +27%. Most of it is
+    peace: bigger cities (people's gold +31% / +19%) and uncut roads to bigger partners
+    (trade within a faction ×4.5 / ×3.5). Trade with other factions is about 2% of AI
+    income. The user's call: a richer game is more interesting, so the +15% guard is
+    dropped. What needs work is how the AI spends it: buildings +134% / +92%, troops
+    −22% / −36%, regiments unchanged; cities at level 1/2/3 at the end 10/27/19 →
+    3/16/39; AI treasuries all together ×3.8 at turn 100 (median AI treasury 3,221 at
+    turn 150, against 852).
+  - **Edge factions count the two nearest as neighbours (2026-12-11).** The late hoard was
+    mostly isolation: 78% of the gold held by AI factions with 1,000+ at the end sat with
+    factions that had no neighbour (no land touching theirs, no foreign city within 6
+    tiles: Scythia, Germania, sometimes Egypt). With no neighbour they had no war target
+    and no prospect, so no muster city and no field training; they built out and saved
+    forever, and 2 factions were never at war all game. Before diplomacy everyone was at
+    war with everyone, so they marched on distant cities. Now `neighboursOf` adds the
+    `AI.nearestNeighbours` nearest living factions when it would be empty, however far
+    (boats carry the army when the sea is quicker). The sweep, 8 seeds × 100 turns,
+    normal / `--garrison`:
+
+    | Measure | Master | Nearest 1 | **Nearest 2** | Radius 9 (all) | Radius 12 (all) |
+    |---|---|---|---|---|---|
+    | Factions never at war | 2 / 2 | 0 / 0 | **0 / 0** | 0 / 0 | 0 / 0 |
+    | All AI treasuries, turn 100 | 23.8k / 23.3k | 10.0k / 7.6k | **9.1k / 8.1k** | 6.5k / 7.5k | 7.9k / 9.2k |
+    | …held by factions with no neighbour | 77 / 65% | 2 / 0% | **1 / 0%** | 0 / 0% | 0 / 0% |
+    | Factions fallen | 10 / 8 | 10 / 9 | **10 / 9** | 9 / 9 | 8 / 7 |
+    | Cities not with first owner | 41 / 38 | 42 / 42 | **41 / 44** | 42 / 40 | 39 / 35 |
+    | Wars started | 46 / 41 | 50 / 46 | **49 / 49** | 67 / 53 | 56 / 44 |
+    | Largest faction at the end; lead | 20; 5 | 22; 5 | **19; 5** | 20; 8 | 18; 6 |
+    | Cities at level 1 / 2 / 3 | 4/17/38 | 3/16/39 | **3/18/38** | 4/26/28 | 2/17/37 |
+    | AI soldiers | 26.0k | 26.6k | **26.6k** | 27.5k | 32.8k |
+    | Games won by turn 150 (24 seeds) | 14 | 10 | **14** | — | — |
+
+    Every variant met the targets at 100 turns. A wider radius changes every faction, not
+    only the isolated: 9 tiles started 46% more wars and Egypt won 4 of 8 games; 12 tiles
+    put 26% more soldiers in the field and fewer factions fell. Nearest 1 and 2 were close;
+    2 was picked over the plainer 1 (the user's call) because with a single rival an edge
+    faction tended to lock into one long war, and fewer games ended in a victory (10 of 24
+    against master's 14). No invalid AI orders, stuck turns or debt in any run.
+    A built-out AI with gold to spare gets no other way to spend it for now: re-measure
+    first; a standing reserve belongs to the AI defence proposal.
+  - **Late-game trade (found by this sweep, open).** In every game that reaches turn 150
+    without a winner, master's included, AI income is 20–70k gold a turn (about 900 at
+    turn 100): level-3 cities grow to 25–35k people, every level-3 port trades with every
+    partner port in range (100–300 routes for the largest factions), and with markets
+    trade is most of it; upkeep is about 2%. Victories usually end games first.
 
 ## Backlog and known issues
 

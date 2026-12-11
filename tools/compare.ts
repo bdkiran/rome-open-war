@@ -60,6 +60,8 @@ interface GameMetrics {
   level3: number;
   medianAiIncome: number;
   medianAiGold: number;
+  totalAiGold: number;
+  isolatedGoldShare: number;
   aiSoldiers: number;
   watchtowers: number;
   veterans: number;
@@ -175,6 +177,8 @@ interface GameMetrics {
 const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "medianAiIncome", label: "Median AI net income/turn" },
   { key: "medianAiGold", label: "Median AI treasury" },
+  { key: "totalAiGold", label: "All AI treasuries together" },
+  { key: "isolatedGoldShare", label: "...held by factions with no neighbour, %" },
   { key: "aiSoldiers", label: "AI soldiers" },
   { key: "citiesChangedHands", label: "Cities not with first owner" },
   { key: "factionsFallen", label: "Factions fallen" },
@@ -687,6 +691,22 @@ async function runWorker(): Promise<void> {
   const aiRegiments = aiArmies.flatMap((a) => a.regiments);
   const fieldArmies = aiArmies.filter((a) => !cities.some((c) => c.tile === a.tile && c.owner === a.owner));
   const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+  // A faction with no neighbour, as the AI counted it before the fallback for edge factions:
+  // no foreign land touching its own, and no foreign city within AI.threatRadius of its cities.
+  const threatRadius: number = await load("src/data/ai.js").then((m) => m.AI.threatRadius, () => 6);
+  const topology = (ctx as { topology: { neighbors(t: string): readonly string[] } }).topology;
+  const isolated = (id: string): boolean => {
+    const own = cities.filter((c) => c.owner === id);
+    if (own.some((c) => cities.some((o) => o.owner !== id && o.owner !== "rebels" && distance(c.tile, o.tile) <= threatRadius))) return false;
+    for (const [tile, claim] of Object.entries(state.territory)) {
+      if (claim.owner !== id) continue;
+      for (const n of topology.neighbors(tile)) {
+        const other = state.territory[n]?.owner;
+        if (other && other !== id && other !== "rebels") return false;
+      }
+    }
+    return true;
+  };
   const metrics: GameMetrics = {
     seed,
     invalid: result.invalid.length,
@@ -717,6 +737,11 @@ async function runWorker(): Promise<void> {
     level3: level(3),
     medianAiIncome: median(aliveAi.map((f) => Math.round(factionIncome(state, f.id) - factionUpkeep(state, f.id)))),
     medianAiGold: median(aliveAi.map((f) => f.gold)),
+    totalAiGold: aliveAi.reduce((n, f) => n + Math.max(0, f.gold), 0),
+    isolatedGoldShare: percent(
+      aliveAi.filter((f) => isolated(f.id)).reduce((n, f) => n + Math.max(0, f.gold), 0),
+      aliveAi.reduce((n, f) => n + Math.max(0, f.gold), 0),
+    ),
     aiSoldiers: Object.values(state.armies)
       .filter((a) => aiIds.has(a.owner))
       .reduce((n, a) => n + a.regiments.reduce((m, r) => m + r.soldiers, 0), 0),

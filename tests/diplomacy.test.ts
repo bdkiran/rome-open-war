@@ -6,7 +6,8 @@ import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { allied, atWar, pairKey, trading, type GameState, type TreatyKind } from "@/core/state.js";
 import { nextAction } from "@/ai/ai.js";
-import { warTargets } from "@/ai/assess.js";
+import { neighboursOf, warTargets } from "@/ai/assess.js";
+import { AI } from "@/data/ai.js";
 import { DIPLOMACY } from "@/data/diplomacy.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { regimentSize, type UnitType } from "@/data/units.js";
@@ -275,6 +276,29 @@ describe("the AI", () => {
     s = sign(sign(s, "samnites", "rome", "trade"), "carthage", "numidia", "alliance");
     assert.equal(warTargets(ctx, turnOf(s, "samnites"), "samnites").includes("rome"), false);
     assert.equal(warTargets(ctx, turnOf(s, "carthage"), "carthage").includes("numidia"), false);
+  });
+
+  it("an edge faction with nobody near counts the nearest factions as its neighbours", () => {
+    // Only Scythia and three far-off factions are left on the map.
+    const kept = new Set(["scythians", "rome", "carthage", "celtiberians"]);
+    let s = newGame();
+    s = {
+      ...s,
+      cities: Object.fromEntries(Object.entries(s.cities).filter(([, c]) => kept.has(c.owner))),
+      territory: Object.fromEntries(Object.entries(s.territory).filter(([, t]) => kept.has(t.owner))),
+    };
+    const own = Object.values(s.cities).filter((c) => c.owner === "scythians");
+    const gap = (id: string) =>
+      Math.min(...Object.values(s.cities).filter((c) => c.owner === id).flatMap((c) => own.map((o) => ctx.topology.distance(o.tile, c.tile))));
+    const others = ["rome", "carthage", "celtiberians"].sort((a, b) => gap(a) - gap(b));
+    assert.ok(gap(others[0]) > AI.neighbourRadius, "the test needs Scythia to have nobody near");
+    assert.deepEqual([...neighboursOf(ctx, s, "scythians")].sort(), others.slice(0, AI.nearestNeighbours).sort());
+  });
+
+  it("a faction with a neighbour gets no far-off ones", () => {
+    const near = neighboursOf(ctx, newGame(), "samnites");
+    assert.ok(near.has("rome"));
+    assert.equal(near.has("scythians") || near.has("britons"), false);
   });
 
   it("answers every offer made to it before doing anything else", () => {
