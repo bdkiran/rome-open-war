@@ -496,7 +496,8 @@ function rallyAction(ctx: GameContext, real: GameState, state: GameState, factio
  * an army marches and storms in one turn) would take the city with odds
  * AI.abandonAt or better. His bodyguard leaves for the nearest of our cities
  * (not besieged) or field armies he can reach this turn with room for him,
- * farther from that army than the city is. With nowhere to go, he stays. A
+ * farther from that army than the city is, or a city that would hold against
+ * it with him inside. With nowhere to go, he stays. A
  * besieged garrison can't leave its walls. The city may fall, but he lives to
  * take it back.
  */
@@ -514,12 +515,15 @@ function escapeAction(ctx: GameContext, real: GameState, state: GameState, facti
     let best: TileId | null = null;
     let bestDistance = Infinity;
     for (const tile of reachableTiles(ctx, real, garrison, ids).keys()) {
-      if (tile === city.tile || ctx.topology.distance(threat.tile, tile) <= danger) continue;
+      if (tile === city.tile) continue;
       const there = armyAt(real, tile);
       const ownCity = cityAt(real, tile);
       const safeCity = ownCity?.owner === factionId && !ownCity.besiegedBy;
       if (!safeCity && there?.owner !== factionId) continue;
       if (there && (there.owner !== factionId || there.regiments.length + ids.length > ARMY_RULES.maxRegiments)) continue;
+      // Safe: farther from the threat, or a city that would hold against it with him in it.
+      const holds = safeCity && stormOdds(state, threat.regiments, [...(there?.regiments ?? []), ...guards], tile) < AI.abandonAt;
+      if (ctx.topology.distance(threat.tile, tile) <= danger && !holds) continue;
       const d = ctx.topology.distance(city.tile, tile);
       if (d < bestDistance || (d === bestDistance && best !== null && tile < best)) {
         best = tile;
