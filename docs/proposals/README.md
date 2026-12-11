@@ -27,7 +27,8 @@ and its doc is deleted. This folder only holds open proposals.
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |
 | [Generals as characters](generals-as-characters.md) | Step 1 built (stats); steps 2–5 proposed | Three stats (Command, Loyalty, Authority); good and bad traits from deeds; an event deck; rebellion and triumphs; aging; historical generals at the start |
-| [AI defence](ai-defence.md) | Proposed | Why AI cities fall to storms (spread thin, broke, half the attackers unseen); generals ride out of garrisons that can't hold; a reserve army that rides to threatened cities |
+| [AI spends its surplus](ai-surplus.md) | Proposed | Edge factions with no neighbour never go to war and hoard most of the AI's late gold; the nearest faction counts as their neighbour |
+| [AI defence](ai-defence.md) | Proposed (measured again after diplomacy) | Why AI cities fall to storms (spread thin, broke, a quarter of attackers unseen since diplomacy); generals ride out of garrisons that can't hold; a reserve army that rides to threatened cities |
 | [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden; the owner chooses whether to spring on an enemy who walks into them, who then fights unprepared. The AI moves only on what it sees |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |

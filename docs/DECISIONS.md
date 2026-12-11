@@ -2206,6 +2206,16 @@ in detail, and `npm run levers` covers the economy.
     lets cities grow (master's `--garrison` income is also low and noisy, 106–861 across
     seeds). Left for the user to judge rather than tuned away with a new rule. No
     invalid AI orders, stuck turns or AI debt in any run.
+  - **The income is kept (2026-12-11).** Measured again after boats and generals' stats
+    (16 seeds, 100 turns, normal / `--garrison`, against the last commit before
+    diplomacy): AI net income +118% / +81%, gold per AI city +38% / +27%. Most of it is
+    peace: bigger cities (people's gold +31% / +19%) and uncut roads to bigger partners
+    (trade within a faction ×4.5 / ×3.5). Trade with other factions is about 2% of AI
+    income. The user's call: a richer game is more interesting, so the +15% guard is
+    dropped. What needs work is how the AI spends it: buildings +134% / +92%, troops
+    −22% / −36%, regiments unchanged; cities at level 1/2/3 at the end 10/27/19 →
+    3/16/39; AI treasuries all together ×3.8 at turn 100 (median AI treasury 3,221 at
+    turn 150, against 852). See the proposal [AI spends its surplus](proposals/ai-surplus.md).
 
 ## Backlog and known issues
 
