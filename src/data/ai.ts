@@ -30,6 +30,19 @@ export const AI = {
   capitalMoveGain: 20,
   /** Enemy armies within this many tiles of a city count as a threat to it. */
   threatRadius: 6,
+  /**
+   * A faction whose city lies within this many tiles of one of ours is a
+   * neighbour (as is any faction whose land touches ours): someone to go to
+   * war with, build up against, or fear (see neighboursOf in ai/assess.ts).
+   */
+  neighbourRadius: 6,
+  /**
+   * A faction with no neighbour counts this many of the nearest living
+   * factions as neighbours, however far. Without them the edge factions
+   * (no land touching anyone's, no city within neighbourRadius) never went
+   * to war and saved forever (see docs/proposals/ai-surplus.md).
+   */
+  nearestNeighbours: 0,
   /** Garrison regiments to keep per enemy regiment nearby (the city bonus covers the rest). */
   garrisonPerThreat: 0.8,
 

@@ -109,7 +109,9 @@ const neighboursByTerritory = new WeakMap<GameState["territory"], Map<FactionId,
 
 /**
  * The factions a faction borders: their territories touch, or one of their
- * cities lies within AI.threatRadius of one of its own. Rebels left out.
+ * cities lies within AI.neighbourRadius of one of its own. A faction with no
+ * such neighbour counts the AI.nearestNeighbours nearest factions instead,
+ * however far, so an edge faction still has someone to rival. Rebels left out.
  */
 export function neighboursOf(ctx: GameContext, state: GameState, factionId: FactionId): Set<FactionId> {
   let all = neighboursByTerritory.get(state.territory);
@@ -127,11 +129,20 @@ export function neighboursOf(ctx: GameContext, state: GameState, factionId: Fact
   }
   const near = new Set(all.get(factionId) ?? []);
   const own = citiesOf(state, factionId);
+  // How close each other faction's nearest city comes to ours.
+  const closest = new Map<FactionId, number>();
   for (const city of Object.values(state.cities)) {
-    if (city.owner === factionId || near.has(city.owner)) continue;
-    if (own.some((c) => ctx.topology.distance(c.tile, city.tile) <= AI.threatRadius)) near.add(city.owner);
+    if (city.owner === factionId || isRebels(city.owner)) continue;
+    const d = Math.min(...own.map((c) => ctx.topology.distance(c.tile, city.tile)));
+    if (d < (closest.get(city.owner) ?? Infinity)) closest.set(city.owner, d);
   }
+  for (const [id, d] of closest) if (d <= AI.neighbourRadius) near.add(id);
   for (const id of near) if (isRebels(id)) near.delete(id);
+  // An edge faction with nobody near: the nearest factions count, however far.
+  if (near.size === 0) {
+    const nearest = [...closest].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+    for (const [id] of nearest.slice(0, AI.nearestNeighbours)) near.add(id);
+  }
   return near;
 }
 
