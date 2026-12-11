@@ -53,7 +53,7 @@ export const BRIBE = {
   /** A general this loyal or more always refuses. */
   loyalAt: 8,
   /** Chance he takes the gold, for each point of Loyalty under loyalAt: at 5, three times this. */
-  chancePerPoint: 0.1,
+  chancePerPoint: 0.15,
   /** The price: this share of what the army would cost to train as it stands (every regiment, its soldiers and tier)... */
   costShare: 0.3,
   /** ...raised by this share for each point of the general's Authority. */

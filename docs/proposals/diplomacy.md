@@ -10,6 +10,8 @@
   every remaining choice as recommended (how a war ends, trade pacts, who can sign,
   breaking faith). All choices are agreed: the proposal is ready to build, with its
   numbers to be measured.
+- **Bribes built (2026-12-11)** on fixed Loyalty, the user's call (`docs/DECISIONS.md`, Diplomacy:
+  bribes). Only tribute is left.
 - **Built (2026-12-10), except bribes and tribute:** peace and war, alliances, trade pacts,
   diplomats, breaking faith and the AI's choices are in the game (rules in `README.md`,
   measured numbers in `docs/DECISIONS.md`, Diplomacy; the AI's war bar is 0.6 +0.3 a war,

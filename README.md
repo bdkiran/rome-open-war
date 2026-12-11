@@ -1035,8 +1035,8 @@ The diplomat stays where he is and can make the next offer.
 (not in a city, not laying siege), led by a general, can offer him gold with his
 **Bribe** order. The price is 30% of what the army would cost to train as it
 stands, plus 10% of that for each point of the general's Authority. A general
-with Loyalty 8 or more always refuses; below that, each point less gives a 10%
-chance (30% at Loyalty 5). If he takes it, his army is yours where it stands,
+with Loyalty 8 or more always refuses; below that, each point less gives a 15%
+chance (45% at Loyalty 5). If he takes it, his army is yours where it stands,
 its moves spent for this turn, and you pay; if he refuses, you pay nothing. The
 diplomat is used up either way. You need room for another general (one for
 every city you hold). A bribe starts no war and breaks no faith, and the Rebels can't be
