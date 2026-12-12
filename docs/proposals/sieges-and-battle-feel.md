@@ -8,7 +8,7 @@
   - how hard a general's fall should hit.
 - **Where it goes once agreed:** Combat and Sieges entries in `docs/DECISIONS.md`; the
   Battles and Sieges sections of `README.md`.
-- **Related:** [Balance round 2](balance-round-2.md) (unit stats move there, and so do
+- **Related:** balance round 2 (built; `docs/DECISIONS.md`, Combat) (unit stats move there, and so do
   the storm odds below, so re-measure after it).
 
 ## Context
@@ -57,7 +57,7 @@ If the AI throws armies at walls, fix that in the AI's storm check, not in the r
 - **a) Leave it (recommended).** 6 rounds instead of 3 only matters if the battle panel
   or the AI turns feel slower. AI time per action is up 7–13%.
 - **b) Shorten rounds:** raise the kill rate so a battle takes about 4 rounds. This
-  changes every battle number, so it would go through [Balance round 2](balance-round-2.md).
+  changes every battle number, so it would go through balance round 2 (built; `docs/DECISIONS.md`, Combat).
 
 ### 9. A general's fall
 

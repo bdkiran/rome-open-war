@@ -143,7 +143,7 @@ of the enemy waits in reserve.
 
 Each step is merged and measured on its own with `npm run compare` (8 seeds, both modes)
 and the stance benchmark, since frontage changes how much the stances matter on rough
-ground. Built after [Balance round 2](balance-round-2.md): with plains untouched, that
+ground. Built after balance round 2 (built; `docs/DECISIONS.md`, Combat): with plains untouched, that
 round's unit tuning still holds, and this step only has to land the rough-ground lines.
 
 The remaining risk is the AI rather than the numbers: it has to seek narrow ground when
