@@ -7,9 +7,10 @@ export const COMBAT = {
    */
   killRate: 0.06,
   /**
-   * What armor-piercing blows and missiles strike against, whatever the
-   * target wears: the lightest armor in the game, so piercing is never worse
-   * than a plain blow and is worth more the heavier the target's armor.
+   * What armor-piercing blows and missiles strike against when the target
+   * wears more (a lighter target is struck at its own armor), so piercing is
+   * never worse than a plain blow and is worth more the heavier the target's
+   * armor. About the lightest armor of trained troops; militia wear less.
    */
   piercingArmor: 10,
   /** Missiles count this much against mounted troops, and only in the first round: horsemen close fast. */
@@ -111,27 +112,27 @@ export interface Formation {
 export const FORMATIONS: Record<Exclude<Stance, "steady">, Partial<Record<"spearmen" | "swordsmen" | "archers" | "skirmishers" | "cavalry", Formation>>> = {
   aggressive: {
     /** Levelled spears: more attack, looser against horse. */
-    spearmen: { attack: 1.35, bonusVsMounted: 0.66 },
+    spearmen: { attack: 1.1, bonusVsMounted: 0.51 },
     /** Wedge: hits harder and pierces more, guards less. */
-    swordsmen: { attack: 1.1, armorPiercing: 0.28, armor: 0.97 },
+    swordsmen: { attack: 1.1, armorPiercing: 0.1, armor: 0.65 },
     /** Advance and loose: one round of arrows, a little harder, then the lines meet sooner. */
-    archers: { range: 1, missiles: 1.12 },
+    archers: { range: 1, missiles: 1.3 },
     /** Close and throw: harder javelins, less armor. */
-    skirmishers: { missiles: 1.38, armor: 0.82 },
+    skirmishers: { missiles: 1.3, armor: 0.75 },
     /** Charge: a bigger charge and attack, less armor. */
-    cavalry: { charge: 1.8, attack: 1.22, armor: 0.8 },
+    cavalry: { charge: 2.3, attack: 1.13, armor: 0.8 },
   },
   skirmish: {
     /** Open order: shields up against missiles, much weaker in the press. */
-    spearmen: { shield: 0.33, armor: 0.48 },
+    spearmen: { shield: 0.15, armor: 0.55 },
     /** Locked shields: block missiles, strike far less. */
-    swordsmen: { shield: 0.25, attack: 0.87 },
+    swordsmen: { shield: 0.41, attack: 0.64 },
     /** Long range: a third round of arrows, less armor. */
-    archers: { range: 3, armor: 0.66 },
+    archers: { range: 3, armor: 0.55 },
     /** Harass: two throws of lighter javelins, weaker in melee. */
-    skirmishers: { range: 2, missiles: 0.75, attack: 0.79 },
+    skirmishers: { range: 2, missiles: 0.65, attack: 0.8 },
     /** Screen and harass: more armor, a smaller charge and attack. */
-    cavalry: { armor: 1.25, charge: 0.05, attack: 0.72 },
+    cavalry: { armor: 1.24, charge: 0.3, attack: 0.78 },
   },
 };
 

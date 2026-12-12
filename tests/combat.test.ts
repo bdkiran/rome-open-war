@@ -118,7 +118,7 @@ describe("stats", () => {
   it("makes armor-piercing worth more against heavier armor", () => {
     const swordsmen = unitStats("swordsmen", 1);
     const gain = (armor: number) => meleeBlow(swordsmen, { ...unitStats("militia", 1), armor }) / (swordsmen.attack / armor);
-    assert.ok(gain(10) === 1, "nothing to pierce at the lightest armor");
+    assert.ok(Math.abs(gain(10) - 1) < 1e-9, "nothing to pierce at COMBAT.piercingArmor");
     assert.ok(gain(30) > gain(20) && gain(20) > 1, `${gain(20)} at 20, ${gain(30)} at 30`);
   });
 
@@ -442,6 +442,12 @@ describe("battle stances", () => {
       }
       for (const stance of STANCES) assert.ok(picks[stance] >= 4, `${unit}: ${JSON.stringify(picks)}`);
     }
+  });
+
+  it("sends cavalry charging into shooters screened by spearmen", () => {
+    const cavalry = [...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("spearmen")];
+    const archers = [...regiment("archers"), ...regiment("archers"), ...regiment("archers"), ...regiment("spearmen")];
+    assert.equal(bestStance(cavalry, archers, OPEN, "attacker"), "aggressive");
   });
 
   it("lets archers keep their distance from swordsmen, and spearmen hold the line against cavalry", () => {

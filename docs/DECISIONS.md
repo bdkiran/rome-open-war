@@ -680,6 +680,54 @@ so.
   besiegers from outside, as a siege means. Retreats and flight skip besieged
   cities (flight already did), and attacks no longer route through one.
 
+- **Balance round 2: stances that hold under small changes (2026-12-12).** From the
+  balance round 2 proposal, with choices 1a, 2a and 3a. The last retune left the stance
+  picks on cliffs (a ×1.20 against ×1.21 cavalry armor flipped 19 battles), cavalry
+  charging screened archers picked Skirmish, and the army guards judged one seed.
+  - **Choices.** Cavalry charging shooters is a rule: 3 cavalry + 1 spearmen attacking
+    3 archers + 1 spearmen pick Aggressive (a repo test now). A candidate scored against
+    the worst of itself and 6 copies with every searched number nudged up to ±5%
+    (pick-based checks: who each stance is for, the roster contract, matchup flips, the
+    AI's picks). The army guards average 4 seeds, and the best army counts on its worst
+    seed.
+  - **The search.** Fresh battles from master (16 games, 1,968 contested), the same unit
+    stats and formation numbers as the last retune (prices, sizes, upkeep and morale
+    fixed), a few ranges widened where today's numbers sat on an edge. 6,000 random
+    tables plus today's and the 6 last finalists, a rescore, a refine, 4-seed guards on the
+    top 60, a guarded refine, then whole games for the 6 best over 24 seeds. The pick,
+    c1, was the only finalist under every guard; it was rounded to plain numbers (unit
+    stats to 0.5, shields and armor-piercing to 0.01, formations to 0.01) and measured
+    again.
+  - **Measured**, today → shipped (stance measures on the final battle sets; whole games
+    24 seeds × 100 turns, normal / `--garrison`):
+
+    | Measure | Today | Shipped | Target |
+    |---|---|---|---|
+    | Who-checks (cavalry, spearmen, archers) | 2 of 3 | 3 of 3 | 3 |
+    | Nudged copies (±5%) breaking a check | at ±1% | 3 of 30 | none |
+    | Spread of line units' worth, 800 / 1,500 gold (4 seeds) | ×1.19 / ×1.15 | ×1.15 / ×1.12 | ≤ ×1.15 |
+    | Best army found, full / 800 / 1,500 (average; worst seed) | 78/72/75 (84/75/80) | 82/75/73 (84/78/78) | ≤ 80 worst |
+    | Militia worth at 1,500 gold | 0.36 | 0.28 | ≤ 0.37 |
+    | AI attacks Steady / Aggressive / Skirmish, whole games | 31/55/15 / 26/60/14% | 51/34/17 / 52/33/15% | 10–70 each |
+    | Swing, all armies (attack/defence) and line armies, final sets | 17/21, 35/39 | 14/17, 32/34 | not lower |
+    | Cities not with first owner | 40 / 39 | 40 / 40 | ±20% |
+    | Factions fallen | 9 / 9 | 9 / 8 | |
+    | AI cavalry / spearmen / swordsmen, % of regiments | 2/12/27 / 3/14/28 | 3/15/25 / 4/15/22 | |
+    | AI ms per action | 226 / 225 | 222 / 215 | ≤ +25% |
+
+    Not met: the full-stack best army on its worst seed (84%, as today: that figure
+    jumps a few points with changes under 1%, so the search's 80% became 85% at two
+    decimals), stance picks still flip in 3 of 30 nudged copies (cavalry against
+    archers twice, cavalry beating archers once), and swing fell 2–4 points as the
+    search pulled line-army swing into its 20–35 band. Eight numbers ended on the edge
+    of their range (Aggressive swordsmen's armor and armor-piercing, cavalry's charge
+    and its Aggressive charge, skirmishers' attack, militia's armor, swordsmen's attack,
+    Aggressive archers' missiles). No invalid AI orders, stuck turns or debt beyond a
+    dip at a game's end (master's too).
+  - **Side effect.** Militia armor is now 8, under `COMBAT.piercingArmor` 10 ("the
+    lightest armor"): piercing strikes a lighter target at its own armor, so it is a
+    plain blow against militia, as before.
+
 ## Sieges
 
 - Clicking an enemy city lays siege and opens the siege screen (Continue /
@@ -2289,7 +2337,7 @@ in detail, and `npm run levers` covers the economy.
   fit the bar's four slots.
 
 - **The AI's generals ride out; a reserve (2026-12-11).** From
-  `docs/proposals/ai-defence.md`, with choices 1b, 2a, 3a, 4b and 5a. 80% of AI
+  the AI defence proposal (in git history), with choices 1b, 2a, 3a, 4b and 5a. 80% of AI
   garrisons attacked fell, and most generals who died fell inside them.
   - **Escape** (`escapeAction`): a garrison facing a visible army at war within
     `AI.escapeRadius` 6 tiles that would storm it at `AI.abandonAt` 0.6 or better

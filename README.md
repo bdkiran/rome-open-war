@@ -485,12 +485,12 @@ Militia are big, cheap regiments of poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
-| Militia  | 12       | 9      | 12    | —                        | 220 soldiers | 99 gold                   | about 3 gold a turn         | any city         |
-| Spearmen | 12       | 21     | 22.5  | +85 against mounted; no shields up unless in Skirmish | 180 soldiers | 180 gold                  | about 5 gold a turn         | a Barracks       |
-| Swordsmen | 12      | 40     | 27.5  | Armor-piercing 40%       | 140 soldiers | 189 gold | about 4 gold a turn | a Barracks |
-| Skirmishers | 12    | 14     | 18.5  | Missiles 28.5, range 1 (javelins); shields block 80% of missiles | 160 soldiers | 160 gold | about 5 gold a turn | an Archery range |
-| Archers  | 12       | 8      | 12.5  | Missiles 65, range 2     | 160 soldiers | 216 gold                  | about 5 gold a turn         | an Archery range |
-| Cavalry  | 16       | 52     | 20    | Charge +19, +34 against infantry, mounted | 120 soldiers | 216 gold                  | about 5 gold a turn         | Stables          |
+| Militia  | 12       | 8.5    | 8     | —                        | 220 soldiers | 99 gold                   | about 3 gold a turn         | any city         |
+| Spearmen | 12       | 21     | 23.5  | +89 against mounted; shields block 8% of missiles (more in Skirmish) | 180 soldiers | 180 gold                  | about 5 gold a turn         | a Barracks       |
+| Swordsmen | 12      | 34     | 29.5  | Armor-piercing 36%       | 140 soldiers | 189 gold | about 4 gold a turn | a Barracks |
+| Skirmishers | 12    | 12     | 18.5  | Missiles 37, range 1 (javelins); shields block 72% of missiles | 160 soldiers | 160 gold | about 5 gold a turn | an Archery range |
+| Archers  | 12       | 12     | 12    | Missiles 69.5, range 2   | 160 soldiers | 216 gold                  | about 5 gold a turn         | an Archery range |
+| Cavalry  | 16       | 57     | 20.5  | Charge +30, +35.5 against infantry, mounted | 120 soldiers | 216 gold                  | about 5 gold a turn         | Stables          |
 
 Any city can train militia. Spearmen and swordsmen need a Barracks, archers
 and skirmishers an Archery range and cavalry Stables, which even a level-1 city can build.
@@ -828,11 +828,11 @@ hidden until the battle is fought.
 
 | Unit | **Steady**: hold the line | **Aggressive**: close fast | **Skirmish**: keep your distance |
 |---|---|---|---|
-| Spearmen | as usual | attack ×1.35, bonus against mounted ×0.66 | shields +33%, armor ×0.48 |
-| Swordsmen | as usual | attack ×1.1, armor-piercing +28%, armor ×0.97 | shields +25%, attack ×0.87 |
-| Archers | as usual | range 1 (one round), arrows ×1.12 | range 3 (three rounds), armor ×0.66 |
-| Skirmishers | as usual | javelins ×1.38, armor ×0.82 | range 2 (two throws), javelins ×0.75, attack ×0.79 |
-| Cavalry and bodyguards | as usual | charge ×1.8, attack ×1.22, armor ×0.8 | armor ×1.25, charge ×0.05, attack ×0.72 |
+| Spearmen | as usual | attack ×1.1, bonus against mounted ×0.51 | shields +15%, armor ×0.55 |
+| Swordsmen | as usual | attack ×1.1, armor-piercing +10%, armor ×0.65 | shields +41%, attack ×0.64 |
+| Archers | as usual | range 1 (one round), arrows ×1.3 | range 3 (three rounds), armor ×0.55 |
+| Skirmishers | as usual | javelins ×1.3, armor ×0.75 | range 2 (two throws), javelins ×0.65, attack ×0.8 |
+| Cavalry and bodyguards | as usual | charge ×2.3, attack ×1.13, armor ×0.8 | armor ×1.24, charge ×0.3, attack ×0.78 |
 | Militia | as usual | as usual | as usual |
 
 Steady is the battle as it always was. Range decides how long the missiles
