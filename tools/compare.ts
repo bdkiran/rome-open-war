@@ -147,6 +147,13 @@ interface GameMetrics {
   idleShare: number;
   oldAgeDeaths: number;
   familyComeOfAge: number;
+  rebellions: number;
+  rebellionCities: number;
+  triumphs: number;
+  honoured: number;
+  resentful: number;
+  disloyalShare: number;
+  loyaltyEnd: number;
   oldestGeneral: number;
   carthage30: number;
   carthageEnd: number;
@@ -316,6 +323,13 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "idleShare", label: "...Idle, %" },
   { key: "oldAgeDeaths", label: "Generals dead of old age" },
   { key: "familyComeOfAge", label: "Family members come of age as generals" },
+  { key: "rebellions", label: "Generals' rebellions" },
+  { key: "rebellionCities", label: "...cities they took with them" },
+  { key: "triumphs", label: "Triumphs held" },
+  { key: "honoured", label: "...Honoured" },
+  { key: "resentful", label: "...Resentful" },
+  { key: "disloyalShare", label: "AI generals disloyal at the end, %" },
+  { key: "loyaltyEnd", label: "AI generals' Loyalty at the end, median" },
   { key: "oldestGeneral", label: "Oldest general at the end, age" },
   { key: "carthage30", label: "Carthage's cities (Hannibal), turn 30" },
   { key: "carthageEnd", label: "...at the end" },
@@ -380,6 +394,8 @@ async function runWorker(): Promise<void> {
   const { simulate } = await load("tools/simulation.js");
   // Turns a year: 1 before the calendar had seasons.
   const turnsPerYear: number = (await load("src/data/gameSetup.js")).GAME_SETUP.turnsPerYear ?? 1;
+  // Loyalty under this may rebel (5 before rebellion existed: only for this row).
+  const disloyalAt: number = (await load("src/data/generals.js")).GENERALS.rebellion?.disloyalAt ?? 5;
   const cities_ = await load("src/systems/cities.js");
   // The map's context, handed over as the game starts (see prepare below).
   let ctx: unknown;
@@ -490,10 +506,11 @@ async function runWorker(): Promise<void> {
   const homeDistance = (s: GameState, owner: string, tile: string) =>
     Math.min(...Object.values(s.cities).filter((c) => c.owner === owner).map((c) => distance(tile, c.tile)));
   const generals = { granted: 0, fallen: 0, lifetimes: [] as number[], born: new Map<string, number>(), ledBattles: 0, ledWins: 0 };
-  const DEEDS = ["renowned", "veteran", "timid", "butcher", "just", "idle", "ambitious", "old"] as const;
+  const DEEDS = ["renowned", "veteran", "timid", "butcher", "just", "idle", "ambitious", "honoured", "resentful", "old"] as const;
   const deedsGained = Object.fromEntries(DEEDS.map((d) => [d, 0])) as Record<(typeof DEEDS)[number], number>;
   let oldAgeDeaths = 0;
   let familyComeOfAge = 0;
+  const loyalty = { rebellions: 0, rebellionCities: 0, triumphs: 0 };
   let carthage30 = 0;
   type Led = { id: string; soldiers: number; general?: { traits: string[]; age: number; born: number } };
   const generalsIn = (s: GameState) =>
@@ -650,7 +667,12 @@ async function runWorker(): Promise<void> {
         if (entry.text.includes(" is rioting: ")) order.riots++;
         if (entry.text.includes(" died of old age at ")) oldAgeDeaths++;
         if (entry.text.includes(" comes of age at ")) familyComeOfAge++;
-        const deed = entry.text.match(/ is now (renowned|veteran|timid|butcher|just|idle|ambitious|old): /);
+        if (/ rebels against .*: his army of /.test(entry.text)) {
+          loyalty.rebellions++;
+          if (/ regiments? and .* declare for no one/.test(entry.text)) loyalty.rebellionCities++;
+        }
+        if (entry.text.includes(" holds a triumph in ")) loyalty.triumphs++;
+        const deed = entry.text.match(/ is now (renowned|veteran|timid|butcher|just|idle|ambitious|honoured|resentful|old): /);
         if (deed) deedsGained[deed[1] as (typeof DEEDS)[number]]++;
         if (entry.text.includes(" capital moves to ")) action.type === "moveCapital" ? order.chosen++ : order.capitals++;
       }
@@ -923,6 +945,11 @@ async function runWorker(): Promise<void> {
         idleShare: percent(aiGenerals.filter((g) => g.traits.includes("idle")).length, aiGenerals.length),
         oldAgeDeaths,
         familyComeOfAge,
+        ...loyalty,
+        honoured: deedsGained.honoured,
+        resentful: deedsGained.resentful,
+        disloyalShare: percent(aiGenerals.filter((g) => (g as { loyalty?: number }).loyalty! < disloyalAt).length, aiGenerals.length),
+        loyaltyEnd: medianExact(aiGenerals.map((g) => (g as { loyalty?: number }).loyalty ?? 0)),
         oldestGeneral: Math.max(0, ...everyGeneral.map((g) => g.age + Math.floor((state.turn - g.born) / turnsPerYear))),
         carthage30,
         carthageEnd: Object.values(state.cities).filter((c) => c.owner === "carthage").length,

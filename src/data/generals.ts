@@ -10,10 +10,10 @@ import type { Culture } from "@/data/cultures.js";
 export type GeneralTrait =
   | "swift" | "besieger" | "wary" | "scarred"
   // From deeds (DEED_TRAITS), and Old from age: each a one-time change to his stats.
-  | "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious" | "old";
+  | "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious" | "honoured" | "resentful" | "old";
 
 /** The traits a general earns from what he does (see GENERALS.deeds), each a one-time change to his stats. */
-export type DeedTrait = "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious";
+export type DeedTrait = "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious" | "honoured" | "resentful";
 
 /** The traits a general can learn from a hard win (Scarred comes only from a wound). */
 export const GENERAL_TRAITS: readonly GeneralTrait[] = ["swift", "besieger", "wary"];
@@ -122,7 +122,9 @@ export const GENERALS = {
    * - butcher: his army took a city its faction enslaved or exterminated;
    * - just: his army took a city its faction occupied;
    * - idle: `turns` turns in a row in a city of his faction, without a battle;
-   * - ambitious: `turns` turns in a row outside his faction's land, with `wins` wins in that time.
+   * - ambitious: `turns` turns in a row outside his faction's land, with `wins` wins in that time;
+   * - honoured: he held a triumph (GENERALS.triumph);
+   * - resentful: `turns` turns in a row in an army led by a younger general (passed over).
    */
   deeds: {
     renowned: { atOdds: 1.2, chance: 0.5, change: { command: 1, authority: 1 } },
@@ -132,18 +134,35 @@ export const GENERALS = {
     just: { chance: 0.25, change: { authority: 1 } },
     idle: { turns: 30, chance: 1, change: { command: -1 } },
     ambitious: { turns: 5, wins: 2, chance: 1, change: { loyalty: -2, authority: 1 } },
+    honoured: { chance: 1, change: { loyalty: 2 } },
+    resentful: { turns: 6, chance: 1, change: { loyalty: -1 } },
   },
-  /** A new general's age, both ends included (turns are years, so he ages one a turn). */
+  /**
+   * A triumph: at the end of his owner's turn, a general whose army stands in
+   * its capital, with a win to his name and at least `minTraits` traits, holds
+   * one, once in his life. He's Honoured, and every city of his faction gains
+   * `order`, fading over `fadeTurns` turns (systems/generals.ts, holdTriumphs).
+   */
+  triumph: { minTraits: 2, order: 10, fadeTurns: 8 },
+  /**
+   * Rebellion: at the end of his owner's turn, a general leading an army with
+   * Loyalty under `disloyalAt` may take it over to the Rebels, and the city
+   * it stands in if it's his faction's. His chance a turn: `perPoint` for each
+   * point of Loyalty under disloyalAt, raised by `perAuthority` for each point
+   * of Authority and by 1/`farTiles` for each tile from his capital
+   * (systems/generals.ts, rebellionChance). Rare by design: a few a game.
+   */
+  rebellion: { disloyalAt: 5, perPoint: 0.03, perAuthority: 0.1, farTiles: 20 },
+  /** A new general's age, both ends included (he ages a year every GAME_SETUP.turnsPerYear turns). */
   newAge: [25, 40] as readonly [number, number],
   /** From this age he's Old (`old`: his stats change once) and may die of old age each turn. */
   oldAge: 55,
   old: { command: -1, authority: 1 } as Partial<Record<GeneralStat, number>>,
   /**
    * His chance of dying of old age at the start of each of his owner's turns:
-   * `base` at oldAge, `perYear` more for each year past it. Not balanced yet:
-   * with a turn a year, ~25 generals a game die of it and factions end with
-   * about a third of the generals they had without aging, since a new one
-   * rises only from a win (docs/DECISIONS.md, "Generals earn names; they age").
+   * `base` at oldAge, `perYear` more for each year past it. Families keep
+   * factions' generals from thinning out (`family`; docs/DECISIONS.md,
+   * "Generals earn names; they age").
    */
   oldAgeDeath: { base: 0.04, perYear: 0.02 },
   /**
@@ -166,8 +185,10 @@ export const TRAIT_INFO: Record<GeneralTrait, { name: string; effect: string }> 
   timid: { name: "Timid", effect: `Fled ${GENERALS.deeds.timid.flights} times: ${change(GENERALS.deeds.timid.change)}.` },
   butcher: { name: "Butcher", effect: `Enslaved or slaughtered a city: ${change(GENERALS.deeds.butcher.change)}.` },
   just: { name: "Just", effect: `Spared a city he took: ${change(GENERALS.deeds.just.change)}.` },
-  idle: { name: "Idle", effect: `${GENERALS.deeds.idle.turns} years idle in a city: ${change(GENERALS.deeds.idle.change)}.` },
+  idle: { name: "Idle", effect: `${GENERALS.deeds.idle.turns} turns idle in a city: ${change(GENERALS.deeds.idle.change)}.` },
   ambitious: { name: "Ambitious", effect: `Long away, winning: ${change(GENERALS.deeds.ambitious.change)}.` },
+  honoured: { name: "Honoured", effect: `Held a triumph: ${change(GENERALS.deeds.honoured.change)}.` },
+  resentful: { name: "Resentful", effect: `Passed over for a younger man: ${change(GENERALS.deeds.resentful.change)}.` },
   old: { name: "Old", effect: `Past ${GENERALS.oldAge}: ${change(GENERALS.old)}; may die of old age any year.` },
 };
 

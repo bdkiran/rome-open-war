@@ -3,6 +3,7 @@ import { currentFaction, type FactionId, type GameState } from "@/core/state.js"
 import { continueMarches, payUpkeep, refreshMovement } from "@/systems/armies.js";
 import { progressConstruction } from "@/systems/buildings.js";
 import { replenishBodyguards, turnDeeds } from "@/systems/generals.js";
+import { holdTriumphs, rebellions } from "@/systems/loyalty.js";
 import { refillMercenaries } from "@/systems/mercenaries.js";
 import { processRecruitment } from "@/systems/recruitment.js";
 import { processCities } from "@/systems/cities.js";
@@ -47,7 +48,7 @@ export function endTurn(ctx: GameContext, state: GameState): GameState {
  * Runs as a faction ends its turn: its marching armies move, and its cities pay income, grow, build and recruit,
  * its sieges tighten (or lift, if it has walked away), its cities may have a
  * good or poor harvest, cities in Unrest
- * riot or revolt, its army is paid, and
+ * riot or revolt, its generals may hold a triumph or rebel, its army is paid, and
  * its hold on the key cities is counted, and the offers made to it lapse.
  * Doing it here gives every faction exactly one tick per round, whatever its
  * turn order.
@@ -61,6 +62,8 @@ function endFactionTurn(ctx: GameContext, state: GameState, factionId: FactionId
   next = processSieges(ctx, next, factionId);
   next = processEvents(ctx, next, factionId);
   next = processOrder(ctx, next, factionId);
+  // Generals in the capital may hold a triumph; then the disloyal may rebel.
+  next = rebellions(ctx, holdTriumphs(next, factionId), factionId);
   // Offers made to it lapse unanswered: nothing ever holds up a turn.
   return lapseOffers(trackKeyCities(payUpkeep(next, factionId), factionId), factionId);
 }

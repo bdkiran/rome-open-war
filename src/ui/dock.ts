@@ -32,6 +32,7 @@ import { canBuildWatchtower, towerOwner, towerSighter } from "@/systems/watchtow
 import { buildingSvg } from "@/ui/buildingArt.js";
 import { levelPips, regimentBox } from "@/ui/boxes.js";
 import { generalTitle, statLine, traitEffects } from "@/ui/generalCard.js";
+import { isDisloyal } from "@/systems/loyalty.js";
 import { escapeHtml } from "@/ui/html.js";
 import {
   mercenarySection,
@@ -211,7 +212,7 @@ function armyFacts(input: InfoPanelInput, army: Army): string {
     ? `<div class="dock-general" title="${escapeHtml(traitEffects(lead))}">
         <span class="dock-portrait" style="border-color:${owner?.color ?? "#888888"}">${portraitSvg(lead.name, owner?.culture ?? "roman", owner?.color ?? "#888888")}</span>
         <div class="dock-general-text">
-          <h2>${escapeHtml(lead.name)}, ${ageOf(lead, state.turn)}</h2>
+          <h2>${escapeHtml(lead.name)}, ${ageOf(lead, state.turn)}${isDisloyal(lead) ? ` <span class="disloyal" title="Disloyal: he may rebel">&#9888;</span>` : ""}</h2>
           <span class="rank">${escapeHtml(statLine(lead))}</span>
           ${lead.traits.length ? `<span class="rank">${escapeHtml(lead.traits.map((t) => TRAIT_INFO[t].name).join(", "))}</span>` : ""}
           ${ownerChip(owner, placeName(state, army.tile))}

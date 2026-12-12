@@ -37,7 +37,10 @@ export function brokenRules(state: GameState): string[] {
     armyOnTile.set(army.tile, army.id);
 
     if (!holders.has(army.owner)) broken.push(`${at}: ${army.id} belongs to fallen ${army.owner}`);
-    if (army.owner === REBELS.id) {
+    if (army.owner === REBELS.id && (army as { rebelled?: true }).rebelled) {
+      // A general's army that rebelled keeps its regiments and general: one army's limit only.
+      if (army.regiments.length > ARMY_RULES.maxRegiments) broken.push(`${at}: rebelled ${army.id} has ${army.regiments.length} regiments`);
+    } else if (army.owner === REBELS.id) {
       // A rebel city's own militia, or a rebel army (data/events.ts): in the field, or holding a city it took.
       const most = Math.max(ORDER.rebels.maxRegiments, EVENTS.rebelArmy.regiments.max);
       if (army.regiments.length > most) broken.push(`${at}: rebel ${army.id} has ${army.regiments.length} regiments`);
