@@ -25,7 +25,7 @@ and its doc is deleted. This folder only holds open proposals.
 | [Region specialties](region-specialties.md) | Proposed | Resources on the land that make some cities worth more |
 | [Late-game pressure](late-game-pressure.md) | Proposed | The AI turns on whoever is about to win, a fallen capital shakes its empire, strong factions go for key cities |
 | [Senate missions](senate-missions.md) | Proposed | Short goals with a deadline and a reward, for the player only |
-| [Generals as characters](generals-as-characters.md) | Steps 1–3 built (stats, deeds, age, historical generals); 4–5 proposed | Three stats (Command, Loyalty, Authority); good and bad traits from deeds; an event deck; rebellion and triumphs; aging; historical generals at the start |
+| [Generals as characters](generals-as-characters.md) | Steps 1–3 and 5 built (stats, deeds, age, historical generals, loyalty); 4 (event deck) proposed | Three stats (Command, Loyalty, Authority); good and bad traits from deeds; an event deck; rebellion and triumphs; aging; historical generals at the start |
 | [Ambushes](ambushes.md) | Proposed | Small armies waiting in a forest are hidden; the owner chooses whether to spring on an enemy who walks into them, who then fights unprepared. The AI moves only on what it sees |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
 | [Difficulty](difficulty.md) | Proposed | Easy, Normal or Hard: the AI's city gold ×0.8, ×1 or ×1.25 |

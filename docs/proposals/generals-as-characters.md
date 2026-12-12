@@ -13,6 +13,9 @@
   year and family members coming of age to keep aging from thinning the generals. High Command doesn't
   protect a general yet: lifetimes are measured first. Rules in `README.md` (Generals);
   numbers in `docs/DECISIONS.md` ("Generals earn names; they age"). Steps 4–5 still to build.
+- **Step 5 built (2026-12-12):** rebellion, triumphs (Honoured) and Resentful; no gifts of gold
+  (the user's call). Numbers in `docs/DECISIONS.md` ("Generals' loyalty"). Step 4, the event
+  deck, is still to build.
 - **Builds on:** generals' two hit points (built: `docs/DECISIONS.md`, "Generals have two
   hit points").
 - **Replaces:** the Generals and politics proposal (triumphs and ambition). Its triumph is

@@ -1,3 +1,4 @@
+import { isDisloyal } from "@/systems/loyalty.js";
 import { BRIBE } from "@/data/diplomacy.js";
 import type { General, Regiment } from "@/core/state.js";
 import type { Culture } from "@/data/cultures.js";
@@ -30,7 +31,7 @@ function statEffects(general: General): string[] {
     `Authority ${general.authority}: +${general.authority * GENERALS.orderPerAuthority} order in your city his army stands in${drill > 0 ? `; his regiments gain ${drill} more experience a battle` : ""}.`,
     general.loyalty >= BRIBE.loyalAt
       ? `Loyalty ${general.loyalty}: he refuses every bribe.`
-      : `Loyalty ${general.loyalty}: offered a bribe, he takes it ${Math.round((BRIBE.loyalAt - general.loyalty) * BRIBE.chancePerPoint * 100)}% of the time.`,
+      : `Loyalty ${general.loyalty}: offered a bribe, he takes it ${Math.round((BRIBE.loyalAt - general.loyalty) * BRIBE.chancePerPoint * 100)}% of the time.${isDisloyal(general) ? " Disloyal: he may rebel, taking his army over to the Rebels." : ""}`,
   ];
 }
 

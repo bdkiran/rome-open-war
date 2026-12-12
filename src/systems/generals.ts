@@ -358,7 +358,7 @@ export function ageOf(general: General, turn: number): number {
   return general.age + yearsBetween(general.born, turn);
 }
 
-const NO_DEEDS: GeneralDeeds = { wins: 0, flights: 0, idle: 0, away: 0, awayWins: 0 };
+const NO_DEEDS: GeneralDeeds = { wins: 0, flights: 0, idle: 0, away: 0, awayWins: 0, passedOver: 0 };
 
 /** A general's record so far. */
 export function deedsOf(general: General): GeneralDeeds {
@@ -401,7 +401,13 @@ function earnTrait(state: GameState, regimentId: RegimentId, trait: DeedTrait | 
 function deedComes(state: GameState, regimentId: RegimentId, deed: DeedTrait, chance: number): boolean {
   return chance >= 1 || deedRoll(state, regimentId, DEED_SALT[deed]) < chance;
 }
-const DEED_SALT: Record<DeedTrait, number> = { renowned: 1, veteran: 2, timid: 3, butcher: 4, just: 5, idle: 6, ambitious: 7 };
+const DEED_SALT: Record<DeedTrait, number> = { renowned: 1, veteran: 2, timid: 3, butcher: 4, just: 5, idle: 6, ambitious: 7, honoured: 8, resentful: 9 };
+
+/** A deed done: its trait comes with its chance (GENERALS.deeds), and his stats change once. */
+export function earnDeed(state: GameState, regimentId: RegimentId, deed: DeedTrait): GameState {
+  const { chance, change } = GENERALS.deeds[deed];
+  return deedComes(state, regimentId, deed, chance) ? earnTrait(state, regimentId, deed, change) : state;
+}
 
 /**
  * After a battle: every general in it is no longer idle; the winners' count a
@@ -465,26 +471,34 @@ export function noteFate(state: GameState, cityTile: string, conqueror: FactionI
 /**
  * At the start of its owner's turn, for each of its generals: idle in a city
  * of his faction (Idle after GENERALS.deeds.idle.turns), or away outside its
- * land (Ambitious after GENERALS.deeds.ambitious.turns with its wins); at
+ * land (Ambitious after GENERALS.deeds.ambitious.turns with its wins), and
+ * under a younger leader (Resentful after GENERALS.deeds.resentful.turns); at
  * GENERALS.oldAge he's Old, and each turn from then he may die of old age,
  * his bodyguard with him. Generals at sea are left alone.
  */
 export function turnDeeds(state: GameState, factionId: FactionId): GameState {
-  const { idle, ambitious } = GENERALS.deeds;
+  const { idle, ambitious, resentful } = GENERALS.deeds;
   let next = state;
   for (const army of armiesOf(state, factionId)) {
     const inCity = cityAt(state, army.tile)?.owner === factionId;
     const home = state.territory[army.tile]?.owner === factionId;
+    const leader = generalOf(army.regiments)?.general;
     for (const r of army.regiments) {
       if (!r.general) continue;
+      // Passed over: he serves in an army a younger man leads.
+      const under = leader !== undefined && leader !== r.general && ageOf(leader, state.turn) < ageOf(r.general, state.turn);
       next = updateGeneral(next, r.id, (g) => {
         const d = deedsOf(g);
-        return { ...g, deeds: { ...d, idle: inCity ? d.idle + 1 : 0, away: home ? 0 : d.away + 1, awayWins: home ? 0 : d.awayWins } };
+        return {
+          ...g,
+          deeds: { ...d, idle: inCity ? d.idle + 1 : 0, away: home ? 0 : d.away + 1, awayWins: home ? 0 : d.awayWins, passedOver: under ? d.passedOver + 1 : 0 },
+        };
       });
       const g = generalById(next, r.id)!;
       const d = deedsOf(g);
       if (d.idle >= idle.turns && deedComes(next, r.id, "idle", idle.chance)) next = earnTrait(next, r.id, "idle", idle.change);
       if (d.away >= ambitious.turns && d.awayWins >= ambitious.wins && deedComes(next, r.id, "ambitious", ambitious.chance)) next = earnTrait(next, r.id, "ambitious", ambitious.change);
+      if (d.passedOver >= resentful.turns) next = earnDeed(next, r.id, "resentful");
       next = ageGeneral(next, r.id);
     }
   }

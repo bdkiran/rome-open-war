@@ -1367,6 +1367,48 @@ so.
       of thinning, which was the point.
     - Garrisoned games end with more generals than master (27 against 17).
 
+- **Generals' loyalty: triumphs, rebellion, Resentful (2026-12-12)** (step 5 of the generals as
+  characters proposal; the event deck, step 4, waits). The user's picks:
+  - rebellions rare and dramatic, a few a game;
+  - Resentful when he serves under a younger leader;
+  - no gifts of gold: Loyalty rises only from triumphs, and the AI isn't taught to seek them.
+  - **Rebellion** (`systems/loyalty.ts`, `GENERALS.rebellion`): at the end of his owner's turn, an
+    army's leader with Loyalty under 6 may take it over to the Rebels, with the city it stands in.
+    The chance is 1% a turn for each point under 6, raised by Authority and by distance from the
+    capital. Only the leader decides, so a loyal leader holds a disloyal general in check. The
+    army keeps its regiments and general, marked `rebelled`; the invariants let such a rebel army
+    through, while other rebel armies must stay militia.
+  - **Triumph:** automatic, once a life: his army ends its owner's turn in the capital, he has a
+    win and 2+ traits. He's Honoured (+2 Loyalty), and every city gets +10 order, fading over 8
+    turns (`Faction.triumphOn`, a part of `cityOrder`).
+  - **Resentful:** 6 turns in a row in an army a younger general leads: −1 Loyalty.
+  - `SAVE_VERSION` 13.
+  - **Swept** (8 seeds × 100 turns, normal / `--garrison`):
+    - Under 5, at 3% or 6% a point, there were 0–1 rebellions a game. Few generals fall under 5:
+      new ones roll 5–8, and only Ambitious and Resentful lower it.
+    - Under 6 (every general rolled at 5 is disloyal), 3% gave 12–13 a game, 1.5% 5 / 9, and
+      1% 4 / 7. 1% is kept.
+    - Resentful at 4 turns or 6 changed little; 6 is kept.
+
+    Shipped, against master:
+
+    | Measure | Master | Shipped |
+    |---|---|---|
+    | Rebellions a game; cities taken with them | — | 4; 3 / 7; 5 |
+    | Triumphs (Honoured); Resentful | — | 11; 10 / 7; 11 |
+    | AI generals disloyal at the end | — | 18 / 20% |
+    | Generals alive at the end | 24 / 27 | 23 / 22 |
+    | Cities not with first owner; factions fallen | 42 / 39; 10 / 10 | 39 / 42; 9 / 10 |
+    | Median AI treasury | 1,234 / 924 | 732 / 1,069 (wide ranges: 170–1,629 / 821–1,353) |
+    | AI ms per action | 238 / 219 | 219 / 224 |
+
+    No invalid AI orders, stuck turns or debt.
+  - **Misses:**
+    - Garrisoned games run above the 2–5 rebellions target (7).
+    - Disloyal AI generals at the end are 18–20%, against a target of 15% or less. The
+      threshold sets that share: every general who rolls Loyalty 5 is disloyal.
+    - The normal-mode treasury median fell 41%, with wide ranges; the garrisoned one rose 16%.
+
 - **Generals have two hit points; bodyguards no longer outride the pursuit**
   (`GENERALS.hitPoints` 2, `General.wounds`; the player, 2026-12-10). Generals died too
   easily to become characters, and lone bodyguards escaping every rout were annoying to

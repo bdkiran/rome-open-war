@@ -94,6 +94,7 @@ html, body {
 .city-plate .work .order { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
 .settlement-details .order-uneasy { color: #f0c36f; }
 .settlement-details .order-unrest { color: #f0806f; }
+.dock-general .disloyal { color: #f0806f; font-size: 0.8em; }
 :is(#dock-popup, #city-screen) .hint.order-warning { margin-top: 6px; color: #f0806f; font-weight: 600; }
 .city-plate .work .order.uneasy { color: #f0c36f; }
 .city-plate .work .order.unrest { color: #f0806f; }
@@ -1157,6 +1158,7 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
   color: #f0cd70;
   text-shadow: 0 0 4px rgba(224, 181, 79, 0.6);
 }
+.general-mark.disloyal { color: #f0806f; text-shadow: 0 0 4px rgba(240, 128, 111, 0.6); }
 .reg-box .reg-count { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* Across the top while the others take their turns: shields in turn order, the

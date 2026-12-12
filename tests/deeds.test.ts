@@ -27,7 +27,7 @@ function withGeneral(general: Partial<General> = {}, tile?: string): GameState {
 }
 // By name: a family member coming of age may join the same army.
 const testus = (state: GameState) => state.armies.g?.regiments.find((r) => r.general?.name === "Testus")?.general;
-const deeds = (d: Partial<General["deeds"] & object>) => ({ wins: 0, flights: 0, idle: 0, away: 0, awayWins: 0, ...d });
+const deeds = (d: Partial<General["deeds"] & object>) => ({ wins: 0, flights: 0, idle: 0, away: 0, awayWins: 0, passedOver: 0, ...d });
 
 describe("traits from deeds", () => {
   it("make a Veteran at his set number of wins, and not before", () => {

@@ -1,3 +1,4 @@
+import { isDisloyal } from "@/systems/loyalty.js";
 import type { Regiment } from "@/core/state.js";
 import { MAX_CITY_LEVEL } from "@/data/buildings.js";
 import { experienceLevel, MAX_EXPERIENCE_LEVEL } from "@/data/experience.js";
@@ -22,7 +23,7 @@ export function regimentBox(
     <${tag} ${tag === "button" ? 'type="button"' : ""} class="reg-box${opts.dim ? " dim" : ""}" ${opts.attr} ${pressed} title="${escapeHtml(opts.title)}">
       ${tierMark(r.tier)}
       ${r.mercenary ? mercenaryMark() : ""}
-      ${r.general ? `<span class="general-mark" aria-hidden="true">&#10070;</span>` : ""}
+      ${r.general ? (isDisloyal(r.general) ? `<span class="general-mark disloyal" aria-hidden="true">&#9888;</span>` : `<span class="general-mark" aria-hidden="true">&#10070;</span>`) : ""}
       ${experiencePips(r.experience)}
       ${r.general ? portraitSvg(r.general.name, culture, color, "figure portrait") : figureSvg(r.unit, color, r.tier)}
       <span class="reg-count">${r.general ? escapeHtml(r.general.name) : formatNumber(r.soldiers)}</span>

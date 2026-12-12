@@ -46,8 +46,9 @@ export const DIPLOMACY = {
 /**
  * Bribes: a diplomat next to another faction's army in the field, led by a
  * general, offers him gold to bring his army over. Loyalty is rolled when a
- * general rises (GENERALS.newStats: 5 to 8) and doesn't change, so it's a
- * fixed risk per general (see docs/DECISIONS.md, Diplomacy: bribes).
+ * general rises (GENERALS.newStats: 5 to 8); deeds and triumphs move it
+ * (GENERALS.deeds), and low enough he may rebel (GENERALS.rebellion). See
+ * docs/DECISIONS.md, Diplomacy: bribes.
  */
 export const BRIBE = {
   /** A general this loyal or more always refuses. */

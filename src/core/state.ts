@@ -29,6 +29,8 @@ export interface Faction {
   controller: "human" | "ai";
   alive: boolean;
   gold: number;
+  /** The turn it last held a triumph (GENERALS.triumph): every city's order bonus fades from then. Absent: never. */
+  triumphOn?: number;
   /** Its ruling family, whose young men come of age as generals (systems/generals.ts, familyComesOfAge). None: they take its culture's names. */
   family?: FactionFamily;
 }
@@ -191,6 +193,8 @@ export interface GeneralDeeds {
   away: number;
   /** Wins since he last stood in his faction's land. */
   awayWins: number;
+  /** Turns in a row he's begun in an army led by a younger general. */
+  passedOver: number;
 }
 
 /**
@@ -299,6 +303,8 @@ export interface Army {
    * owner's next turn (cleared then). Absent otherwise.
    */
   landed?: true;
+  /** A general's army that rebelled and went over to the Rebels, regiments and all: no militia, so it may hold trained units and a general. */
+  rebelled?: true;
 }
 
 /**
