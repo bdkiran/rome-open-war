@@ -34,7 +34,7 @@ export function createGame(
   let state: GameState = {
     turn: 1,
     factions: [
-      ...factions.map(({ cities: _cities, ...f }) => ({ ...f, alive: true, gold: ECONOMY.startingGold })),
+      ...factions.map(({ cities: _cities, general: _general, ...f }) => ({ ...f, alive: true, gold: ECONOMY.startingGold })),
       // The rebels hold no city at the start, and never take a turn.
       { id: REBELS.id, name: REBELS.name, shortName: REBELS.shortName, color: REBELS.color, culture: REBELS.culture, controller: "ai", alive: false, gold: 0 },
     ],
@@ -82,7 +82,7 @@ export function createGame(
     return city.id;
   });
   state = { ...state, victory: { ...state.victory, keyCities } };
-  return recordHistory(placeStartingArmies(state));
+  return recordHistory(placeStartingArmies(state, factions));
 }
 
 /**
@@ -195,9 +195,10 @@ function nearestFreeLand(ctx: GameContext, state: GameState, tile: TileId | null
  * capital, led by its starting general (STARTING_GENERALS), and a garrison
  * in each of its other cities (STARTING_ARMIES). Its starting scouts
  * (STARTING_SCOUTS) ride out from the capital too, and its diplomat
- * (DIPLOMAT.starting).
+ * (DIPLOMAT.starting). A faction the scenario gives a historical general
+ * (ScenarioFaction.general) starts with him instead of a random one.
  */
-function placeStartingArmies(state: GameState): GameState {
+function placeStartingArmies(state: GameState, scenario: readonly ScenarioFaction[]): GameState {
   let next = state;
   for (const faction of next.factions) {
     for (const city of citiesOf(next, faction.id)) {
@@ -221,7 +222,11 @@ function placeStartingArmies(state: GameState): GameState {
         const rng = createRng(mix(next.seed, next.nextRegimentNumber));
         for (let i = 0; i < STARTING_GENERALS; i++) {
           const general = newGeneral({ ...next, nextRegimentNumber: next.nextRegimentNumber + regiments.length }, rng, faction.id);
-          regiments.push({ ...general, movementLeft: UNITS.bodyguard.movement });
+          const known = i === 0 ? scenario.find((f) => f.id === faction.id)?.general : undefined;
+          const historical = known && {
+            name: known.name, traits: [known.trait], command: known.command, authority: known.authority, loyalty: known.loyalty, born: next.turn, age: known.age,
+          };
+          regiments.push({ ...general, ...(historical ? { general: historical } : {}), movementLeft: UNITS.bodyguard.movement });
         }
         for (let i = 0; i < STARTING_SCOUTS; i++) {
           const id = `scout${next.nextScoutNumber}`;

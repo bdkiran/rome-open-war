@@ -7,7 +7,13 @@ import type { Culture } from "@/data/cultures.js";
  * Loyalty), learns traits or raises a stat by winning more, and may die
  * in battle by chance, or when his bodyguard is cut down. See systems/generals.ts.
  */
-export type GeneralTrait = "swift" | "besieger" | "wary" | "scarred";
+export type GeneralTrait =
+  | "swift" | "besieger" | "wary" | "scarred"
+  // From deeds (DEED_TRAITS), and Old from age: each a one-time change to his stats.
+  | "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious" | "old";
+
+/** The traits a general earns from what he does (see GENERALS.deeds), each a one-time change to his stats. */
+export type DeedTrait = "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious";
 
 /** The traits a general can learn from a hard win (Scarred comes only from a wound). */
 export const GENERAL_TRAITS: readonly GeneralTrait[] = ["swift", "besieger", "wary"];
@@ -107,6 +113,33 @@ export const GENERALS = {
   besieger: 0.15,
   /** Wary: his beaten army loses this share of the usual losses while it flees. */
   wary: 0.6,
+  /**
+   * Traits from deeds: what each takes, its chance when it does, and the
+   * one-time change to his stats. A general earns each at most once.
+   * - renowned: a win over a beaten side at least `atOdds` times the winners' strength;
+   * - veteran: his `wins`-th win;
+   * - timid: his `flights`-th flight (his army routed, or withdrew from an attack);
+   * - butcher: his army took a city its faction enslaved or exterminated;
+   * - just: his army took a city its faction occupied;
+   * - idle: `turns` turns in a row in a city of his faction, without a battle;
+   * - ambitious: `turns` turns in a row outside his faction's land, with `wins` wins in that time.
+   */
+  deeds: {
+    renowned: { atOdds: 1.2, chance: 0.5, change: { command: 1, authority: 1 } },
+    veteran: { wins: 5, chance: 1, change: { command: 1 } },
+    timid: { flights: 3, chance: 1, change: { command: -2 } },
+    butcher: { chance: 0.5, change: { command: 1, authority: -2 } },
+    just: { chance: 0.25, change: { authority: 1 } },
+    idle: { turns: 12, chance: 1, change: { command: -1 } },
+    ambitious: { turns: 8, wins: 2, chance: 1, change: { loyalty: -2, authority: 1 } },
+  },
+  /** A new general's age, both ends included (turns are years, so he ages one a turn). */
+  newAge: [25, 40] as readonly [number, number],
+  /** From this age he's Old (`old`: his stats change once) and may die of old age each turn. */
+  oldAge: 55,
+  old: { command: -1, authority: 1 } as Partial<Record<GeneralStat, number>>,
+  /** His chance of dying of old age at the start of each of his owner's turns: `base` at oldAge, `perYear` more for each year past it. */
+  oldAgeDeath: { base: 0.04, perYear: 0.02 },
 } as const;
 
 /** Each trait's name, and what it does in a few words (for the army card's tooltips). */
@@ -115,7 +148,21 @@ export const TRAIT_INFO: Record<GeneralTrait, { name: string; effect: string }> 
   besieger: { name: "Besieger", effect: `Walls count ${pct(GENERALS.besieger)} less when his army storms a city.` },
   wary: { name: "Wary", effect: `His army loses ${pct(1 - GENERALS.wary)} fewer men when it flees.` },
   scarred: { name: "Scarred", effect: "Wounded in battle: 1 less Command, 1 more Authority." },
+  renowned: { name: "Renowned", effect: `Won against the odds: ${change(GENERALS.deeds.renowned.change)}.` },
+  veteran: { name: "Veteran", effect: `${GENERALS.deeds.veteran.wins} victories: ${change(GENERALS.deeds.veteran.change)}.` },
+  timid: { name: "Timid", effect: `Fled ${GENERALS.deeds.timid.flights} times: ${change(GENERALS.deeds.timid.change)}.` },
+  butcher: { name: "Butcher", effect: `Enslaved or slaughtered a city: ${change(GENERALS.deeds.butcher.change)}.` },
+  just: { name: "Just", effect: `Spared a city he took: ${change(GENERALS.deeds.just.change)}.` },
+  idle: { name: "Idle", effect: `${GENERALS.deeds.idle.turns} years idle in a city: ${change(GENERALS.deeds.idle.change)}.` },
+  ambitious: { name: "Ambitious", effect: `Long away, winning: ${change(GENERALS.deeds.ambitious.change)}.` },
+  old: { name: "Old", effect: `Past ${GENERALS.oldAge}: ${change(GENERALS.old)}; may die of old age any year.` },
 };
+
+/** "+1 Command, −2 Authority". */
+function change(by: Partial<Record<GeneralStat, number>>): string {
+  const names: Record<GeneralStat, string> = { command: "Command", authority: "Authority", loyalty: "Loyalty" };
+  return (Object.keys(names) as GeneralStat[]).filter((k) => by[k]).map((k) => `${by[k]! > 0 ? "+" : "−"}${Math.abs(by[k]!)} ${names[k]}`).join(", ");
+}
 
 function pct(share: number): string {
   return `${Math.round(share * 100)}%`;

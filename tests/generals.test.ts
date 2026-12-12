@@ -38,7 +38,7 @@ const regiment = (unit: UnitType, soldiers = regimentSize(unit), experience = 0)
 });
 /** A general with these traits, and no Command or Authority unless given. */
 const general = (traits: GeneralTrait[], soldiers: number = GENERALS.bodyguardSize, stats: { command?: number; authority?: number } = {}): Regiment => ({
-  ...regiment("bodyguard", soldiers), general: { name: "Testus", traits, command: stats.command ?? 0, authority: stats.authority ?? 0, loyalty: 6, born: 0 },
+  ...regiment("bodyguard", soldiers), general: { name: "Testus", traits, command: stats.command ?? 0, authority: stats.authority ?? 0, loyalty: 6, born: 0, age: 30 },
 });
 /** Dice that always roll the same. */
 const dice = (value: number): Rng => ({ next: () => value, state: 0 });
@@ -229,7 +229,7 @@ describe("gaining and losing generals", () => {
   });
 
   it("he dies with his bodyguard, and both sides hear of it", () => {
-    const wounded = { ...general(["wary"], 10), general: { name: "Testus", traits: ["wary" as GeneralTrait], command: 0, authority: 0, loyalty: 6, born: 0, wounds: GENERALS.hitPoints - 1 } };
+    const wounded = { ...general(["wary"], 10), general: { name: "Testus", traits: ["wary" as GeneralTrait], command: 0, authority: 0, loyalty: 6, born: 0, age: 30, wounds: GENERALS.hitPoints - 1 } };
     const { state, attacker, target } = standoff([wounded, regiment("militia", 10)], [regiment("spearmen"), regiment("spearmen"), regiment("spearmen")]);
     const result = applyFighting(ctx, state, "rome", { type: "attack", armyId: attacker.id, regimentIds: attacker.regiments.map((r) => r.id), target });
     assert.ok(result.ok);
@@ -241,7 +241,7 @@ describe("gaining and losing generals", () => {
 
   it("the rout wounds him rather than cutting him down, unless he's wounded already", () => {
     const beaten = (wounds: number) => {
-      const guard = { ...general(["wary"], 6), general: { name: "Testus", traits: ["wary" as GeneralTrait], command: 0, authority: 0, loyalty: 6, born: 0, wounds } };
+      const guard = { ...general(["wary"], 6), general: { name: "Testus", traits: ["wary" as GeneralTrait], command: 0, authority: 0, loyalty: 6, born: 0, age: 30, wounds } };
       const mine = [guard, regiment("spearmen"), regiment("spearmen"), regiment("spearmen")];
       const theirs = Array.from({ length: 8 }, () => regiment("cavalry"));
       const { state, attacker, target } = standoff(theirs, mine);
@@ -315,9 +315,12 @@ describe("several generals", () => {
 describe("a general's stats", () => {
   it("are rolled within their ranges when he rises, with the turn he rose", () => {
     const s = newGame();
+    const historical = new Set(ROMAN_WORLD.factions.filter((f) => f.general).map((f) => f.id));
     for (const army of Object.values(s.armies)) {
+      if (historical.has(army.owner)) continue;
       for (const r of army.regiments) {
         if (!r.general) continue;
+        assert.ok(r.general.age >= GENERALS.newAge[0] && r.general.age <= GENERALS.newAge[1], `${r.general.name} is ${r.general.age}`);
         for (const stat of ["command", "authority", "loyalty"] as const) {
           const [low, high] = GENERALS.newStats[stat];
           assert.ok(r.general[stat] >= low && r.general[stat] <= high, `${r.general.name}'s ${stat} is ${r.general[stat]}`);

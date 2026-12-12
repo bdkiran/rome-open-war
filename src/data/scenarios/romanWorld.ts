@@ -18,9 +18,13 @@ export const ROMAN_WORLD: Scenario = {
   seed: 218,
   // The six great capitals of the Mediterranean: hold 4 of them to win.
   keyCities: ["Roma", "Carthago", "Pella", "Corinthus", "Antiochia", "Alexandria"],
+  // Historical generals' ages in 218 BC, from their birth years: Hannibal 247 BC, Philip V 238,
+  // Antiochus III c. 241, Aratus 271, Ptolemy IV 244. Syphax (c. 250, a modern estimate) and
+  // the consul Scipio (no known birth year; his son was born in 236) are estimates.
   factions: [
     {
       id: "rome", name: "Roman Republic", shortName: "Rome", color: "#c0392b", culture: "roman", controller: "human",
+      general: { name: "Publius Cornelius Scipio", age: 50, command: 5, authority: 6, loyalty: 9, trait: "wary" },
       cities: [
         { name: "Roma", lon: 12.5, lat: 41.9, capital: true },
         { name: "Arretium", lon: 11.88, lat: 43.46 },
@@ -46,6 +50,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "carthage", name: "Carthage", shortName: "Carthage", color: "#7d4fb3", culture: "punic", controller: "ai",
+      general: { name: "Hannibal Barca", age: 29, command: 8, authority: 7, loyalty: 9, trait: "swift" },
       cities: [
         { name: "Carthago", lon: 10.32, lat: 36.85, capital: true },
         // Carthago is 4 tiles away across the strait: spacing pushed Lilybaeum to
@@ -58,6 +63,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "macedon", name: "Kingdom of Macedon", shortName: "Macedon", color: "#2e6fd1", culture: "hellenistic", controller: "ai",
+      general: { name: "Philip V", age: 20, command: 5, authority: 6, loyalty: 10, trait: "swift" },
       cities: [
         { name: "Pella", lon: 22.52, lat: 40.76, capital: true },
         { name: "Bylazora", lon: 19.35, lat: 42.22, keepSite: true }, // pinned: see the Samnites
@@ -65,6 +71,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "greeks", name: "Greek Leagues", shortName: "Greeks", color: "#6fc8e8", culture: "hellenistic", controller: "ai",
+      general: { name: "Aratus of Sicyon", age: 53, command: 3, authority: 7, loyalty: 8, trait: "wary" },
       cities: [
         { name: "Corinthus", lon: 22.88, lat: 37.91, capital: true },
         { name: "Syracusae", lon: 15.41, lat: 37.26, keepSite: true }, // pinned: see the Samnites
@@ -73,6 +80,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "seleucid", name: "Seleucid Empire", shortName: "Seleucids", color: "#e08a2c", culture: "hellenistic", controller: "ai",
+      general: { name: "Antiochus III", age: 23, command: 5, authority: 6, loyalty: 10, trait: "besieger" },
       cities: [
         { name: "Antiochia", lon: 36.16, lat: 36.2, capital: true },
         { name: "Seleucia", lon: 40.6, lat: 35.1 }, // moved from its real site to give it room
@@ -84,6 +92,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "ptolemaic", name: "Ptolemaic Egypt", shortName: "Egypt", color: "#f0ead8", culture: "hellenistic", controller: "ai",
+      general: { name: "Ptolemy IV", age: 26, command: 3, authority: 5, loyalty: 10, trait: "wary" },
       cities: [
         { name: "Alexandria", lon: 29.92, lat: 31.2, capital: true },
         { name: "Memphis", lon: 30.75, lat: 30.85 }, // moved from its real site to give it room
@@ -103,6 +112,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "numidia", name: "Kingdom of Numidia", shortName: "Numidia", color: "#e8c547", culture: "punic", controller: "ai",
+      general: { name: "Syphax", age: 32, command: 5, authority: 5, loyalty: 10, trait: "swift" },
       cities: [
         { name: "Cirta", lon: 6.61, lat: 36.37, capital: true },
         { name: "Tingis", lon: -5.81, lat: 35.78 },

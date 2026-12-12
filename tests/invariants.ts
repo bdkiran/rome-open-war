@@ -7,6 +7,7 @@ import { STANCES } from "@/data/combat.js";
 import { EVENTS } from "@/data/events.js";
 import { MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
+import { ageOf } from "@/systems/generals.js";
 import { ORDER } from "@/data/order.js";
 import { REBELS, isRebels } from "@/data/rebels.js";
 import { SCOUT } from "@/data/scouts.js";
@@ -66,6 +67,12 @@ export function brokenRules(state: GameState): string[] {
       }
       if (r.general && (r.general.born > state.turn || r.general.traits.includes("scarred") !== (r.general.wounds ?? 0) > 0)) {
         broken.push(`${at}: general ${r.general.name} born ${r.general.born}, wounds ${r.general.wounds ?? 0}, traits ${r.general.traits.join(",")}`);
+      }
+      if (r.general && (ageOf(r.general, state.turn) < 18 || (r.general.traits.includes("old") && ageOf(r.general, state.turn) < GENERALS.oldAge))) {
+        broken.push(`${at}: general ${r.general.name} is ${ageOf(r.general, state.turn)}, traits ${r.general.traits.join(",")}`);
+      }
+      if (r.general?.deeds && Object.values(r.general.deeds).some((n) => !Number.isInteger(n) || n < 0)) {
+        broken.push(`${at}: general ${r.general.name} has deeds ${JSON.stringify(r.general.deeds)}`);
       }
       if (r.general && (r.general.traits.length === 0 || new Set(r.general.traits).size !== r.general.traits.length)) {
         broken.push(`${at}: general ${r.general.name} has traits ${r.general.traits.join(",")}`);

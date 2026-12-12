@@ -10,6 +10,7 @@ import {
   type GameState,
 } from "@/core/state.js";
 import { LOOT_PER_LEVEL, SETTLEMENT, type SettlementChoice } from "@/data/conquest.js";
+import { noteFate } from "@/systems/generals.js";
 import { cityLevel } from "@/systems/buildings.js";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -71,5 +72,6 @@ export function settleCity(state: GameState, factionId: FactionId, cityId: CityI
         ? `${name} enslaved ${city.name}, carrying off ${fmt(outcome.moved)} people and ${fmt(outcome.gold)} gold.`
         : `${name} put ${city.name} to the sword: ${fmt(outcome.lost)} dead, ${fmt(outcome.gold)} gold plundered.`;
   next = addLog(next, text, { kind: "city", factions: [factionId] });
-  return next;
+  // Its generals standing in the city earn a name by it: Butcher or Just.
+  return noteFate(next, city.tile, factionId, choice);
 }

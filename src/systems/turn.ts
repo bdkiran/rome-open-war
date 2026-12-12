@@ -2,7 +2,7 @@ import type { GameContext } from "@/core/context.js";
 import { currentFaction, type FactionId, type GameState } from "@/core/state.js";
 import { continueMarches, payUpkeep, refreshMovement } from "@/systems/armies.js";
 import { progressConstruction } from "@/systems/buildings.js";
-import { replenishBodyguards } from "@/systems/generals.js";
+import { replenishBodyguards, turnDeeds } from "@/systems/generals.js";
 import { refillMercenaries } from "@/systems/mercenaries.js";
 import { processRecruitment } from "@/systems/recruitment.js";
 import { processCities } from "@/systems/cities.js";
@@ -65,7 +65,11 @@ function endFactionTurn(ctx: GameContext, state: GameState, factionId: FactionId
   return lapseOffers(trackKeyCities(payUpkeep(next, factionId), factionId), factionId);
 }
 
-/** Runs at the start of each faction's turn: its armies get their movement back, and its generals' bodyguards some riders. */
+/**
+ * Runs at the start of each faction's turn: its armies get their movement
+ * back, its generals' bodyguards some riders, and its generals a year older
+ * (idle or away for longer, perhaps Old, perhaps dead of it).
+ */
 function startFactionTurn(_ctx: GameContext, state: GameState, factionId: FactionId): GameState {
-  return replenishBodyguards(refreshMovement(state, factionId), factionId);
+  return turnDeeds(replenishBodyguards(refreshMovement(state, factionId), factionId), factionId);
 }
