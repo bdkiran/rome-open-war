@@ -152,7 +152,7 @@ export const GENERALS = {
    * of Authority and by 1/`farTiles` for each tile from his capital
    * (systems/generals.ts, rebellionChance). Rare by design: a few a game.
    */
-  rebellion: { disloyalAt: 5, perPoint: 0.03, perAuthority: 0.1, farTiles: 20 },
+  rebellion: { disloyalAt: 6, perPoint: 0.01, perAuthority: 0.1, farTiles: 20 },
   /** A new general's age, both ends included (he ages a year every GAME_SETUP.turnsPerYear turns). */
   newAge: [25, 40] as readonly [number, number],
   /** From this age he's Old (`old`: his stats change once) and may die of old age each turn. */

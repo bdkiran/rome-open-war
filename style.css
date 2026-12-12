@@ -1158,6 +1158,7 @@ button.bar-action:hover:not(:disabled) { background: rgba(224, 181, 79, 0.18); }
   color: #f0cd70;
   text-shadow: 0 0 4px rgba(224, 181, 79, 0.6);
 }
+.general-mark.disloyal { color: #f0806f; text-shadow: 0 0 4px rgba(240, 128, 111, 0.6); }
 .reg-box .reg-count { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* Across the top while the others take their turns: shields in turn order, the

@@ -649,7 +649,7 @@ doesn't gain a new one from it.
 |-----------|---------------|--------|
 | Command   | 1–3 | Per point, his army deals 1.5% more in melee and takes 1.5% less when defending; it also adds to his steadying (above) |
 | Authority | 1–3 | +1 order per point in your city his army stands in; his regiments gain 1 more experience point from a battle for every 5 points |
-| Loyalty   | 5–8 | At 8 or more he refuses every bribe; below 8, each point less makes him likelier to take one (see Diplomacy). Only Ambitious changes it |
+| Loyalty   | 5–8 | At 8 or more he refuses every bribe; below 8, each point less makes him likelier to take one (see Diplomacy). Under 6 he may **rebel** (below). Deeds and triumphs change it |
 
 He also starts with one **trait**, and each battle his side wins may teach
 him something: a trait he hasn't got, or a point of Command or Authority,
@@ -690,6 +690,21 @@ his stats when he earns it, listed with his traits.
 | Just      | His army takes a city you occupy | 25% | +1 Authority |
 | Idle      | 30 turns (15 years) in a row in one of your cities, without a battle | Always | −1 Command |
 | Ambitious | 5 turns in a row outside your land, with 2 wins in that time | Always | −2 Loyalty, +1 Authority |
+| Honoured  | He holds a triumph (below) | Always | +2 Loyalty |
+| Resentful | 6 turns in a row in an army led by a younger general | Always | −1 Loyalty |
+
+**Triumphs.** At the end of your turn, a general whose army stands in your
+capital holds a **triumph** if he has won a battle and has 2 or more traits:
+he's Honoured, and every city of yours gains +10 order, fading over 8 turns.
+Each general holds one at most.
+
+**Rebellion.** A general with Loyalty under 6 who leads an army may
+**rebel** at the end of your turn: his army goes over to the Rebels where it
+stands, general and all, with the city it's in if it's yours. The chance is
+1% a turn for each point of Loyalty under 6, raised by a tenth for each point
+of his Authority and by a twentieth for each tile between his army and your
+capital. His army card marks him ⚠ while he's disloyal. Only an army's
+leader can rebel: a loyal leader holds a disloyal general in check.
 
 **Age.** A new general is 25 to 40, and two turns make a year: his card shows
 his age. At 55 he's **Old** (1 less Command, 1 more Authority), and from then he
