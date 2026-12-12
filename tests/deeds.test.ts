@@ -4,10 +4,11 @@ import { describe, it } from "node:test";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import type { Army, GameState, General, Regiment } from "@/core/state.js";
+import { GAME_SETUP } from "@/data/gameSetup.js";
 import { GENERALS } from "@/data/generals.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { regimentSize, UNITS, type UnitType } from "@/data/units.js";
-import { ageOf, deedsOf, noteBattle, noteFate, noteWithdrawal, oldAgeDeathChance, turnDeeds } from "@/systems/generals.js";
+import { ageOf, deedsOf, familyComesOfAge, generalCap, generalCount, noteBattle, noteFate, noteWithdrawal, oldAgeDeathChance, turnDeeds } from "@/systems/generals.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
 const ctx: GameContext = { topology: map.topology };
@@ -24,7 +25,8 @@ function withGeneral(general: Partial<General> = {}, tile?: string): GameState {
   const army: Army = { id: "g", owner: "rome", tile: tile ?? capital.tile, destination: null, regiments: [guard(general), regiment("reg9002", "spearmen")] };
   return { ...base, armies: { g: army } };
 }
-const testus = (state: GameState) => state.armies.g?.regiments.find((r) => r.general)?.general;
+// By name: a family member coming of age may join the same army.
+const testus = (state: GameState) => state.armies.g?.regiments.find((r) => r.general?.name === "Testus")?.general;
 const deeds = (d: Partial<General["deeds"] & object>) => ({ wins: 0, flights: 0, idle: 0, away: 0, awayWins: 0, ...d });
 
 describe("traits from deeds", () => {
@@ -111,10 +113,13 @@ describe("traits from deeds", () => {
 });
 
 describe("age", () => {
-  it("adds a year a turn", () => {
+  it("adds a year every GAME_SETUP.turnsPerYear turns", () => {
     const g = guard({ age: 30, born: 5 }).general!;
+    const perYear = GAME_SETUP.turnsPerYear;
     assert.equal(ageOf(g, 5), 30);
-    assert.equal(ageOf(g, 12), 37);
+    assert.equal(ageOf(g, 5 + perYear - 1), 30);
+    assert.equal(ageOf(g, 5 + perYear), 31);
+    assert.equal(ageOf(g, 5 + 7 * perYear), 37);
   });
 
   it("makes him Old at GENERALS.oldAge, and from then old age may kill him (by GENERALS.oldAgeDeath), his bodyguard with him", () => {
@@ -128,8 +133,9 @@ describe("age", () => {
       const g = testus(after);
       if (!g) {
         died++;
-        assert.deepEqual(after.armies.g.regiments.map((r) => r.id), ["reg9002"], "his bodyguard goes, his army stays");
-        assert.ok(after.log.at(-1)!.text.includes("died of old age"));
+        const ids = after.armies.g.regiments.map((r) => r.id);
+        assert.ok(!ids.includes("reg9001") && ids.includes("reg9002"), "his bodyguard goes, his army stays");
+        assert.ok(after.log.some((e) => e.text.includes("Testus") && e.text.includes("died of old age")));
       } else assert.ok(g.traits.includes("old"));
     }
     // About his chance of the 60 (none while old-age death is off).
@@ -152,5 +158,62 @@ describe("historical generals", () => {
       assert.deepEqual([g.age, g.command, g.authority, g.loyalty, g.traits], [f.general.age, f.general.command, f.general.authority, f.general.loyalty, [f.general.trait]]);
     }
     assert.ok(!base.factions.some((f) => "general" in f), "the scenario's general isn't copied into the faction");
+  });
+});
+
+describe("family members", () => {
+  /** familyComesOfAge on each of `turns` turns, from `state`: the states after each arrival. */
+  const arrivals = (state: GameState, turns: number) => {
+    const came: GameState[] = [];
+    for (let turn = 1; turn <= turns; turn++) {
+      const before = { ...state, turn };
+      const after = familyComesOfAge(before, "carthage");
+      if (after !== before) came.push(after);
+    }
+    return came;
+  };
+  const carthage = Object.values(base.cities).find((c) => c.owner === "carthage" && c.isCapital)!;
+  const capitalArmy = Object.values(base.armies).find((a) => a.tile === carthage.tile)!;
+  const family = base.factions.find((f) => f.id === "carthage")!.family!;
+
+  it("come of age at about GENERALS.family.chance a turn while a place is free, into the capital's army, with the family's names first", () => {
+    const came = arrivals(base, 200);
+    assert.ok(Math.abs(came.length / 200 - GENERALS.family.chance) < 0.06, `${came.length} of 200 turns`);
+    for (const after of came) {
+      const g = after.armies[capitalArmy.id].regiments.at(-1)!.general!;
+      assert.equal(generalCount(after, "carthage"), generalCount(base, "carthage") + 1);
+      assert.ok(family.members.includes(g.name), `${g.name} is of the family (none taken yet)`);
+      assert.ok(g.age >= GENERALS.family.age[0] && g.age <= GENERALS.family.age[1]);
+      assert.equal(g.born, after.turn);
+      assert.ok(after.log.at(-1)!.text.includes(`${g.name}, ${family.kin}, comes of age`));
+    }
+  });
+
+  it("take his culture's names once the family's are taken", () => {
+    const kin = family.members.map((name, i) => ({ ...regiment(`reg${8000 + i}`, "bodyguard"), general: { ...guard().general!, name } }));
+    const regiments = [...capitalArmy.regiments.filter((r) => !r.general).slice(0, 9 - kin.length), ...kin];
+    const [after] = arrivals({ ...base, armies: { ...base.armies, [capitalArmy.id]: { ...capitalArmy, regiments } } }, 100);
+    assert.ok(after, "someone comes");
+    const g = after.armies[capitalArmy.id].regiments.at(-1)!.general!;
+    assert.ok(!family.members.includes(g.name));
+    assert.ok(!after.log.at(-1)!.text.includes(family.kin));
+  });
+
+  it("form an army in an empty capital, skip a full one for another city, and don't come with no place free", () => {
+    const { [capitalArmy.id]: _gone, ...rest } = base.armies;
+    const [formed] = arrivals({ ...base, armies: rest }, 100);
+    const newArmy = Object.values(formed.armies).find((a) => a.tile === carthage.tile)!;
+    assert.deepEqual([newArmy.owner, newArmy.regiments.length], ["carthage", 1]);
+
+    const full = { ...capitalArmy, regiments: Array.from({ length: 10 }, (_, i) => regiment(`reg${7000 + i}`, "spearmen")) };
+    const [moved] = arrivals({ ...base, armies: { ...base.armies, [capitalArmy.id]: full } }, 100);
+    assert.equal(moved.armies[capitalArmy.id].regiments.length, 10, "the full capital army is left alone");
+    assert.equal(generalCount(moved, "carthage"), 1);
+
+    const places = generalCap(base, "carthage");
+    const generals = Array.from({ length: places }, (_, i) => ({ ...regiment(`reg${6000 + i}`, "bodyguard"), general: { ...guard().general!, name: `Kin ${i}` } }));
+    const crowded = { ...base, armies: { ...base.armies, [capitalArmy.id]: { ...capitalArmy, regiments: generals } } };
+    assert.equal(generalCount(crowded, "carthage"), places);
+    assert.equal(arrivals(crowded, 100).length, 0);
   });
 });

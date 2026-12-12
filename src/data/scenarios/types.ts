@@ -1,5 +1,5 @@
 import type { Culture } from "@/data/cultures.js";
-import type { GeneralTrait } from "@/data/generals.js";
+import type { FactionFamily, GeneralTrait } from "@/data/generals.js";
 import type { MapEngine } from "@/map/mapEngine.js";
 
 /** A starting city, placed at its real-world location. */
@@ -29,6 +29,8 @@ export interface ScenarioFaction {
   cities: readonly ScenarioCity[];
   /** The man who leads its first army, as history has him; none: a random general. */
   general?: ScenarioGeneral;
+  /** Its ruling family: the names its young men take as they come of age as generals. */
+  family?: FactionFamily;
 }
 
 /** A historical general a faction starts with, in place of a random one. */

@@ -21,10 +21,13 @@ export const ROMAN_WORLD: Scenario = {
   // Historical generals' ages in 218 BC, from their birth years: Hannibal 247 BC, Philip V 238,
   // Antiochus III c. 241, Aratus 271, Ptolemy IV 244. Syphax (c. 250, a modern estimate) and
   // the consul Scipio (no known birth year; his son was born in 236) are estimates.
+  // Their families are kin from history (sons, brothers, a nephew, cousins): they come of age
+  // as generals at 18–25 whenever they do in the game, not at their historical dates.
   factions: [
     {
       id: "rome", name: "Roman Republic", shortName: "Rome", color: "#c0392b", culture: "roman", controller: "human",
       general: { name: "Publius Cornelius Scipio", age: 50, command: 5, authority: 6, loyalty: 9, trait: "wary" },
+      family: { kin: "of the Cornelii Scipiones", members: ["Publius Cornelius Scipio the Younger", "Lucius Cornelius Scipio", "Publius Cornelius Scipio Nasica", "Gnaeus Cornelius Scipio Hispallus"] },
       cities: [
         { name: "Roma", lon: 12.5, lat: 41.9, capital: true },
         { name: "Arretium", lon: 11.88, lat: 43.46 },
@@ -51,6 +54,7 @@ export const ROMAN_WORLD: Scenario = {
     {
       id: "carthage", name: "Carthage", shortName: "Carthage", color: "#7d4fb3", culture: "punic", controller: "ai",
       general: { name: "Hannibal Barca", age: 29, command: 8, authority: 7, loyalty: 9, trait: "swift" },
+      family: { kin: "of the Barcid house", members: ["Hasdrubal Barca", "Mago Barca", "Hanno son of Bomilcar"] },
       cities: [
         { name: "Carthago", lon: 10.32, lat: 36.85, capital: true },
         // Carthago is 4 tiles away across the strait: spacing pushed Lilybaeum to
@@ -64,6 +68,7 @@ export const ROMAN_WORLD: Scenario = {
     {
       id: "macedon", name: "Kingdom of Macedon", shortName: "Macedon", color: "#2e6fd1", culture: "hellenistic", controller: "ai",
       general: { name: "Philip V", age: 20, command: 5, authority: 6, loyalty: 10, trait: "swift" },
+      family: { kin: "of the Antigonid house", members: ["Perseus", "Demetrius", "Antigonus son of Echecrates"] },
       cities: [
         { name: "Pella", lon: 22.52, lat: 40.76, capital: true },
         { name: "Bylazora", lon: 19.35, lat: 42.22, keepSite: true }, // pinned: see the Samnites
@@ -72,6 +77,7 @@ export const ROMAN_WORLD: Scenario = {
     {
       id: "greeks", name: "Greek Leagues", shortName: "Greeks", color: "#6fc8e8", culture: "hellenistic", controller: "ai",
       general: { name: "Aratus of Sicyon", age: 53, command: 3, authority: 7, loyalty: 8, trait: "wary" },
+      family: { kin: "son of Aratus", members: ["Aratus the Younger"] },
       cities: [
         { name: "Corinthus", lon: 22.88, lat: 37.91, capital: true },
         { name: "Syracusae", lon: 15.41, lat: 37.26, keepSite: true }, // pinned: see the Samnites
@@ -81,6 +87,7 @@ export const ROMAN_WORLD: Scenario = {
     {
       id: "seleucid", name: "Seleucid Empire", shortName: "Seleucids", color: "#e08a2c", culture: "hellenistic", controller: "ai",
       general: { name: "Antiochus III", age: 23, command: 5, authority: 6, loyalty: 10, trait: "besieger" },
+      family: { kin: "of the Seleucid house", members: ["Antiochus the Younger", "Seleucus", "Mithridates"] },
       cities: [
         { name: "Antiochia", lon: 36.16, lat: 36.2, capital: true },
         { name: "Seleucia", lon: 40.6, lat: 35.1 }, // moved from its real site to give it room
@@ -93,6 +100,7 @@ export const ROMAN_WORLD: Scenario = {
     {
       id: "ptolemaic", name: "Ptolemaic Egypt", shortName: "Egypt", color: "#f0ead8", culture: "hellenistic", controller: "ai",
       general: { name: "Ptolemy IV", age: 26, command: 3, authority: 5, loyalty: 10, trait: "wary" },
+      family: { kin: "of the Ptolemaic house", members: ["Ptolemy the Younger"] },
       cities: [
         { name: "Alexandria", lon: 29.92, lat: 31.2, capital: true },
         { name: "Memphis", lon: 30.75, lat: 30.85 }, // moved from its real site to give it room
@@ -113,6 +121,7 @@ export const ROMAN_WORLD: Scenario = {
     {
       id: "numidia", name: "Kingdom of Numidia", shortName: "Numidia", color: "#e8c547", culture: "punic", controller: "ai",
       general: { name: "Syphax", age: 32, command: 5, authority: 5, loyalty: 10, trait: "swift" },
+      family: { kin: "son of Syphax", members: ["Vermina"] },
       cities: [
         { name: "Cirta", lon: 6.61, lat: 36.37, capital: true },
         { name: "Tingis", lon: -5.81, lat: 35.78 },

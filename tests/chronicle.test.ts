@@ -1,26 +1,29 @@
-/** Turns as years, and the chronicle: a snapshot every round and the key moments. */
+/** Turns as seasons, two a year, and the chronicle: a snapshot every round and the key moments. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatYear, yearOf } from "@/core/calendar.js";
+import { formatYear, formatYearOnly, yearOf } from "@/core/calendar.js";
 import { GAME_SETUP } from "@/data/gameSetup.js";
 import { simulate } from "../tools/simulation.js";
 
 describe("years", () => {
-  it("start in 218 BC and go up a year a turn", () => {
+  it("start in 218 BC, summer, with GAME_SETUP.turnsPerYear turns a year", () => {
     assert.equal(GAME_SETUP.startYear, -218);
-    assert.equal(formatYear(1), "218 BC");
-    assert.equal(formatYear(2), "217 BC");
-    assert.equal(formatYear(150), "69 BC");
+    assert.equal(GAME_SETUP.turnsPerYear, 2);
+    assert.equal(formatYear(1), "218 BC, summer");
+    assert.equal(formatYear(2), "218 BC, winter");
+    assert.equal(formatYear(3), "217 BC, summer");
+    assert.equal(formatYearOnly(4), "217 BC");
+    assert.equal(formatYear(299), "69 BC, summer");
   });
 
   it("skip the year 0: 1 BC is followed by AD 1", () => {
-    assert.equal(formatYear(218), "1 BC");
-    assert.equal(formatYear(219), "AD 1");
-    assert.equal(yearOf(218), -1);
-    assert.equal(yearOf(219), 1);
-    assert.equal(formatYear(1, -1), "1 BC");
-    assert.equal(formatYear(2, -1), "AD 1");
-    assert.equal(formatYear(1, 14), "AD 14");
+    assert.equal(formatYear(436), "1 BC, winter");
+    assert.equal(formatYear(437), "AD 1, summer");
+    assert.equal(yearOf(436), -1);
+    assert.equal(yearOf(437), 1);
+    assert.equal(formatYearOnly(1, -1), "1 BC");
+    assert.equal(formatYearOnly(3, -1), "AD 1");
+    assert.equal(formatYearOnly(1, 14), "AD 14");
   });
 });
 

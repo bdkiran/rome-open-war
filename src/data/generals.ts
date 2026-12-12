@@ -146,6 +146,13 @@ export const GENERALS = {
    * rises only from a win (docs/DECISIONS.md, "Generals earn names; they age").
    */
   oldAgeDeath: { base: 0.04, perYear: 0.02 },
+  /**
+   * A young man of a faction's family comes of age as a general: at the start
+   * of each of its turns while it has a general's place free, with `chance`,
+   * at an age in `age`. He joins the army in its capital (systems/generals.ts,
+   * familyComesOfAge). A faction raises generals otherwise only from wins.
+   */
+  family: { chance: 0.1, age: [18, 25] as readonly [number, number] },
 } as const;
 
 /** Each trait's name, and what it does in a few words (for the army card's tooltips). */
@@ -198,3 +205,10 @@ export const GENERAL_NAMES: Record<Culture, readonly string[]> = {
     "Scilurus", "Ateas", "Palacus", "Abrupolis", "Amadocus", "Kersebleptes", "Zalmodegikos", "Medocus", "Bithys",
   ],
 };
+
+/** A faction's ruling family: young men who come of age as generals take these names first. */
+export interface FactionFamily {
+  /** How the log places each of them: "of the Barcid house", "son of Aratus". */
+  kin: string;
+  members: string[];
+}

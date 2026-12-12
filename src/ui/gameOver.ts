@@ -1,7 +1,7 @@
 import { citiesOf, type FactionId, type GameState, type HistorySnapshot } from "@/core/state.js";
 import { VICTORY } from "@/data/gameSetup.js";
 import { isRebels } from "@/data/rebels.js";
-import { formatNumber, formatYear } from "@/render/format.js";
+import { formatNumber, formatYear, formatYearOnly } from "@/render/format.js";
 import { snapshotOf } from "@/systems/chronicle.js";
 import { factionPopulation } from "@/systems/cities.js";
 import type { Outcome } from "@/systems/victory.js";
@@ -77,7 +77,7 @@ function chronicleHtml(state: GameState, playerId: FactionId): string {
     })
     .join("");
   const moments = state.chronicle
-    .map((m) => `<li><span class="chronicle-year" title="Turn ${m.turn}">${formatYear(m.turn)}</span> ${escapeHtml(m.text)}</li>`)
+    .map((m) => `<li><span class="chronicle-year" title="${formatYear(m.turn)}, turn ${m.turn}">${formatYearOnly(m.turn)}</span> ${escapeHtml(m.text)}</li>`)
     .join("");
   return `
     ${chart(state, history, factions.map((f) => f.id), playerId)}
@@ -117,7 +117,7 @@ function chart(state: GameState, history: readonly HistorySnapshot[], ids: reado
   const ticks = [...new Set([0, 1, 2, 3, 4].map((i) => Math.round(first + ((last - first) * i) / 4)))];
   for (const turn of ticks) {
     const anchor = turn === first ? "start" : turn === last ? "end" : "middle";
-    grid.push(`<text x="${x(turn)}" y="${height - 8}" text-anchor="${anchor}">${formatYear(turn)}</text>`);
+    grid.push(`<text x="${x(turn)}" y="${height - 8}" text-anchor="${anchor}">${formatYearOnly(turn)}</text>`);
   }
 
   const ordered = [...ids.filter((id) => id !== playerId), ...ids.filter((id) => id === playerId)];

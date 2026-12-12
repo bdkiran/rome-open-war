@@ -33,7 +33,7 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
   const outcome = humanId ? outcomeFor(state, humanId) : null;
   const playerTurn = current.id === humanId && !outcome;
 
-  // Each turn is a year; the turn number is in the tooltip.
+  // Each turn is a season; the turn number is in the tooltip.
   const year = formatYear(state.turn);
   el.endTurnNumber.textContent = year;
   el.endTurnNumber.title = `Turn ${state.turn}`;

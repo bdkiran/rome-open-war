@@ -146,6 +146,7 @@ interface GameMetrics {
   badTraitShare: number;
   idleShare: number;
   oldAgeDeaths: number;
+  familyComeOfAge: number;
   oldestGeneral: number;
   carthage30: number;
   carthageEnd: number;
@@ -314,6 +315,7 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "badTraitShare", label: "...with a bad trait (Timid, Butcher, Idle, Ambitious), %" },
   { key: "idleShare", label: "...Idle, %" },
   { key: "oldAgeDeaths", label: "Generals dead of old age" },
+  { key: "familyComeOfAge", label: "Family members come of age as generals" },
   { key: "oldestGeneral", label: "Oldest general at the end, age" },
   { key: "carthage30", label: "Carthage's cities (Hannibal), turn 30" },
   { key: "carthageEnd", label: "...at the end" },
@@ -489,6 +491,7 @@ async function runWorker(): Promise<void> {
   const DEEDS = ["renowned", "veteran", "timid", "butcher", "just", "idle", "ambitious", "old"] as const;
   const deedsGained = Object.fromEntries(DEEDS.map((d) => [d, 0])) as Record<(typeof DEEDS)[number], number>;
   let oldAgeDeaths = 0;
+  let familyComeOfAge = 0;
   let carthage30 = 0;
   type Led = { id: string; soldiers: number; general?: { traits: string[]; age: number; born: number } };
   const generalsIn = (s: GameState) =>
@@ -644,6 +647,7 @@ async function runWorker(): Promise<void> {
         if (entry.text.includes(" and declared for no one")) order.toRebels++;
         if (entry.text.includes(" is rioting: ")) order.riots++;
         if (entry.text.includes(" died of old age at ")) oldAgeDeaths++;
+        if (entry.text.includes(" comes of age at ")) familyComeOfAge++;
         const deed = entry.text.match(/ is now (renowned|veteran|timid|butcher|just|idle|ambitious|old): /);
         if (deed) deedsGained[deed[1] as (typeof DEEDS)[number]]++;
         if (entry.text.includes(" capital moves to ")) action.type === "moveCapital" ? order.chosen++ : order.capitals++;
@@ -916,6 +920,7 @@ async function runWorker(): Promise<void> {
         badTraitShare: percent(aiGenerals.filter((g) => g.traits.some((t) => BAD.includes(t))).length, aiGenerals.length),
         idleShare: percent(aiGenerals.filter((g) => g.traits.includes("idle")).length, aiGenerals.length),
         oldAgeDeaths,
+        familyComeOfAge,
         oldestGeneral: Math.max(0, ...everyGeneral.map((g) => g.age + state.turn - g.born)),
         carthage30,
         carthageEnd: Object.values(state.cities).filter((c) => c.owner === "carthage").length,
