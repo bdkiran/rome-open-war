@@ -61,7 +61,7 @@ src/
   core/        state.ts (all types, small helpers), actions.ts (Action union +
                applyAction, the ONLY way state changes), setup.ts (new game),
                context.ts (fixed info: the map topology), rng.ts (seeded),
-               calendar.ts (turns as years)
+               calendar.ts (turns as seasons, two a year)
   data/        every tunable number: terrain, units, economy, buildings,
                combat, experience, siege, conquest, order, rebels, vision, scouts, watchtowers, trade, diplomacy, boats, ai,
                gameSetup,

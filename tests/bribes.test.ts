@@ -28,7 +28,7 @@ function setUp(loyalty: number, authority = 1): { state: GameState; army: Army }
   const tile = Object.keys(map.tiles).filter(open).sort((a, b) => ctx.topology.distance(a, rome.tile) - ctx.topology.distance(b, rome.tile))
     .find((t) => ctx.topology.distance(t, rome.tile) >= 3 && ctx.topology.neighbors(t).some(open))!;
   const beside = ctx.topology.neighbors(tile).find(open)!;
-  const guard = { ...regiment("g", "cavalry"), general: { name: "Testus", traits: [], command: 2, authority, loyalty, born: 0 } };
+  const guard = { ...regiment("g", "cavalry"), general: { name: "Testus", traits: [], command: 2, authority, loyalty, born: 0, age: 30 } };
   const army: Army = { id: "field", owner: "rome", tile, destination: null, regiments: [guard, regiment("s1", "spearmen"), regiment("s2", "swordsmen")] };
   const state: GameState = {
     ...s,

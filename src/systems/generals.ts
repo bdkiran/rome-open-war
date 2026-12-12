@@ -1,4 +1,5 @@
-import type { Rng } from "@/core/rng.js";
+import { createRng, mix, type Rng } from "@/core/rng.js";
+import { yearsBetween } from "@/core/calendar.js";
 import {
   everyArmy,
   allArmiesOf,
@@ -10,9 +11,13 @@ import {
   type FactionId,
   type GameState,
   type General,
+  type GeneralDeeds,
   type Regiment,
+  type RegimentId,
+  cityAt,
 } from "@/core/state.js";
-import { GENERAL_NAMES, GENERAL_TRAITS, GENERALS, TRAIT_INFO, type GeneralStat, type GeneralTrait } from "@/data/generals.js";
+import { GENERAL_NAMES, GENERAL_TRAITS, GENERALS, TRAIT_INFO, type DeedTrait, type GeneralStat, type GeneralTrait } from "@/data/generals.js";
+import type { SettlementChoice } from "@/data/conquest.js";
 import { isRebels } from "@/data/rebels.js";
 import { ARMY_RULES, UNITS } from "@/data/units.js";
 import { involvesPlayer } from "@/systems/chronicle.js";
@@ -169,7 +174,7 @@ export function rewardVictors(
   let next = state;
   const alive = new Set(Object.values(state.armies).flatMap((a) => a.regiments.map((r) => r.id)));
   for (const r of winners) {
-    if (!r.general || !alive.has(r.id) || r.general.traits.length >= GENERAL_TRAITS.length) continue;
+    if (!r.general || !alive.has(r.id) || GENERAL_TRAITS.every((t) => r.general!.traits.includes(t))) continue;
     if (rng.next() >= traitChance) continue;
     next = learnTrait(next, rng, r.id);
   }
@@ -211,21 +216,30 @@ export function grantGeneral(state: GameState, rng: Rng, armyId: ArmyId, place: 
  * rolled trait. Its id is the next regiment number; the caller places it and
  * counts it in `nextRegimentNumber`.
  */
-export function newGeneral(state: GameState, rng: Rng, owner: FactionId): Regiment {
+export function newGeneral(
+  state: GameState,
+  rng: Rng,
+  owner: FactionId,
+  { family = [], ages = GENERALS.newAge }: { family?: readonly string[]; ages?: readonly [number, number] } = {},
+): Regiment {
   const faction = getFaction(state, owner)!;
   const taken = new Set(
     everyArmy(state).flatMap((a) => a.regiments.flatMap((r) => (r.general ? [r.general.name] : []))),
   );
+  // A family member takes the first family name no living general has; then his culture's.
+  const kin = family.find((n) => !taken.has(n));
   const names = GENERAL_NAMES[faction.culture];
   const free = names.filter((n) => !taken.has(n));
   const pool = free.length > 0 ? free : names;
-  const name = pool[Math.floor(rng.next() * pool.length)];
+  const name = kin ?? pool[Math.floor(rng.next() * pool.length)];
   const trait = GENERAL_TRAITS[Math.floor(rng.next() * GENERAL_TRAITS.length)];
   const roll = (stat: GeneralStat) => {
     const [low, high] = GENERALS.newStats[stat];
     return low + Math.floor(rng.next() * (high - low + 1));
   };
   const stats = { command: roll("command"), authority: roll("authority"), loyalty: roll("loyalty") };
+  const [young, older] = ages;
+  const age = young + Math.floor(rng.next() * (older - young + 1));
   return {
     id: `reg${state.nextRegimentNumber}`,
     unit: "bodyguard",
@@ -234,7 +248,7 @@ export function newGeneral(state: GameState, rng: Rng, owner: FactionId): Regime
     experience: 0,
     movementLeft: 0,
     pinned: false,
-    general: { name, traits: [trait], ...stats, born: state.turn },
+    general: { name, traits: [trait], ...stats, born: state.turn, age },
   };
 }
 
@@ -335,6 +349,227 @@ export function replenishBodyguards(state: GameState, factionId: FactionId): Gam
     };
   }
   return changed ? { ...state, armies } : state;
+}
+
+// ---- Traits from deeds, and age ------------------------------------------
+
+/** A general's age on a turn: his age when he rose, a year older every GAME_SETUP.turnsPerYear turns. */
+export function ageOf(general: General, turn: number): number {
+  return general.age + yearsBetween(general.born, turn);
+}
+
+const NO_DEEDS: GeneralDeeds = { wins: 0, flights: 0, idle: 0, away: 0, awayWins: 0 };
+
+/** A general's record so far. */
+export function deedsOf(general: General): GeneralDeeds {
+  return general.deeds ?? NO_DEEDS;
+}
+
+/** Changes the general in bodyguard `regimentId` (wherever his army is), or nothing if he's gone. */
+function updateGeneral(state: GameState, regimentId: RegimentId, change: (g: General) => General): GameState {
+  for (const army of Object.values(state.armies)) {
+    const r = army.regiments.find((x) => x.id === regimentId);
+    if (!r?.general) continue;
+    const general = change(r.general);
+    if (general === r.general) return state;
+    const regiments = army.regiments.map((x) => (x.id === regimentId ? { ...x, general } : x));
+    return { ...state, armies: { ...state.armies, [army.id]: { ...army, regiments } } };
+  }
+  return state;
+}
+
+/** A seeded roll in [0, 1) for one general and one deed, the same every time for that turn: no dice drawn from the battle. */
+function deedRoll(state: GameState, regimentId: RegimentId, salt: number): number {
+  return mix(state.seed, state.turn, Number(regimentId.replace(/\D/g, "")) || 0, salt) / 4294967296;
+}
+
+/** The general earns a trait he doesn't have (its stats change once), told to his faction. */
+function earnTrait(state: GameState, regimentId: RegimentId, trait: DeedTrait | "old", by: Partial<Record<GeneralStat, number>>): GameState {
+  let earned: General | null = null;
+  const next = updateGeneral(state, regimentId, (g) => {
+    if (g.traits.includes(trait)) return g;
+    earned = { ...adjusted(g, by), traits: [...g.traits, trait] };
+    return earned;
+  });
+  if (!earned) return next;
+  const owner = Object.values(next.armies).find((a) => a.regiments.some((r) => r.id === regimentId))!.owner;
+  const g: General = earned;
+  return addLog(next, `${g.name} is now ${TRAIT_INFO[trait].name.toLowerCase()}: ${TRAIT_INFO[trait].effect.split(": ").pop()}`, { kind: "battle", factions: [owner] });
+}
+
+/** Whether a deed's chance comes up (a chance of 1 always does). */
+function deedComes(state: GameState, regimentId: RegimentId, deed: DeedTrait, chance: number): boolean {
+  return chance >= 1 || deedRoll(state, regimentId, DEED_SALT[deed]) < chance;
+}
+const DEED_SALT: Record<DeedTrait, number> = { renowned: 1, veteran: 2, timid: 3, butcher: 4, just: 5, idle: 6, ambitious: 7 };
+
+/**
+ * After a battle: every general in it is no longer idle; the winners' count a
+ * win (Veteran at GENERALS.deeds.veteran.wins, Renowned after a win against
+ * the odds), and the losers' a flight if their army fled (Timid at
+ * GENERALS.deeds.timid.flights). `odds` is the beaten side's strength as a
+ * share of the winners'.
+ */
+export function noteBattle(state: GameState, winners: readonly Regiment[], losers: readonly Regiment[], fled: boolean, odds: number): GameState {
+  const { renowned, veteran, timid } = GENERALS.deeds;
+  let next = state;
+  for (const r of winners) {
+    if (!r.general) continue;
+    next = updateGeneral(next, r.id, (g) => {
+      const d = deedsOf(g);
+      return { ...g, deeds: { ...d, idle: 0, wins: d.wins + 1, awayWins: d.awayWins + 1 } };
+    });
+    const g = generalById(next, r.id);
+    if (!g) continue;
+    if (deedsOf(g).wins >= veteran.wins && deedComes(next, r.id, "veteran", veteran.chance)) next = earnTrait(next, r.id, "veteran", veteran.change);
+    if (odds >= renowned.atOdds && deedComes(next, r.id, "renowned", renowned.chance)) next = earnTrait(next, r.id, "renowned", renowned.change);
+  }
+  for (const r of losers) {
+    if (!r.general) continue;
+    next = updateGeneral(next, r.id, (g) => {
+      const d = deedsOf(g);
+      return { ...g, deeds: { ...d, idle: 0, flights: d.flights + (fled ? 1 : 0) } };
+    });
+    const g = generalById(next, r.id);
+    if (fled && g && deedsOf(g).flights >= timid.flights && deedComes(next, r.id, "timid", timid.chance)) next = earnTrait(next, r.id, "timid", timid.change);
+  }
+  return next;
+}
+
+/** Armies that withdrew from an attack: each general with them counts a flight (Timid at GENERALS.deeds.timid.flights). */
+export function noteWithdrawal(state: GameState, regimentIds: readonly RegimentId[]): GameState {
+  const { timid } = GENERALS.deeds;
+  let next = state;
+  for (const id of regimentIds) {
+    if (!generalById(next, id)) continue;
+    next = updateGeneral(next, id, (g) => ({ ...g, deeds: { ...deedsOf(g), idle: 0, flights: deedsOf(g).flights + 1 } }));
+    const g = generalById(next, id)!;
+    if (deedsOf(g).flights >= timid.flights && deedComes(next, id, "timid", timid.chance)) next = earnTrait(next, id, "timid", timid.change);
+  }
+  return next;
+}
+
+/** A captured city's fate, for the generals of the conqueror's army standing in it: Butcher (enslaved or exterminated) or Just (occupied). */
+export function noteFate(state: GameState, cityTile: string, conqueror: FactionId, choice: SettlementChoice): GameState {
+  const army = Object.values(state.armies).find((a) => a.tile === cityTile && a.owner === conqueror);
+  if (!army) return state;
+  const deed: DeedTrait = choice === "occupy" ? "just" : "butcher";
+  const { chance, change } = GENERALS.deeds[deed];
+  let next = state;
+  for (const r of army.regiments) {
+    if (r.general && deedComes(next, r.id, deed, chance)) next = earnTrait(next, r.id, deed, change);
+  }
+  return next;
+}
+
+/**
+ * At the start of its owner's turn, for each of its generals: idle in a city
+ * of his faction (Idle after GENERALS.deeds.idle.turns), or away outside its
+ * land (Ambitious after GENERALS.deeds.ambitious.turns with its wins); at
+ * GENERALS.oldAge he's Old, and each turn from then he may die of old age,
+ * his bodyguard with him. Generals at sea are left alone.
+ */
+export function turnDeeds(state: GameState, factionId: FactionId): GameState {
+  const { idle, ambitious } = GENERALS.deeds;
+  let next = state;
+  for (const army of armiesOf(state, factionId)) {
+    const inCity = cityAt(state, army.tile)?.owner === factionId;
+    const home = state.territory[army.tile]?.owner === factionId;
+    for (const r of army.regiments) {
+      if (!r.general) continue;
+      next = updateGeneral(next, r.id, (g) => {
+        const d = deedsOf(g);
+        return { ...g, deeds: { ...d, idle: inCity ? d.idle + 1 : 0, away: home ? 0 : d.away + 1, awayWins: home ? 0 : d.awayWins } };
+      });
+      const g = generalById(next, r.id)!;
+      const d = deedsOf(g);
+      if (d.idle >= idle.turns && deedComes(next, r.id, "idle", idle.chance)) next = earnTrait(next, r.id, "idle", idle.change);
+      if (d.away >= ambitious.turns && d.awayWins >= ambitious.wins && deedComes(next, r.id, "ambitious", ambitious.chance)) next = earnTrait(next, r.id, "ambitious", ambitious.change);
+      next = ageGeneral(next, r.id);
+    }
+  }
+  return familyComesOfAge(next, factionId);
+}
+
+/**
+ * At the start of a faction's turn, while it has a general's place free and a
+ * capital, a young man of its family may come of age as a general
+ * (GENERALS.family): he joins the army in its capital, or forms one there.
+ * If that army is full, he goes to its largest city with room; with none,
+ * no one comes. He takes the first free name of its family (Faction.family),
+ * then one of its culture's. Rebels have no family.
+ */
+export function familyComesOfAge(state: GameState, factionId: FactionId): GameState {
+  const index = state.factions.findIndex((f) => f.id === factionId);
+  const faction = state.factions[index];
+  if (!faction || isRebels(factionId)) return state;
+  const capital = Object.values(state.cities).find((c) => c.owner === factionId && c.isCapital);
+  if (!capital || generalCount(state, factionId) >= generalCap(state, factionId)) return state;
+  const rng = createRng(mix(state.seed, state.turn, index, FAMILY_SALT));
+  if (rng.next() >= GENERALS.family.chance) return state;
+  const armyOn = (tile: string) => Object.values(state.armies).find((a) => a.tile === tile);
+  const cities = Object.values(state.cities)
+    .filter((c) => c.owner === factionId && c.id !== capital.id)
+    .sort((a, b) => b.population - a.population || a.id.localeCompare(b.id));
+  const city = [capital, ...cities].find((c) => {
+    const army = armyOn(c.tile);
+    return !army || (army.owner === factionId && army.regiments.length < ARMY_RULES.maxRegiments);
+  });
+  if (!city) return state;
+  const bodyguard = newGeneral(state, rng, factionId, { family: faction.family?.members, ages: GENERALS.family.age });
+  const army = armyOn(city.tile);
+  let next: GameState = { ...state, nextRegimentNumber: state.nextRegimentNumber + 1 };
+  if (army) {
+    next = { ...next, armies: { ...next.armies, [army.id]: { ...army, regiments: [...army.regiments, bodyguard] } } };
+  } else {
+    const id = `army${next.nextArmyNumber}`;
+    next = { ...next, armies: { ...next.armies, [id]: { id, owner: factionId, tile: city.tile, regiments: [bodyguard], destination: null } }, nextArmyNumber: next.nextArmyNumber + 1 };
+  }
+  const g = bodyguard.general!;
+  const kin = faction.family?.members.includes(g.name) ? `, ${faction.family.kin},` : "";
+  return addLog(next, `${g.name}${kin} comes of age at ${g.age} and joins ${possessive(faction.shortName)} army at ${city.name} (${TRAIT_INFO[g.traits[0]].name}).`, {
+    kind: "battle",
+    factions: [factionId],
+    chronicle: involvesPlayer(next, [factionId]),
+  });
+}
+const FAMILY_SALT = 77;
+
+/** The chance a general of this age dies of old age this turn (0 under GENERALS.oldAge). */
+export function oldAgeDeathChance(age: number): number {
+  if (age < GENERALS.oldAge) return 0;
+  return Math.min(1, GENERALS.oldAgeDeath.base + GENERALS.oldAgeDeath.perYear * (age - GENERALS.oldAge));
+}
+
+/** Old at GENERALS.oldAge; from then, his yearly roll against dying of old age. His bodyguard goes with him. */
+function ageGeneral(state: GameState, regimentId: RegimentId): GameState {
+  const g = generalById(state, regimentId);
+  if (!g) return state;
+  const age = ageOf(g, state.turn);
+  if (age < GENERALS.oldAge) return state;
+  let next = earnTrait(state, regimentId, "old", GENERALS.old);
+  if (deedRoll(next, regimentId, 99) >= oldAgeDeathChance(age)) return next;
+  const army = Object.values(next.armies).find((a) => a.regiments.some((r) => r.id === regimentId))!;
+  const regiments = army.regiments.filter((r) => r.id !== regimentId);
+  const armies = { ...next.armies };
+  if (regiments.length > 0) armies[army.id] = { ...army, regiments };
+  else delete armies[army.id];
+  next = { ...next, armies };
+  const faction = getFaction(next, army.owner)!;
+  return addLog(next, `${g.name}, ${possessive(faction.shortName)} general, died of old age at ${age}.`, {
+    kind: "battle",
+    factions: [army.owner],
+    chronicle: involvesPlayer(next, [army.owner]),
+  });
+}
+
+/** The general in bodyguard `regimentId`, if he's alive and with an army. */
+function generalById(state: GameState, regimentId: RegimentId): General | undefined {
+  for (const army of Object.values(state.armies)) {
+    const r = army.regiments.find((x) => x.id === regimentId);
+    if (r?.general) return r.general;
+  }
+  return undefined;
 }
 
 /** "Rome's", but "Seleucids'". */

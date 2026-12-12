@@ -21,7 +21,7 @@ import { besiegedCity, canDisband, canMerge, disbandCity, regimentUpkeep } from 
 import { cityLevel } from "@/systems/buildings.js";
 import { cityStats } from "@/systems/cities.js";
 import { cityDefense, defenseBonusAt } from "@/systems/combat.js";
-import { freshMovement, generalOf, hasTrait } from "@/systems/generals.js";
+import { ageOf, freshMovement, generalOf, hasTrait } from "@/systems/generals.js";
 import { territoryOf } from "@/systems/mercenaries.js";
 import { enterCost } from "@/systems/pathfinding.js";
 import { isRebels } from "@/data/rebels.js";
@@ -211,7 +211,7 @@ function armyFacts(input: InfoPanelInput, army: Army): string {
     ? `<div class="dock-general" title="${escapeHtml(traitEffects(lead))}">
         <span class="dock-portrait" style="border-color:${owner?.color ?? "#888888"}">${portraitSvg(lead.name, owner?.culture ?? "roman", owner?.color ?? "#888888")}</span>
         <div class="dock-general-text">
-          <h2>${escapeHtml(lead.name)}</h2>
+          <h2>${escapeHtml(lead.name)}, ${ageOf(lead, state.turn)}</h2>
           <span class="rank">${escapeHtml(statLine(lead))}</span>
           ${lead.traits.length ? `<span class="rank">${escapeHtml(lead.traits.map((t) => TRAIT_INFO[t].name).join(", "))}</span>` : ""}
           ${ownerChip(owner, placeName(state, army.tile))}
@@ -428,7 +428,7 @@ function armySlots(input: InfoPanelInput, army: Army | undefined, city: City | u
     const level = experienceLevel(r.experience);
     const veteran = level > 0 ? `, experience level ${level} of ${MAX_EXPERIENCE_LEVEL}` : "";
     const title = r.general
-      ? `${generalTitle({ ...r, general: r.general }, generalOf(army.regiments)?.id === r.id)}${canOrder ? "\nClick to tick or untick him." : ""}`
+      ? `${generalTitle({ ...r, general: r.general }, generalOf(army.regiments)?.id === r.id, input.state.turn)}${canOrder ? "\nClick to tick or untick him." : ""}`
       : `${unitName(r.unit, r.tier)}: ${r.soldiers} of ${regimentSize(r.unit)} soldiers${veteran}, ${describeAttackArmor(r.unit, r.tier, level).toLowerCase()}${specials ? `, ${specials.toLowerCase()}` : ""}${mine ? `, ${r.movementLeft} of ${full} movement` : ""}${canOrder ? ". Click to tick or untick it." : ""}`;
     return regimentBox(r, color, owner?.culture ?? "roman", {
       status,

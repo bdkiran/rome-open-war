@@ -141,6 +141,23 @@ interface GameMetrics {
   generalLifetime: number;
   generalTraits: number;
   generalArmiesWin: number;
+  deedTraits: number;
+  deedTraitsEach: number;
+  badTraitShare: number;
+  idleShare: number;
+  oldAgeDeaths: number;
+  familyComeOfAge: number;
+  oldestGeneral: number;
+  carthage30: number;
+  carthageEnd: number;
+  renowned: number;
+  veteran: number;
+  timid: number;
+  butcher: number;
+  just: number;
+  idle: number;
+  ambitious: number;
+  old: number;
   wagesShare: number;
   revolts: number;
   revoltsPutDown: number;
@@ -285,6 +302,23 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "generalLifetime", label: "...turns lived, fallen ones, median" },
   { key: "generalTraits", label: "...traits each at the end, median ×10" },
   { key: "generalArmiesWin", label: "...battles won when led, %" },
+  { key: "deedTraits", label: "Traits from deeds gained (and Old)" },
+  { key: "renowned", label: "...Renowned" },
+  { key: "veteran", label: "...Veteran" },
+  { key: "timid", label: "...Timid" },
+  { key: "butcher", label: "...Butcher" },
+  { key: "just", label: "...Just" },
+  { key: "idle", label: "...Idle" },
+  { key: "ambitious", label: "...Ambitious" },
+  { key: "old", label: "...Old" },
+  { key: "deedTraitsEach", label: "AI generals' deed traits each at the end, median ×10" },
+  { key: "badTraitShare", label: "...with a bad trait (Timid, Butcher, Idle, Ambitious), %" },
+  { key: "idleShare", label: "...Idle, %" },
+  { key: "oldAgeDeaths", label: "Generals dead of old age" },
+  { key: "familyComeOfAge", label: "Family members come of age as generals" },
+  { key: "oldestGeneral", label: "Oldest general at the end, age" },
+  { key: "carthage30", label: "Carthage's cities (Hannibal), turn 30" },
+  { key: "carthageEnd", label: "...at the end" },
   { key: "wagesShare", label: "Generals' wages, % of AI upkeep" },
   { key: "riots", label: "Riots" },
   { key: "revolts", label: "Revolts" },
@@ -344,6 +378,8 @@ async function runWorker(): Promise<void> {
   const root = option("root")!;
   const load = (path: string) => import(pathToFileURL(join(root, "build", path)).href);
   const { simulate } = await load("tools/simulation.js");
+  // Turns a year: 1 before the calendar had seasons.
+  const turnsPerYear: number = (await load("src/data/gameSetup.js")).GAME_SETUP.turnsPerYear ?? 1;
   const cities_ = await load("src/systems/cities.js");
   // The map's context, handed over as the game starts (see prepare below).
   let ctx: unknown;
@@ -454,7 +490,12 @@ async function runWorker(): Promise<void> {
   const homeDistance = (s: GameState, owner: string, tile: string) =>
     Math.min(...Object.values(s.cities).filter((c) => c.owner === owner).map((c) => distance(tile, c.tile)));
   const generals = { granted: 0, fallen: 0, lifetimes: [] as number[], born: new Map<string, number>(), ledBattles: 0, ledWins: 0 };
-  type Led = { id: string; soldiers: number; general?: { traits: string[] } };
+  const DEEDS = ["renowned", "veteran", "timid", "butcher", "just", "idle", "ambitious", "old"] as const;
+  const deedsGained = Object.fromEntries(DEEDS.map((d) => [d, 0])) as Record<(typeof DEEDS)[number], number>;
+  let oldAgeDeaths = 0;
+  let familyComeOfAge = 0;
+  let carthage30 = 0;
+  type Led = { id: string; soldiers: number; general?: { traits: string[]; age: number; born: number } };
   const generalsIn = (s: GameState) =>
     new Map(Object.values(s.armies).flatMap((a) => (a.regiments as Led[]).filter((r) => r.general).map((r) => [r.id, a.owner] as const)));
   const sieges = { laid: 0, abandoned: 0, storms: 0, aboveMinimum: 0, surrenders: 0, siegeTurns: [] as number[], works: [] as number[] };
@@ -487,6 +528,7 @@ async function runWorker(): Promise<void> {
       watchRebels(s);
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
       if (s.turn === 30) fighting.early = Object.values(s.cities).filter((c) => firstOwners![c.id] !== c.owner).length;
+      if (s.turn === 30) carthage30 = Object.values(s.cities).filter((c) => c.owner === "carthage").length;
       const aiNow = s.factions.filter((f) => f.alive && f.controller === "ai" && f.id !== "rebels");
       if (s.turn === 10) opening.treasury = median(aiNow.map((f) => f.gold));
       if ((s.turn === 10 || s.turn === 30 || s.turn === 60) && !upkeepAt[s.turn]) upkeepAt[s.turn] = upkeepNow(s);
@@ -606,6 +648,10 @@ async function runWorker(): Promise<void> {
         if (entry.text.includes(" and returned to ")) order.returned++;
         if (entry.text.includes(" and declared for no one")) order.toRebels++;
         if (entry.text.includes(" is rioting: ")) order.riots++;
+        if (entry.text.includes(" died of old age at ")) oldAgeDeaths++;
+        if (entry.text.includes(" comes of age at ")) familyComeOfAge++;
+        const deed = entry.text.match(/ is now (renowned|veteran|timid|butcher|just|idle|ambitious|old): /);
+        if (deed) deedsGained[deed[1] as (typeof DEEDS)[number]]++;
         if (entry.text.includes(" capital moves to ")) action.type === "moveCapital" ? order.chosen++ : order.capitals++;
       }
       const was = generalsIn(before);
@@ -865,6 +911,23 @@ async function runWorker(): Promise<void> {
     generalLifetime: medianExact(generals.lifetimes),
     generalTraits: Math.round(medianExact((aiRegiments as Led[]).flatMap((r) => (r.general ? [r.general.traits.length] : []))) * 10),
     generalArmiesWin: percent(generals.ledWins, generals.ledBattles),
+    ...(() => {
+      const BAD = ["timid", "butcher", "idle", "ambitious"];
+      const aiGenerals = (aiRegiments as Led[]).flatMap((r) => (r.general ? [r.general] : []));
+      const everyGeneral = Object.values(state.armies).flatMap((a) => (a.regiments as Led[]).flatMap((r) => (r.general ? [r.general] : [])));
+      return {
+        deedTraits: Object.values(deedsGained).reduce((n, x) => n + x, 0),
+        ...deedsGained,
+        deedTraitsEach: Math.round(medianExact(aiGenerals.map((g) => g.traits.filter((t) => (DEEDS as readonly string[]).includes(t)).length)) * 10),
+        badTraitShare: percent(aiGenerals.filter((g) => g.traits.some((t) => BAD.includes(t))).length, aiGenerals.length),
+        idleShare: percent(aiGenerals.filter((g) => g.traits.includes("idle")).length, aiGenerals.length),
+        oldAgeDeaths,
+        familyComeOfAge,
+        oldestGeneral: Math.max(0, ...everyGeneral.map((g) => g.age + Math.floor((state.turn - g.born) / turnsPerYear))),
+        carthage30,
+        carthageEnd: Object.values(state.cities).filter((c) => c.owner === "carthage").length,
+      };
+    })(),
     revolts: order.revolts,
     revoltsPutDown: order.putDown,
     revoltsReturned: order.returned,

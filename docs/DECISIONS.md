@@ -1313,6 +1313,60 @@ so.
     8 → 8, AI income −7% / +59% (garrison income's ranges overlap almost entirely,
     198–736 vs 215–778, as in other recent measures). No invalid orders or AI debt.
 
+- **Generals earn names; they age; history's generals start; families raise new ones (2026-12-12)**
+  (steps 2–3 of the generals as characters proposal). The user's picks:
+  - seven deed traits now, with Honoured and Resentful waiting for step 5 (triumphs, passed over);
+  - historical generals at the start only: the proposal's five plus Ptolemy IV and Syphax;
+  - no Command protection in battle yet;
+  - old-age death in, with aging balanced by two turns a year and family members coming of age
+    (the user's fix, below).
+  - **Deeds** (`GENERALS.deeds`, `noteBattle`, `noteWithdrawal`, `noteFate`, `turnDeeds`): each a
+    one-time change to his stats, earned once. Rolls are seeded per general and turn (`mix`),
+    not drawn from the battle's dice, so battles play out as before. Counters live on the
+    general (`deeds`).
+  - **Age:** a new general is 25–40, two turns make a year, Old at 55, then death of old age at
+    4% +2% a year, rolled each turn.
+  - **Family** (`GENERALS.family`, `familyComesOfAge`): while a faction has a general's place
+    free, a young man (18–25) comes of age at 5% a turn, into the army in its capital. Factions
+    with a historical general draw his kin first (`Faction.family`). `SAVE_VERSION` 12.
+  - **Historical generals** replace the random starting general where the scenario names one
+    (`ScenarioFaction.general`). Ages are from birth years; Scipio's and Syphax's are estimates.
+  - **Why the calendar changed.** With a turn a year, in a 100-year game every surviving
+    general reaches 55. About 26 a game died of old age, and factions ended with a third of
+    master's generals (7 against 21), since a new one rose only from a win. Halving the death
+    chance barely helped, and switching death off left 130-year-olds on the cards. The user
+    chose two turns a year (100 turns are 50 years) and families that raise new generals.
+    Only the calendar and age read years; every other rule still counts turns.
+  - **Swept** (8 seeds × 100 turns, normal / `--garrison`):
+    - Veteran at 4 / 5 / 7 wins: 5 is kept.
+    - Ambitious never fired at 8 turns away, so it's 5.
+    - Family at 5 / 10 / 15% a turn: 10% and 15% left 32–40 generals alive at the end, against
+      master's 21 / 17.
+    - Idle at 20 / 30 / 40 turns, with family at 5%: family members start in the capital and sit
+      there, and at 20 turns 38–41% of AI generals ended Idle. 30 turns (15 years) is the only
+      setting with bad traits inside 20–40% in both modes.
+    - Halving old-age death (2% +1% a year): 13 deaths a game instead of 17; kept as planned.
+
+    Shipped, against master:
+
+    | Measure | Master | Shipped |
+    |---|---|---|
+    | Deed traits a game (Renowned, Veteran, Timid, Butcher, Just, Idle, Ambitious) | — | 2, 11, 12, 13, 10, 16, 0 / 3, 9, 9, 13, 10, 21, 1 |
+    | AI generals with a bad trait at the end; Idle | — | 36 / 37%; 27 / 33% |
+    | Family members come of age a game | — | 45 / 42 |
+    | Generals dead of old age a game | — | 17 / 16 |
+    | Generals risen / alive at the end | 37 / 21, 37 / 17 | 83 / 24, 74 / 27 |
+    | A fallen general's lifetime, median | 10 / 9 | 16 / 20 |
+    | Oldest general at the end | — | 59 / 61 |
+    | Cities not with first owner; factions fallen | 40 / 39; 9 / 9 | 42 / 39; 10 / 10 |
+    | AI ms per action | 214 / 213 | 215 / 211 |
+
+    No invalid AI orders, stuck turns or debt.
+  - **Misses:**
+    - Old-age deaths stay above the planned 1–4 (17 / 16 a game). Generals turn over instead
+      of thinning, which was the point.
+    - Garrisoned games end with more generals than master (27 against 17).
+
 - **Generals have two hit points; bodyguards no longer outride the pursuit**
   (`GENERALS.hitPoints` 2, `General.wounds`; the player, 2026-12-10). Generals died too
   easily to become characters, and lone bodyguards escaping every rout were annoying to
@@ -2056,7 +2110,8 @@ in detail, and `npm run levers` covers the economy.
   expected: Macedon and the Greeks are small. In two other seeds an AI held Roma by
   turn 150, garrison or not.
 
-- **A turn is a year, from 218 BC; the game ends with a chronicle.** A bare turn number
+- **A turn is a year, from 218 BC; the game ends with a chronicle.** (Since 2026-12-12 a turn is a
+  season, two a year, so generals age believably: "Generals earn names; they age".) A bare turn number
   gave no sense of the setting. Years over seasons, as seasons would want season rules:
   150 turns run from 218 BC to 69 BC, and 1 BC is followed by AD 1 (no year 0). The year
   arithmetic is in `core/calendar.ts` so log text can use it. Every round adds a snapshot

@@ -1,6 +1,6 @@
 import type { FactionId, GameState, LogEntry, LogKind } from "@/core/state.js";
 import { factionShieldSvg } from "@/render/emblems.js";
-import { formatYear } from "@/render/format.js";
+import { formatYear, formatYearOnly } from "@/render/format.js";
 import { escapeHtml } from "@/ui/html.js";
 
 /**
@@ -123,7 +123,7 @@ export function renderReportScreen(state: GameState, unread: readonly Report[], 
     <div class="report-card report-${entry.kind}" role="dialog" aria-labelledby="report-title">
       <header class="report-header">
         <h2 id="report-title">${TITLES[entry.kind]}</h2>
-        <span class="report-date">${formatYear(entry.turn)}</span>
+        <span class="report-date" title="${formatYear(entry.turn)}">${formatYearOnly(entry.turn)}</span>
         <button type="button" class="city-screen-close" data-report-close aria-label="Close">&times;</button>
       </header>
       <div class="report-picture" aria-hidden="true">${PICTURES[entry.kind]}</div>

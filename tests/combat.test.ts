@@ -251,7 +251,7 @@ describe("a battle", () => {
 
 describe("morale", () => {
   const lost = (left: readonly number[], side: readonly Troops[], i: number) => 1 - left[i] / side[i].soldiers;
-  const bodyguard = (wounds = 0): Troops => ({ unit: "bodyguard", soldiers: GENERALS.bodyguardSize, general: { name: "Testus", traits: [], command: 0, authority: 0, loyalty: 6, born: 0, wounds } });
+  const bodyguard = (wounds = 0): Troops => ({ unit: "bodyguard", soldiers: GENERALS.bodyguardSize, general: { name: "Testus", traits: [], command: 0, authority: 0, loyalty: 6, born: 0, age: 30, wounds } });
   const spears = (n: number) => regiments("spearmen", n * regimentSize("spearmen"));
   const swords = (n: number) => regiments("swordsmen", n * regimentSize("swordsmen"));
   /** Dice that roll `first` once, then 0.5 (no luck either way) for ever. */

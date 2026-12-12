@@ -25,7 +25,7 @@ describe("save and load", () => {
     const loaded = deserialize(json, SCENARIO);
     assert.ok(loaded.ok, loaded.ok ? "" : loaded.reason);
     assert.deepEqual(loaded.save.state, saved);
-    assert.equal(saveLabel(loaded.save), "Rome · 169 BC · turn 50");
+    assert.equal(saveLabel(loaded.save), "Rome · 194 BC, winter · turn 50");
 
     const resumed = simulate({ ...options, turns: 60, from: loaded.save.state }).state;
     const straight = simulate({ ...options, turns: 60 }).state;

@@ -2,7 +2,7 @@ import type { BuildingType } from "@/data/buildings.js";
 import type { Stance } from "@/data/combat.js";
 import type { Culture } from "@/data/cultures.js";
 import type { VictoryPreset } from "@/data/gameSetup.js";
-import type { GeneralTrait } from "@/data/generals.js";
+import type { FactionFamily, GeneralTrait } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
 import type { TaxRate } from "@/data/economy.js";
 import type { Tier, UnitType } from "@/data/units.js";
@@ -29,6 +29,8 @@ export interface Faction {
   controller: "human" | "ai";
   alive: boolean;
   gold: number;
+  /** Its ruling family, whose young men come of age as generals (systems/generals.ts, familyComesOfAge). None: they take its culture's names. */
+  family?: FactionFamily;
 }
 
 export interface City {
@@ -171,6 +173,24 @@ export interface General {
   loyalty: number;
   /** The turn he rose. */
   born: number;
+  /** His age the turn he rose: his age now is age + (turn − born), turns being years. */
+  age: number;
+  /** What he's done, for traits from deeds (GENERALS.deeds); none yet if absent. */
+  deeds?: GeneralDeeds;
+}
+
+/** A general's record, counted toward traits from deeds. */
+export interface GeneralDeeds {
+  /** Battles his side won with him in it. */
+  wins: number;
+  /** Times his army routed or withdrew from an attack. */
+  flights: number;
+  /** Turns in a row he's begun in a city of his faction without a battle since. */
+  idle: number;
+  /** Turns in a row he's begun outside his faction's land. */
+  away: number;
+  /** Wins since he last stood in his faction's land. */
+  awayWins: number;
 }
 
 /**

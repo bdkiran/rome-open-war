@@ -36,7 +36,7 @@ function regiment(id: string, unit: UnitType): Regiment {
   return { id, unit, tier: 1, soldiers: regimentSize(unit), experience: 0, movementLeft: 16, pinned: false };
 }
 
-const guard: Regiment = { ...regiment("guard", "bodyguard"), general: { name: "Testus", traits: [], command: 2, authority: 2, loyalty: 7, born: 0 } };
+const guard: Regiment = { ...regiment("guard", "bodyguard"), general: { name: "Testus", traits: [], command: 2, authority: 2, loyalty: 7, born: 0, age: 30 } };
 
 /**
  * A Carthaginian city held by a general and one regiment of militia, a Roman

@@ -44,7 +44,7 @@ import {
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
 import { isKeyCity } from "@/systems/victory.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
-import { generalMorale, leadershipOf, reportFallen, rewardVictors, woundGenerals } from "@/systems/generals.js";
+import { generalMorale, leadershipOf, noteBattle, noteWithdrawal, reportFallen, rewardVictors, woundGenerals } from "@/systems/generals.js";
 
 // ---- Battle maths -------------------------------------------------------
 //
@@ -984,7 +984,8 @@ export function withdrawal(ctx: GameContext, attack: StagedAttack): GameState | 
     const placed = armyAt(next, tile)!;
     next = { ...next, armies: { ...next.armies, [placed.id]: { ...placed, withdrew: true } } };
   }
-  return next;
+  // A withdrawal counts as a flight for each general with it (traits from deeds).
+  return noteWithdrawal(next, sides.flatMap((a) => a.regiments.map((r) => r.id)));
 }
 
 /**
@@ -1221,6 +1222,8 @@ export function attack(
   const winning = won ? fighting : holding;
   const odds = won ? before.defender / before.attacker : before.attacker / before.defender;
   afterBattle = rewardVictors(afterBattle, rng, won ? army.id : defender.id, winning, place, odds);
+  // What the battle adds to each general's record: a win, or a flight (traits from deeds).
+  afterBattle = noteBattle(afterBattle, winning, won ? holding : fighting, routed.fled, odds);
   afterBattle = { ...afterBattle, rngState: rng.state };
 
   // Won a siege: the garrison fought to the death, so the leading army's survivors take the city.
