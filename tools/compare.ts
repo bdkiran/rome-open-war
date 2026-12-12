@@ -172,6 +172,9 @@ interface GameMetrics {
   revoltsToRebels: number;
   capitalsMoved: number;
   capitalsChosen: number;
+  bigCapitalFalls: number;
+  bigCapitalKept: number;
+  revoltsAfterFall: number;
   rebelCities: number;
   restlessTurns: number;
   riots: number;
@@ -341,6 +344,9 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "revoltsToRebels", label: "...going over to the rebels" },
   { key: "capitalsMoved", label: "Capitals moved after a fall" },
   { key: "capitalsChosen", label: "Capitals moved by choice" },
+  { key: "bigCapitalFalls", label: "Capitals lost by factions of 6+ cities" },
+  { key: "bigCapitalKept", label: "...their cities still held 20 turns on, %" },
+  { key: "revoltsAfterFall", label: "Revolts within 10 turns of a capital's fall" },
   { key: "rebelCities", label: "Rebel cities at the end" },
   { key: "restlessTurns", label: "AI city-turns Restless/Uneasy, %" },
   { key: "unrestTurns", label: "AI city-turns in Unrest, %" },
@@ -432,6 +438,12 @@ async function runWorker(): Promise<void> {
   const garrisons: number[] = [];
   const conqueredGarrisons: number[] = [];
   const takenOn = new Map<string, number>();
+  // Capitals lost (not moved by choice): who lost one, when, and how many cities it held just before.
+  const falls: { faction: string; round: number; before: number }[] = [];
+  const cityCountsByRound: Record<string, number>[] = [];
+  const lastFall = new Map<string, number>();
+  let capitalsBefore: Record<string, string> | null = null;
+  let revoltsAfterFall = 0;
 
   // Events (versions before them show 0): harvests and rebel armies, read from the log as it grows.
   const events = { good: 0, poor: 0, risen: 0, took: 0, destroyed: 0, lifetimes: [] as number[] };
@@ -543,6 +555,22 @@ async function runWorker(): Promise<void> {
       if (s.turn === 25) [diplomacy.fought25, diplomacy.atWar25] = [diplomacy.fought.size, pairsAtWar(s)];
       readLog(s);
       watchRebels(s);
+      {
+        const counts: Record<string, number> = {};
+        const capitals: Record<string, string> = {};
+        for (const c of Object.values(s.cities)) {
+          counts[c.owner] = (counts[c.owner] ?? 0) + 1;
+          if (c.isCapital) capitals[c.owner] = c.id;
+        }
+        for (const [faction, id] of Object.entries(capitalsBefore ?? {})) {
+          if (faction === "rebels" || s.cities[id].owner === faction) continue;
+          lastFall.set(faction, s.turn);
+          const before = cityCountsByRound[cityCountsByRound.length - 1]?.[faction] ?? 0;
+          if (before >= 6) falls.push({ faction, round: cityCountsByRound.length, before });
+        }
+        cityCountsByRound.push(counts);
+        capitalsBefore = capitals;
+      }
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
       if (s.turn === 30) fighting.early = Object.values(s.cities).filter((c) => firstOwners![c.id] !== c.owner).length;
       if (s.turn === 30) carthage30 = Object.values(s.cities).filter((c) => c.owner === "carthage").length;
@@ -660,7 +688,12 @@ async function runWorker(): Promise<void> {
       if (action.type === "settleCity") takenOn.set(action.cityId, after.turn);
       for (const entry of after.log) {
         if (entry.id < before.nextLogNumber) continue;
-        if (entry.text.includes(" revolted against ")) order.revolts++;
+        if (entry.text.includes(" revolted against ")) {
+          order.revolts++;
+          const city = Object.values(before.cities).find((c) => entry.text.startsWith(`${c.name} revolted against `));
+          const fell = city ? lastFall.get(city.owner) : undefined;
+          if (fell !== undefined && entry.turn - fell <= 10) revoltsAfterFall++;
+        }
         if (entry.text.includes("The garrison put it down")) order.putDown++;
         if (entry.text.includes(" and returned to ")) order.returned++;
         if (entry.text.includes(" and declared for no one")) order.toRebels++;
@@ -961,6 +994,12 @@ async function runWorker(): Promise<void> {
     revoltsToRebels: order.toRebels,
     capitalsMoved: order.capitals,
     capitalsChosen: order.chosen,
+    bigCapitalFalls: falls.length,
+    bigCapitalKept: Math.round(median(falls.map((f) => {
+      const later = cityCountsByRound[Math.min(cityCountsByRound.length - 1, f.round + 20)]?.[f.faction] ?? 0;
+      return (100 * Math.min(later, f.before)) / f.before;
+    }))),
+    revoltsAfterFall,
     rebelCities: cities.filter((c) => c.owner === "rebels").length,
     restlessTurns: percent(order.restless, order.cityTurns),
     riots: order.riots,

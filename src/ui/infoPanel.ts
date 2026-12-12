@@ -223,6 +223,7 @@ export function orderFact(input: InfoPanelInput, city: City): string {
   part(`${TAX_RATES[city.taxRate].name} taxes`, t.taxes);
   part("Capital", t.capital);
   part("Conquered", t.conquered);
+  part("Capital fell", t.capitalFell);
   part("Revolt put down", t.cowed);
   part(t.harvest > 0 ? "Good harvest" : "Poor harvest", t.harvest);
   part("Siege", t.siege);

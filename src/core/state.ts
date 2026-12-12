@@ -31,6 +31,8 @@ export interface Faction {
   gold: number;
   /** The turn it last held a triumph (GENERALS.triumph): every city's order bonus fades from then. Absent: never. */
   triumphOn?: number;
+  /** The turn its capital last fell (ORDER.capitalFell): every city's order malus fades from then. Absent: never. */
+  capitalFellOn?: number;
   /** Its ruling family, whose young men come of age as generals (systems/generals.ts, familyComesOfAge). None: they take its culture's names. */
   family?: FactionFamily;
 }
