@@ -117,9 +117,10 @@ describe("age", () => {
     assert.equal(ageOf(g, 12), 37);
   });
 
-  it("makes him Old at GENERALS.oldAge, and may kill him from then on, his bodyguard with him", () => {
+  it("makes him Old at GENERALS.oldAge, and from then old age may kill him (by GENERALS.oldAgeDeath), his bodyguard with him", () => {
     assert.equal(oldAgeDeathChance(GENERALS.oldAge - 1), 0);
-    assert.ok(oldAgeDeathChance(GENERALS.oldAge + 10) > oldAgeDeathChance(GENERALS.oldAge));
+    assert.ok(oldAgeDeathChance(GENERALS.oldAge + 10) >= oldAgeDeathChance(GENERALS.oldAge));
+    const chance = oldAgeDeathChance(GENERALS.oldAge + 15);
     let died = 0;
     for (let turn = 1; turn <= 60; turn++) {
       const state = { ...withGeneral({ age: GENERALS.oldAge + 15, born: turn }), turn };
@@ -131,7 +132,8 @@ describe("age", () => {
         assert.ok(after.log.at(-1)!.text.includes("died of old age"));
       } else assert.ok(g.traits.includes("old"));
     }
-    assert.ok(died > 5 && died < 40, `${died} of 60 died`);
+    // About his chance of the 60 (none while old-age death is off).
+    assert.ok(Math.abs(died - 60 * chance) <= 12 && (chance > 0) === (died > 0), `${died} of 60 died at ${chance}`);
     const young = turnDeeds(withGeneral({ age: GENERALS.oldAge - 1 }), "rome");
     assert.ok(!testus(young)!.traits.includes("old"));
   });

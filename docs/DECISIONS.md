@@ -1313,6 +1313,44 @@ so.
     8 → 8, AI income −7% / +59% (garrison income's ranges overlap almost entirely,
     198–736 vs 215–778, as in other recent measures). No invalid orders or AI debt.
 
+- **Generals earn names; they age; history's generals start (2026-12-12)** (steps 2–3 of
+  the generals as characters proposal). The user's picks:
+  - seven deed traits now, with Honoured and Resentful waiting for step 5 (triumphs, passed over);
+  - historical generals at the start only: the proposal's five plus Ptolemy IV and Syphax;
+  - no Command protection in battle yet;
+  - old-age death in, balanced later.
+  - **Deeds** (`GENERALS.deeds`, `noteBattle`, `noteWithdrawal`, `noteFate`, `turnDeeds`): each a
+    one-time change to his stats, earned once. Rolls are seeded per general and turn (`mix`),
+    not drawn from the battle's dice, so battles play out as before. Counters live on the
+    general (`deeds`), so `SAVE_VERSION` 11.
+  - **Age:** a new general is 25–40, a turn is a year, Old at 55, then death of old age at 4%
+    +2% a year.
+  - **Historical generals** replace the random starting general where the scenario names one
+    (`ScenarioFaction.general`). Ages are from birth years; Scipio's and Syphax's are estimates.
+  - **Swept** (8 seeds × 100 turns, normal / `--garrison`): Veteran at 4 / 5 / 7 wins, Idle at
+    8 / 12 / 20 turns, old-age death halved. Idle at 12 made 35% of AI generals Idle (they
+    park in capitals) and 55% carry a bad trait; at 20, 0% and 31 / 11%. Ambitious never
+    fired at 8 turns away, so it was cut to 5 (1 a game). Shipped, against master:
+
+    | Measure | Master | Shipped |
+    |---|---|---|
+    | Deed traits a game (Renowned, Veteran, Timid, Butcher, Just, Idle, Ambitious) | — | 3, 7, 7, 10, 9, 11, 1 / 2, 6, 7, 9, 8, 10, 1 |
+    | AI generals with a bad trait at the end | — | 31 / 11% |
+    | Generals dead of old age a game | — | 27 / 26 |
+    | Generals risen / alive at the end | 37 / 21, 37 / 17 | 51 / 7, 48 / 5 |
+    | A fallen general's lifetime, median | 10 / 9 | 19 / 21 |
+    | Cities not with first owner; factions fallen | 40 / 39; 9 / 9 | 43 / 40; 10 / 9 |
+    | AI ms per action | 213 / 212 | 209 / 204 |
+
+    No invalid AI orders, stuck turns or debt.
+  - **Not balanced: old age thins the generals.** The proposal's note that few generals would
+    live to old age held for the ones killed in battle, but master ends with about 20 alive,
+    and in a 100-year game every survivor reaches 55. A new general rises only from a win with
+    a free slot, so factions end with about a third as many. Halving the death chance barely
+    helps (25 deaths), and switching it off left 130-year-olds and most AI generals Idle. The
+    user kept death in, to balance later. Options measured or proposed: a successor rising in
+    the dead man's army, later and gentler aging, or generals rising more readily.
+
 - **Generals have two hit points; bodyguards no longer outride the pursuit**
   (`GENERALS.hitPoints` 2, `General.wounds`; the player, 2026-12-10). Generals died too
   easily to become characters, and lone bodyguards escaping every rout were annoying to
@@ -2375,6 +2413,8 @@ in detail, and `npm run levers` covers the economy.
 
 ## Backlog and known issues
 
+- Old age thins the generals: ~26 die of it a game and factions end with a third as many
+  (Generals, "Generals earn names; they age"). To balance.
 - The AI doesn't single out the player as such; it targets whoever is
   cheapest to take, and gangs up on the leader (most cities), player or not.
 - Territory can straddle a sea crossing (cosmetic).

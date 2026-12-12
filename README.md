@@ -588,6 +588,18 @@ most. Retraining's recruits dilute experience in proportion, and merged regiment
 share theirs out by soldiers.
 
 **Generals.** Every faction starts with one general, in its capital's army.
+Seven start with the man history gives them in 218 BC (the rest roll one):
+
+| Faction | General | Age | Command / Authority / Loyalty | Trait |
+|---|---|---|---|---|
+| Rome | Publius Cornelius Scipio, consul | about 50 | 5 / 6 / 9 | Wary |
+| Carthage | Hannibal Barca | 29 | 8 / 7 / 9 | Swift |
+| Macedon | Philip V, king | 20 | 5 / 6 / 10 | Swift |
+| Greeks | Aratus of Sicyon | 53 | 3 / 7 / 8 | Wary |
+| Seleucids | Antiochus III, king | 23 | 5 / 6 / 10 | Besieger |
+| Egypt | Ptolemy IV, king | 26 | 3 / 5 / 10 | Wary |
+| Numidia | Syphax, king | about 32 | 5 / 5 / 10 | Swift |
+
 When an army without a general wins a battle, a **general** may
 rise to lead it. Your faction can have one general per city it holds, and the
 chance is highest while few of those places are filled: 70% after an even
@@ -637,7 +649,7 @@ doesn't gain a new one from it.
 |-----------|---------------|--------|
 | Command   | 1–3 | Per point, his army deals 1.5% more in melee and takes 1.5% less when defending; it also adds to his steadying (above) |
 | Authority | 1–3 | +1 order per point in your city his army stands in; his regiments gain 1 more experience point from a battle for every 5 points |
-| Loyalty   | 5–8 | Never changes. At 8 or more he refuses every bribe; below 8, each point less makes him likelier to take one (see Diplomacy) |
+| Loyalty   | 5–8 | At 8 or more he refuses every bribe; below 8, each point less makes him likelier to take one (see Diplomacy). Only Ambitious changes it |
 
 He also starts with one **trait**, and each battle his side wins may teach
 him something: a trait he hasn't got, or a point of Command or Authority,
@@ -665,6 +677,24 @@ for the order of a city wherever he stands in it, leading or not):
 | Besieger    | Walls count 15% less when his army storms a city |
 | Wary        | His army loses 40% fewer soldiers while fleeing |
 | Scarred     | From his first wound: 1 less Command, 1 more Authority |
+
+**Deeds.** What he does gives him a name, good or bad, each once: a change to
+his stats when he earns it, listed with his traits.
+
+| Trait     | Earned when | Chance | Change |
+|-----------|-------------|--------|--------|
+| Renowned  | He wins against an enemy at least 1.2 times his side's strength | 50% | +1 Command, +1 Authority |
+| Veteran   | He wins his 5th battle | Always | +1 Command |
+| Timid     | His army flees for the 3rd time (routed, or withdrawn from an attack) | Always | −2 Command |
+| Butcher   | His army takes a city you enslave or put to the sword | 50% | +1 Command, −2 Authority |
+| Just      | His army takes a city you occupy | 25% | +1 Authority |
+| Idle      | 20 turns in a row in one of your cities, without a battle | Always | −1 Command |
+| Ambitious | 5 turns in a row outside your land, with 2 wins in that time | Always | −2 Loyalty, +1 Authority |
+
+**Age.** A new general is 25 to 40, and a turn is a year: his card shows his
+age. At 55 he's **Old** (1 less Command, 1 more Authority), and from then he
+may die of old age at the start of each of your turns: 4% at 55, 2% more each
+year after (16% at 61), his bodyguard with him.
 
 **Merging.** Damaged regiments of the same type and tier can be merged into fuller
 ones: 120 and 140 Spearmen become 180 and 80. Full regiments are left alone.

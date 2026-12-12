@@ -7,6 +7,11 @@
 - **Step 1 built (2026-12-10):** the three stats, Fierce / Stubborn / Drillmaster folded into
   Command and Authority, and Scarred (rules in `README.md`, Generals; numbers in
   `docs/DECISIONS.md`, "Generals have three stats"). Steps 2–5 are still to agree and build.
+- **Steps 2–3 built (2026-12-12):** traits from deeds (seven of the nine: Honoured and
+  Resentful wait for step 5), age and death of old age, and historical generals at the start
+  (the five here plus Ptolemy IV and Syphax; the start only, choice 2a). High Command doesn't
+  protect a general yet: lifetimes are measured first. Rules in `README.md` (Generals);
+  numbers in `docs/DECISIONS.md` ("Generals earn names; they age"). Steps 4–5 still to build.
 - **Builds on:** generals' two hit points (built: `docs/DECISIONS.md`, "Generals have two
   hit points").
 - **Replaces:** the Generals and politics proposal (triumphs and ambition). Its triumph is
