@@ -378,6 +378,8 @@ async function runWorker(): Promise<void> {
   const root = option("root")!;
   const load = (path: string) => import(pathToFileURL(join(root, "build", path)).href);
   const { simulate } = await load("tools/simulation.js");
+  // Turns a year: 1 before the calendar had seasons.
+  const turnsPerYear: number = (await load("src/data/gameSetup.js")).GAME_SETUP.turnsPerYear ?? 1;
   const cities_ = await load("src/systems/cities.js");
   // The map's context, handed over as the game starts (see prepare below).
   let ctx: unknown;
@@ -921,7 +923,7 @@ async function runWorker(): Promise<void> {
         idleShare: percent(aiGenerals.filter((g) => g.traits.includes("idle")).length, aiGenerals.length),
         oldAgeDeaths,
         familyComeOfAge,
-        oldestGeneral: Math.max(0, ...everyGeneral.map((g) => g.age + state.turn - g.born)),
+        oldestGeneral: Math.max(0, ...everyGeneral.map((g) => g.age + Math.floor((state.turn - g.born) / turnsPerYear))),
         carthage30,
         carthageEnd: Object.values(state.cities).filter((c) => c.owner === "carthage").length,
       };

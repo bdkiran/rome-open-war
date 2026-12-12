@@ -130,7 +130,7 @@ export const GENERALS = {
     timid: { flights: 3, chance: 1, change: { command: -2 } },
     butcher: { chance: 0.5, change: { command: 1, authority: -2 } },
     just: { chance: 0.25, change: { authority: 1 } },
-    idle: { turns: 20, chance: 1, change: { command: -1 } },
+    idle: { turns: 30, chance: 1, change: { command: -1 } },
     ambitious: { turns: 5, wins: 2, chance: 1, change: { loyalty: -2, authority: 1 } },
   },
   /** A new general's age, both ends included (turns are years, so he ages one a turn). */
@@ -152,7 +152,7 @@ export const GENERALS = {
    * at an age in `age`. He joins the army in its capital (systems/generals.ts,
    * familyComesOfAge). A faction raises generals otherwise only from wins.
    */
-  family: { chance: 0.1, age: [18, 25] as readonly [number, number] },
+  family: { chance: 0.05, age: [18, 25] as readonly [number, number] },
 } as const;
 
 /** Each trait's name, and what it does in a few words (for the army card's tooltips). */

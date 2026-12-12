@@ -148,8 +148,8 @@ to look at the map, but no more orders go through, or play again.
   some regiments unticked to split the army; move onto a friendly army to
   merge
 - End turn with the button in the bar's corner or Enter. Each turn is a
-  year, from 218 BC: the top-left panel, the report screen and battle results show the
-  year (the turn number is in its tooltip)
+  season, two a year (summer, then winter), from 218 BC: the top-left panel, the
+  report screen and battle results show the year (the turn number is in its tooltip)
 - **Saving.** The game saves itself at the start of each of your turns
   (the autosave); **Continue** on the start screen picks it up. The Overview's
   **Game** tab saves to one of 3 slots (on your turn), loads the
@@ -688,13 +688,21 @@ his stats when he earns it, listed with his traits.
 | Timid     | His army flees for the 3rd time (routed, or withdrawn from an attack) | Always | −2 Command |
 | Butcher   | His army takes a city you enslave or put to the sword | 50% | +1 Command, −2 Authority |
 | Just      | His army takes a city you occupy | 25% | +1 Authority |
-| Idle      | 20 turns in a row in one of your cities, without a battle | Always | −1 Command |
+| Idle      | 30 turns (15 years) in a row in one of your cities, without a battle | Always | −1 Command |
 | Ambitious | 5 turns in a row outside your land, with 2 wins in that time | Always | −2 Loyalty, +1 Authority |
 
-**Age.** A new general is 25 to 40, and a turn is a year: his card shows his
-age. At 55 he's **Old** (1 less Command, 1 more Authority), and from then he
-may die of old age at the start of each of your turns: 4% at 55, 2% more each
-year after (16% at 61), his bodyguard with him.
+**Age.** A new general is 25 to 40, and two turns make a year: his card shows
+his age. At 55 he's **Old** (1 less Command, 1 more Authority), and from then he
+may die of old age at the start of each of your turns: 4% at 55, 2% more for
+each year after (16% at 61), his bodyguard with him.
+
+**Family.** While you have a general's place free, a young man of your
+family may **come of age** at the start of each of your turns (5% a turn):
+a general of 18 to 25, with a new general's stats and trait. He joins the
+army in your capital, or forms one there; if that army is full, he goes to
+your largest city with room. Factions that start with a historical general
+draw his kin first (Hannibal's brothers Hasdrubal and Mago, Philip V's sons
+Perseus and Demetrius…), then their culture's names.
 
 **Merging.** Damaged regiments of the same type and tier can be merged into fuller
 ones: 120 and 140 Spearmen become 180 and 80. Full regiments are left alone.
