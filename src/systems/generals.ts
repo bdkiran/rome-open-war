@@ -282,7 +282,7 @@ function learnTrait(state: GameState, rng: Rng, regimentId: string): GameState {
 }
 
 /** A general's stats changed by `by`, each kept within 0 and GENERALS.statCap. */
-function adjusted(general: General, by: Partial<Record<GeneralStat, number>>): General {
+export function adjusted(general: General, by: Partial<Record<GeneralStat, number>>): General {
   const clamp = (n: number) => Math.max(0, Math.min(GENERALS.statCap, n));
   return {
     ...general,
@@ -366,7 +366,7 @@ export function deedsOf(general: General): GeneralDeeds {
 }
 
 /** Changes the general in bodyguard `regimentId` (wherever his army is), or nothing if he's gone. */
-function updateGeneral(state: GameState, regimentId: RegimentId, change: (g: General) => General): GameState {
+export function updateGeneral(state: GameState, regimentId: RegimentId, change: (g: General) => General): GameState {
   for (const army of Object.values(state.armies)) {
     const r = army.regiments.find((x) => x.id === regimentId);
     if (!r?.general) continue;

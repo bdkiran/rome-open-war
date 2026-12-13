@@ -4,6 +4,7 @@ import { continueMarches, payUpkeep, refreshMovement } from "@/systems/armies.js
 import { progressConstruction } from "@/systems/buildings.js";
 import { replenishBodyguards, turnDeeds } from "@/systems/generals.js";
 import { holdTriumphs, rebellions } from "@/systems/loyalty.js";
+import { drawCards } from "@/systems/generalEvents.js";
 import { refillMercenaries } from "@/systems/mercenaries.js";
 import { processRecruitment } from "@/systems/recruitment.js";
 import { processCities } from "@/systems/cities.js";
@@ -61,6 +62,8 @@ function endFactionTurn(ctx: GameContext, state: GameState, factionId: FactionId
   next = processRecruitment(ctx, next, factionId);
   next = processSieges(ctx, next, factionId);
   next = processEvents(ctx, next, factionId);
+  // Generals may draw an event card: its order counts this turn, and a card that costs Loyalty can lead to a rebellion below.
+  next = drawCards(ctx, next, factionId);
   next = processOrder(ctx, next, factionId);
   // Generals in the capital may hold a triumph; then the disloyal may rebel.
   next = rebellions(ctx, holdTriumphs(next, factionId), factionId);

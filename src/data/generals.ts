@@ -10,7 +10,12 @@ import type { Culture } from "@/data/cultures.js";
 export type GeneralTrait =
   | "swift" | "besieger" | "wary" | "scarred"
   // From deeds (DEED_TRAITS), and Old from age: each a one-time change to his stats.
-  | "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious" | "honoured" | "resentful" | "old";
+  | "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious" | "honoured" | "resentful" | "old"
+  // From the event deck (data/generalEvents.ts).
+  | EventTrait;
+
+/** The traits event cards give (data/generalEvents.ts), each a one-time change to his stats (GENERALS.eventTraits). */
+export type EventTrait = "drunkard" | "pious" | "popular" | "corrupt" | "learned";
 
 /** The traits a general earns from what he does (see GENERALS.deeds), each a one-time change to his stats. */
 export type DeedTrait = "renowned" | "veteran" | "timid" | "butcher" | "just" | "idle" | "ambitious" | "honoured" | "resentful";
@@ -172,6 +177,14 @@ export const GENERALS = {
    * familyComesOfAge). A faction raises generals otherwise only from wins.
    */
   family: { chance: 0.05, age: [18, 25] as readonly [number, number] },
+  /** What each trait from the event deck does to his stats, once (undone if a card takes it away). */
+  eventTraits: {
+    drunkard: { command: -1 },
+    pious: { authority: 1 },
+    popular: { authority: 1, loyalty: -1 },
+    corrupt: { loyalty: -1 },
+    learned: { command: 1 },
+  } as Record<EventTrait, Partial<Record<GeneralStat, number>>>,
 } as const;
 
 /** Each trait's name, and what it does in a few words (for the army card's tooltips). */
@@ -189,11 +202,16 @@ export const TRAIT_INFO: Record<GeneralTrait, { name: string; effect: string }> 
   ambitious: { name: "Ambitious", effect: `Long away, winning: ${change(GENERALS.deeds.ambitious.change)}.` },
   honoured: { name: "Honoured", effect: `Held a triumph: ${change(GENERALS.deeds.honoured.change)}.` },
   resentful: { name: "Resentful", effect: `Passed over for a younger man: ${change(GENERALS.deeds.resentful.change)}.` },
+  drunkard: { name: "Drunkard", effect: `Fond of wine: ${change(GENERALS.eventTraits.drunkard)}.` },
+  pious: { name: "Pious", effect: `Keeps the gods: ${change(GENERALS.eventTraits.pious)}.` },
+  popular: { name: "Popular", effect: `His soldiers' darling: ${change(GENERALS.eventTraits.popular)}.` },
+  corrupt: { name: "Corrupt", effect: `Dips into the pay chest: ${change(GENERALS.eventTraits.corrupt)}.` },
+  learned: { name: "Learned", effect: `Has studied the great campaigns: ${change(GENERALS.eventTraits.learned)}.` },
   old: { name: "Old", effect: `Past ${GENERALS.oldAge}: ${change(GENERALS.old)}; may die of old age any year.` },
 };
 
 /** "+1 Command, −2 Authority". */
-function change(by: Partial<Record<GeneralStat, number>>): string {
+export function change(by: Partial<Record<GeneralStat, number>>): string {
   const names: Record<GeneralStat, string> = { command: "Command", authority: "Authority", loyalty: "Loyalty" };
   return (Object.keys(names) as GeneralStat[]).filter((k) => by[k]).map((k) => `${by[k]! > 0 ? "+" : "−"}${Math.abs(by[k]!)} ${names[k]}`).join(", ");
 }

@@ -35,8 +35,8 @@ export interface OrderBreakdown {
   conquered: number;
   /** The bonus for a revolt put down, fading since. */
   cowed: number;
-  /** The last good (+) or poor (−) harvest, fading since (systems/events.ts). */
-  harvest: number;
+  /** The last event's mark: a good (+) or poor (−) harvest (systems/events.ts), or a general's card (systems/generalEvents.ts), fading since. */
+  event: number;
   siege: number;
   /** Tiles from its owner's capital. */
   tilesFromCapital: number;
@@ -94,8 +94,8 @@ export function cowedBonus(state: GameState, city: City): number {
   return fading(state, city.cowedOn, ORDER.cowed.points, ORDER.cowed.fadeTurns);
 }
 
-/** What's left of the last harvest's mark on order: it fades evenly over EVENTS.harvest.fadeTurns. */
-export function harvestOrder(state: GameState, city: City): number {
+/** What's left of the last event's mark on order (a harvest or a general's card): it fades evenly over EVENTS.harvest.fadeTurns. */
+export function eventOrder(state: GameState, city: City): number {
   return city.eventOrder ? fading(state, city.eventOrder.turn, city.eventOrder.points, EVENTS.harvest.fadeTurns) : 0;
 }
 
@@ -139,7 +139,7 @@ export function cityOrder(ctx: GameContext, state: GameState, city: City, assume
     capital: city.isCapital ? ORDER.capital : 0,
     conquered: conquestMalus(state, city),
     cowed: cowedBonus(state, city),
-    harvest: harvestOrder(state, city),
+    event: eventOrder(state, city),
     siege: city.besiegedBy ? ORDER.siege : 0,
     distance: city.isCapital ? 0 : distanceMalus(tilesFromCapital),
     garrison: garrisonOrder(soldiers, city.population),

@@ -200,7 +200,7 @@ describe("squalor", () => {
     assert.equal(t.squalor, ORDER.squalor.worst[2]);
     assert.equal(t.temples, 0);
     assert.equal(t.total, Math.round(Math.max(0, Math.min(100, t.sum))));
-    assert.equal(t.sum, t.base + t.taxes + t.capital + t.conquered + t.cowed + t.harvest + t.siege + t.distance + t.garrison + t.squalor + t.temples);
+    assert.equal(t.sum, t.base + t.taxes + t.capital + t.conquered + t.cowed + t.event + t.siege + t.distance + t.garrison + t.squalor + t.temples);
     const templed = withCity(state, capua, { buildings: { ...state.cities[capua.id].buildings, temple: 2 } });
     const after = cityOrder(ctx, templed, templed.cities[capua.id]);
     assert.equal(after.temples, BUILDING_EFFECTS.templeOrder[2]);
