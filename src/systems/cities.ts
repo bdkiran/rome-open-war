@@ -753,7 +753,7 @@ export function eliminateIfDefeated(state: GameState, factionId: FactionId): Gam
     Object.entries(state.relations).map(([key, r]) => [key, key.split("|").includes(factionId) ? { ...r, alliance: false, trade: false } : r]),
   );
   let next = updateFaction({ ...state, armies, scouts, fleets, cities, diplomats, offers, relations }, factionId, (f) => ({ ...f, alive: false }));
-  next = addLog(next, `${faction.name} has fallen.`, { kind: "war", factions: [factionId], major: true, chronicle: true });
+  next = addLog(next, `${faction.name} fell: its last city is lost.`, { kind: "war", factions: [factionId], major: true, chronicle: true });
   for (const city of freed) next = addLog(next, `The siege of ${city.name} is over.`, { kind: "siege", factions: [city.owner] });
   return next;
 }

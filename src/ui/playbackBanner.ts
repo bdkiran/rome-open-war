@@ -11,9 +11,9 @@ export interface BannerText {
  * at Capua", then "Capua falls to Carthage", "Capua holds" or "Victory for
  * Carthage near Messana"), a siege laid ("Croton besieged by Carthage") or a
  * city taken without a battle ("Croton falls to Carthage"), or an army
- * withdrawing from an attack ("Rome withdraws before Carthage"). Null for a plain
- * move. No verb follows a faction's name: some are plural (Greeks, Gauls) and
- * some only look it (Pontus).
+ * withdrawing from an attack ("Rome fell back before Carthage"). Null for a plain
+ * move. No present-tense verb follows a faction's name: some are plural (Greeks,
+ * Gauls) and some only look it (Pontus). The same holds for all game text.
  */
 export function describeStep(before: GameState, after: GameState): BannerText | null {
   const name = (id: FactionId) => getFaction(after, id)?.shortName ?? "an enemy";
@@ -31,7 +31,7 @@ export function describeStep(before: GameState, after: GameState): BannerText | 
     return { during, outcome };
   }
   const answered = before.pendingAttack;
-  if (answered && !after.pendingAttack) return { during: null, outcome: `${name(answered.defender)} withdraws before ${name(answered.attacker)}` };
+  if (answered && !after.pendingAttack) return { during: null, outcome: `${name(answered.defender)} fell back before ${name(answered.attacker)}` };
   for (const city of Object.values(after.cities)) {
     const old = before.cities[city.id];
     if (!old) continue;

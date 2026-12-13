@@ -38,18 +38,18 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
   el.endTurnNumber.textContent = year;
   el.endTurnNumber.title = `Turn ${state.turn}`;
   el.endTurnLabel.textContent = playerTurn || outcome ? "End turn" : `${current.shortName}'s turn`;
-  el.endTurnButton.title = playerTurn ? "End turn (Enter)" : `${current.name} is taking its turn.`;
+  el.endTurnButton.title = playerTurn ? "End turn (Enter)" : `Waiting for ${current.name}.`;
   const holding = state.victory.holding;
   const holder = holding ? getFaction(state, holding.factionId) : undefined;
   if (outcome?.kind === "defeat") {
-    el.turnStatus.textContent = outcome.winner && outcome.winner.reason !== "conquest" ? `${outcome.winner.faction.name} has won.` : `${outcome.faction.name} has fallen.`;
+    el.turnStatus.textContent = outcome.winner && outcome.winner.reason !== "conquest" ? `Victory for ${outcome.winner.faction.name}.` : `${outcome.faction.name} fell.`;
   } else if (outcome?.kind === "victory") {
     el.turnStatus.textContent =
       outcome.reason === "keyCities" ? "Victory. The key cities are yours." : "Victory. Every rival has fallen.";
   } else if (holding && holder) {
     // Someone is counting down to a key-city win: say so every turn until it's over.
     const mine = holder.id === humanId;
-    el.turnStatus.textContent = `${mine ? "You win" : `${holder.shortName} wins`} after ${mine ? "your" : "its"} turn in ${formatYear(keyCityWinTurn(holding.since))} unless ${mine ? "you fall" : "it falls"} below ${VICTORY.keyCitiesNeeded} key cities.`;
+    el.turnStatus.textContent = `${mine ? "You win" : `Victory for ${holder.shortName}`} after ${mine ? "your" : "their"} turn in ${formatYear(keyCityWinTurn(holding.since))} unless ${mine ? "you fall" : "they fall"} below ${VICTORY.keyCitiesNeeded} key cities.`;
   } else el.turnStatus.textContent = "";
   el.turnStatus.hidden = el.turnStatus.textContent === "";
   el.endTurnButton.disabled = !playerTurn;

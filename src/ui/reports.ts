@@ -144,6 +144,7 @@ export function renderReportScreen(state: GameState, unread: readonly Report[], 
 /** Each kind's heading in the report screen. */
 const TITLES: Record<LogKind, string> = {
   battle: "Battle",
+  general: "Generals",
   siege: "Siege",
   city: "Cities",
   construction: "Construction",
@@ -154,6 +155,7 @@ const TITLES: Record<LogKind, string> = {
 /** Each kind's mark, drawn in a 16 × 16 box: small in the tokens, large in the screen's picture. */
 const MARKS: Record<LogKind, string> = {
   battle: `<path d="M3 3 L13 13 M13 3 L3 13 M2 11 L5 14 M11 14 L14 11"/>`,
+  general: `<path d="M8 14 C3.5 12 2.5 7 4 3 M8 14 C12.5 12 13.5 7 12 3 M4 6 L2.5 5.5 M4.6 9 L3 9.2 M6 11.6 L4.8 12.4 M12 6 L13.5 5.5 M11.4 9 L13 9.2 M10 11.6 L11.2 12.4"/>`,
   siege: `<path d="M4 14 V6 H6 V4 H8 V6 H10 V4 H12 V6 V14 Z M7 14 V11 H9 V14"/>`,
   city: `<path d="M4 14 V2 M4 3 H12 L10 5.5 L12 8 H4"/>`,
   construction: `<path d="M3 13 L9 7 M8 3 L13 8 L11 10 L6 5 Z"/>`,

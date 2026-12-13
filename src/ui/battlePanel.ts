@@ -165,7 +165,7 @@ export function showDefencePanel(
   const chance = Math.round((1 - odds.winChance) * 100);
   const verdict = chance >= 65 ? "good" : chance >= 35 ? "even" : "poor";
 
-  el.title.textContent = `${attacker?.shortName ?? "The enemy"} attacks ${preview.place}`;
+  el.title.textContent = `Attack by ${attacker?.shortName ?? "the enemy"} ${preview.place}`;
   const theirNotes = [preview.armies > 1 ? `${preview.armies} armies attacking together` : ""].filter(Boolean);
   const yourNotes = [
     preview.defendingArmies > 1 ? `${preview.defendingArmies} armies defending together` : "",

@@ -207,7 +207,7 @@ export function applyAction(ctx: GameContext, state: GameState, factionId: Facti
 function perform(ctx: GameContext, state: GameState, factionId: FactionId, action: Action): ActionResult {
   // Once the game is won, the map can still be looked at, but nothing more happens.
   const won = winner(state);
-  if (won) return { ok: false, reason: `The game is over: ${won.faction.name} has won.` };
+  if (won) return { ok: false, reason: `The game is over: victory for ${won.faction.name}.` };
   // An attack waiting on its defender: nothing else happens until it answers.
   const pending = state.pendingAttack;
   if (pending) {

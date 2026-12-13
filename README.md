@@ -139,7 +139,10 @@ to look at the map, but no more orders go through, or play again.
   moves and ordinary cities changing hands aren't reported. What finished in
   your cities comes as two summaries after the rest: Construction (buildings
   completed) and Recruitment (regiments and scouts trained, regiments
-  retrained). A dot marks the unread ones. Click
+  retrained). News of your generals away from the fighting (rising to
+  lead, new traits, coming of age, old age, events) comes under Generals,
+  with a laurel; a general wounded or killed comes with the battle. A dot
+  marks the unread ones. Click
   one to open it in the report screen, with the factions it concerns; the arrows
   step through the others, and the check mark (or Enter) dismisses it and opens
   the next. They last only that turn: ending your turn clears them

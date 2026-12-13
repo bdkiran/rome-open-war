@@ -205,6 +205,7 @@ button.report-token.unread::after { content: ""; position: absolute; top: 3px; r
 button.report-more { --kind: var(--bone-dim); font-size: 14px; font-weight: 700; color: var(--bone); }
 .report-token .report-icon { width: 24px; height: 24px; }
 .report-battle { --kind: #f0806f; }
+.report-general { --kind: #e8d28a; }
 .report-siege { --kind: #e0b54f; }
 .report-city { --kind: #9ccc6f; }
 .report-construction { --kind: #c9b99a; }

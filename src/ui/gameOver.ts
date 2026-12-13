@@ -30,8 +30,8 @@ export function showGameOver(el: GameOverElements, state: GameState, outcome: Ou
     const cities = citiesOf(state, outcome.faction.id).length;
     const how =
       outcome.reason === "keyCities"
-        ? `${name} has held ${VICTORY.keyCitiesNeeded} of the ${keyCities} key cities for ${VICTORY.holdTurns} turns.`
-        : `${name} stands alone. Every rival has fallen.`;
+        ? `${VICTORY.keyCitiesNeeded} of the ${keyCities} key cities held by ${name} for ${VICTORY.holdTurns} turns.`
+        : `Every rival has fallen to ${name}.`;
     el.title.textContent = "Victory";
     el.text.innerHTML = `${how} After ${turns} you hold ${cities} cities and ${formatNumber(factionPopulation(state, outcome.faction.id))} people.`;
   } else {
@@ -40,11 +40,11 @@ export function showGameOver(el: GameOverElements, state: GameState, outcome: Ou
     el.title.textContent = "Defeat";
     if (won && won.reason !== "conquest") {
       const rival = escapeHtml(won.faction.name);
-      el.text.innerHTML = `${rival} has held ${VICTORY.keyCitiesNeeded} of the ${keyCities} key cities for ${VICTORY.holdTurns} turns and wins the game.`;
+      el.text.innerHTML = `${VICTORY.keyCitiesNeeded} of the ${keyCities} key cities held by ${rival} for ${VICTORY.holdTurns} turns: victory for them.`;
     } else {
       el.text.innerHTML =
-        `${escapeHtml(outcome.faction.name)} has fallen after ${turns}.` +
-        (leader ? ` ${escapeHtml(leader.name)} holds ${citiesOf(state, leader.id).length} cities and fights on.` : "");
+        `${escapeHtml(outcome.faction.name)} fell after ${turns}.` +
+        (leader ? ` The strongest left standing: ${escapeHtml(leader.name)}, with ${citiesOf(state, leader.id).length} cities.` : "");
     }
   }
   el.chronicle.innerHTML = chronicleHtml(state, outcome.faction.id);
