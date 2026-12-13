@@ -698,6 +698,27 @@ his stats when he earns it, listed with his traits.
 | Honoured  | He holds a triumph (below) | Always | +2 Loyalty |
 | Resentful | 6 turns in a row in an army led by a younger general | Always | −1 Loyalty |
 
+**Events.** At the end of your turn each general may draw an **event
+card** (5% a turn, about one every 20 turns): a small story that changes his
+traits or stats, your gold, or the order of the city he stands in, told in
+your reports, e.g. "Marcus Varro takes to wine in Capua's taverns: now
+drunkard, −1 Command." Each card comes to a general once, and only when he
+fits it: where he is, his traits, his record, age and Loyalty. Stories chain
+through traits: a Drunkard may brawl in the forum, or swear off wine. A card
+costs gold only if your treasury keeps this turn's upkeep. Its order shows in
+the city's tooltip under the card's name and fades over 4 turns. Cards give
+five traits of their own:
+
+| Trait    | From | Change |
+|----------|------|--------|
+| Drunkard | Taking to wine after 4 idle turns in a city (lost if he swears off it) | −1 Command |
+| Pious    | Sacrificing at a temple | +1 Authority |
+| Popular  | His soldiers hailing him on campaign | +1 Authority, −1 Loyalty |
+| Corrupt  | Dipping into the pay chest on campaign | −1 Loyalty |
+| Learned  | Studying the great campaigns, while under 30 | +1 Command |
+
+The deck's 27 cards are in `src/data/generalEvents.ts`.
+
 **Triumphs.** At the end of your turn, a general whose army stands in your
 capital holds a **triumph** if he has won a battle and has 2 or more traits:
 he's Honoured, and every city of yours gains +10 order, fading over 8 turns.

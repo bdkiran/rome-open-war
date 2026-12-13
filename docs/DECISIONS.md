@@ -1409,6 +1409,44 @@ so.
       threshold sets that share: every general who rolls Loyalty 5 is disloyal.
     - The normal-mode treasury median fell 41%, with wide ranges; the garrisoned one rose 16%.
 
+- **The event deck (2026-12-13)** (step 4, the last, of the generals as characters proposal;
+  `data/generalEvents.ts`, `systems/generalEvents.ts`). The user's picks:
+  - no dilemmas: cards just happen, so nothing blocks a turn and the AI needs no answers;
+  - about one card every 20 turns per general (5% a turn);
+  - cards may move gold and order as well as the general.
+
+  27 cards, each one line of data, drawn at the end of the owner's turn by every general (not
+  only leaders), each at most once in his life, picked by weight among those he fits. Five
+  traits of their own (Drunkard, Pious, Popular, Corrupt, Learned) are one-time stat changes, and
+  losing one (Sober) undoes it. A cost is drawn only while the treasury keeps this turn's
+  upkeep, so no card causes debt. Card order reuses the harvest's `City.eventOrder`, with the
+  card's name as its label. It's rolled before rebellions, so a card that costs Loyalty can
+  tip a general over the same turn.
+  - **Loyalty was rebalanced after the first measure.** Pay chest (Corrupt, −1 Loyalty) fit
+    almost every general, came about 31 times a game and outweighed every raise (about 9).
+    Rebellions went 6 → 9 (open) and 7 → 12 (garrisoned). Now Pay chest needs 2+ turns on
+    campaign, Family pleads comes at Loyalty 6 or under (was 5), and Oath at 7+ (was 8+).
+    Oath anywhere in his own lands, tried on the way, overshot: about 26 raises against 7 losses.
+  - **Measured** (8 seeds, 100 turns, against the fallen-capital branch, open / garrisoned):
+
+    | | Base | First deck | Chosen |
+    |---|---|---|---|
+    | Cards per general-turn, % | – | 4.8 / 4.9 | 4.5 / 4.4 |
+    | Cards drawn a game | – | 123 / 102 | 114 / 108 |
+    | ...changing Loyalty, % | – | 38 / 41 | 29 / 26 |
+    | Rebellions a game | 6 / 7 | 9 / 12 | 6 / 6 |
+    | AI generals disloyal at the end, % | 25 / 18 | 26 / 30 | 15 / 23 |
+    | AI generals' Loyalty at the end | 7 / 6 | 6 / 6 | 7 / 7 |
+    | Gold moved by cards, net a game | – | −1,380 / −1,245 | −705 / −530 |
+
+    Generals alive, old-age deaths, factions fallen and battles stayed within ±20%; AI time
+    per action −1% / +1%; no invalid orders, stuck turns or debt. Missed: garrisoned games end
+    with 23% of AI generals disloyal (18% on the base). The AI's net income at the end is
+    −22% / −34%, while its treasury is +8% / −10% and cards cost all factions together about
+    5–7 gold a turn, so it's read as noise.
+  - **Not built:** dilemmas (cards with a choice; a later step if wanted), and historical
+    generals arriving after the start.
+
 - **Generals have two hit points; bodyguards no longer outride the pursuit**
   (`GENERALS.hitPoints` 2, `General.wounds`; the player, 2026-12-10). Generals died too
   easily to become characters, and lone bodyguards escaping every rout were annoying to
