@@ -171,7 +171,7 @@ describe("harvests", () => {
     assert.equal(city.population, capua.population + Math.min(Math.round(capua.population * 0.05), Math.max(0, room)));
     assert.equal(getFaction(after, capua.owner)!.gold, gold + 20 * capua.buildings.government);
     const order = cityOrder(ctx, after, city);
-    assert.equal(order.harvest, EVENTS.harvest.order);
+    assert.equal(order.event, EVENTS.harvest.order);
     // More people thin the garrison's share, so compare with the order at the new size.
     const grown = cityOrder(ctx, s, { ...capua, population: city.population });
     assert.equal(order.total, Math.min(100, grown.total + EVENTS.harvest.order));
@@ -193,7 +193,7 @@ describe("harvests", () => {
     assert.equal(after.cities[capua.id].population, capua.population - Math.round(capua.population * 0.05));
     assert.equal(getFaction(after, capua.owner)!.gold, 5 - 20 * capua.buildings.government);
     assert.ok(getFaction(after, capua.owner)!.gold < 0, "a poor harvest can put a faction in debt");
-    const fades = [0, 1, 2, 3, 4].map((t) => cityOrder(ctx, { ...after, turn: after.turn + t }, after.cities[capua.id]).harvest);
+    const fades = [0, 1, 2, 3, 4].map((t) => cityOrder(ctx, { ...after, turn: after.turn + t }, after.cities[capua.id]).event);
     assert.deepEqual(fades, [-10, -7.5, -5, -2.5, 0]);
     assert.match(after.log[after.log.length - 1].text, /^Poor harvest at Capua/);
 

@@ -147,6 +147,11 @@ interface GameMetrics {
   idleShare: number;
   oldAgeDeaths: number;
   familyComeOfAge: number;
+  cardsDrawn: number;
+  cardRate: number;
+  cardsLoyalty: number;
+  cardGold: number;
+  eventTraits: number;
   rebellions: number;
   rebellionCities: number;
   triumphs: number;
@@ -326,6 +331,11 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "idleShare", label: "...Idle, %" },
   { key: "oldAgeDeaths", label: "Generals dead of old age" },
   { key: "familyComeOfAge", label: "Family members come of age as generals" },
+  { key: "cardsDrawn", label: "Event cards drawn" },
+  { key: "cardRate", label: "...per general-turn, % ×10" },
+  { key: "cardsLoyalty", label: "...changing Loyalty, %" },
+  { key: "cardGold", label: "...gold they moved, net" },
+  { key: "eventTraits", label: "...traits they gave (Drunkard, Pious, Popular, Corrupt, Learned)" },
   { key: "rebellions", label: "Generals' rebellions" },
   { key: "rebellionCities", label: "...cities they took with them" },
   { key: "triumphs", label: "Triumphs held" },
@@ -521,6 +531,12 @@ async function runWorker(): Promise<void> {
   const DEEDS = ["renowned", "veteran", "timid", "butcher", "just", "idle", "ambitious", "honoured", "resentful", "old"] as const;
   const deedsGained = Object.fromEntries(DEEDS.map((d) => [d, 0])) as Record<(typeof DEEDS)[number], number>;
   let oldAgeDeaths = 0;
+  // Event cards (versions before the deck show 0): each card's line, matched by its text.
+  type Card = { text: string; effect: { trait?: string; stats?: { loyalty?: number }; gold?: number } };
+  const deck: Card[] = await load("src/data/generalEvents.js").then((m) => m.GENERAL_EVENTS.cards, () => []);
+  const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const cardPatterns = deck.map((c) => ({ card: c, re: new RegExp("^" + escape(c.text).replace("\\{general\\}", ".+").replace("\\{place\\}", ".+") + "[:.]") }));
+  const cards = { drawn: 0, loyalty: 0, gold: 0, traits: 0, generalTurns: 0 };
   let familyComeOfAge = 0;
   const loyalty = { rebellions: 0, rebellionCities: 0, triumphs: 0 };
   let carthage30 = 0;
@@ -555,6 +571,9 @@ async function runWorker(): Promise<void> {
       if (s.turn === 25) [diplomacy.fought25, diplomacy.atWar25] = [diplomacy.fought.size, pairsAtWar(s)];
       readLog(s);
       watchRebels(s);
+      if (deck.length > 0 && s.turn >= 5) {
+        cards.generalTurns += Object.values(s.armies).filter((a) => a.owner !== "rebels").reduce((n, a) => n + a.regiments.filter((r) => (r as { general?: object }).general).length, 0);
+      }
       {
         const counts: Record<string, number> = {};
         const capitals: Record<string, string> = {};
@@ -700,6 +719,13 @@ async function runWorker(): Promise<void> {
         if (entry.text.includes(" is rioting: ")) order.riots++;
         if (entry.text.includes(" died of old age at ")) oldAgeDeaths++;
         if (entry.text.includes(" comes of age at ")) familyComeOfAge++;
+        const drawn = cardPatterns.find((p) => p.re.test(entry.text))?.card;
+        if (drawn) {
+          cards.drawn++;
+          if (drawn.effect.stats?.loyalty || drawn.effect.trait === "popular" || drawn.effect.trait === "corrupt") cards.loyalty++;
+          cards.gold += drawn.effect.gold ?? 0;
+          if (drawn.effect.trait) cards.traits++;
+        }
         if (/ rebels against .*: his army of /.test(entry.text)) {
           loyalty.rebellions++;
           if (/ regiments? and .* declare for no one/.test(entry.text)) loyalty.rebellionCities++;
@@ -978,6 +1004,11 @@ async function runWorker(): Promise<void> {
         idleShare: percent(aiGenerals.filter((g) => g.traits.includes("idle")).length, aiGenerals.length),
         oldAgeDeaths,
         familyComeOfAge,
+        cardsDrawn: cards.drawn,
+        cardRate: Math.round((1000 * cards.drawn) / Math.max(1, cards.generalTurns)),
+        cardsLoyalty: percent(cards.loyalty, cards.drawn),
+        cardGold: cards.gold,
+        eventTraits: cards.traits,
         ...loyalty,
         honoured: deedsGained.honoured,
         resentful: deedsGained.resentful,

@@ -133,7 +133,7 @@ take, and asks for gold when it's winning. Offers stay one report with Accept an
 ## Diplomats
 
 Agreed with the player (2026-12-10). Bribing was split out of
-[Generals as characters](generals-as-characters.md), where generals get a Loyalty stat.
+the generals-as-characters proposal (built; see DECISIONS, Generals), where generals got a Loyalty stat.
 
 **Diplomats** are a new kind of agent, like scouts (`data/diplomats.ts`): not a regiment,
 trained in a city with a Market, with upkeep; they move on the map but never fight,
