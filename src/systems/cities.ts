@@ -652,7 +652,25 @@ export function captureCity(state: GameState, cityId: CityId, newOwner: FactionI
     },
   };
   const lost = recordCityLost(captured, city.owner, newOwner);
-  return city.isCapital ? moveCapital(lost, city.owner) : lost;
+  return city.isCapital ? moveCapital(capitalFell(lost, city, newOwner), city.owner) : lost;
+}
+
+/**
+ * A capital has fallen, however it was lost: every city its owner still
+ * holds is shaken (ORDER.capitalFell in systems/order.ts, fading from now).
+ * A second fall restarts the clock rather than adding to it.
+ */
+function capitalFell(state: GameState, city: City, newOwner: FactionId): GameState {
+  if (isRebels(city.owner) || citiesOf(state, city.owner).length === 0) return state;
+  const next = updateFaction(state, city.owner, (f) => ({ ...f, capitalFellOn: state.turn }));
+  const name = getFaction(state, city.owner)?.shortName ?? "Unknown";
+  const factions = isRebels(newOwner) ? [city.owner] : [city.owner, newOwner];
+  return addLog(next, `${city.name} has fallen: ${possessiveName(name)} cities are restless.`, {
+    kind: "war",
+    factions,
+    major: true,
+    chronicle: true,
+  });
 }
 
 /** Notes the turn `loser` lost a city to `winner`: an AI losing cities to an enemy wants peace (see ai/diplomacy.ts). */

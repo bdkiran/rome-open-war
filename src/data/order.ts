@@ -26,6 +26,12 @@ export const ORDER = {
   conquered: -30,
   /** ...fading evenly to nothing over this many turns. */
   conquestFadeTurns: 20,
+  /**
+   * Change in every city a faction still holds when its capital falls
+   * (captured, revolted or lost to a rebel general), fading evenly to nothing
+   * over so many turns. A moved capital doesn't count.
+   */
+  capitalFell: { points: -35, fadeTurns: 10 },
   /** Change while the city is besieged. */
   siege: -15,
   /**

@@ -5,6 +5,7 @@ import { tradeRoutes } from "@/systems/cities.js";
 import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
 import { STANCES } from "@/data/combat.js";
 import { EVENTS } from "@/data/events.js";
+import { GENERAL_EVENTS } from "@/data/generalEvents.js";
 import { MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
 import { ageOf } from "@/systems/generals.js";
@@ -145,7 +146,9 @@ export function brokenRules(state: GameState): string[] {
     }
     if (isRebels(city.owner) && city.unrestTurns !== 0) broken.push(`${at}: rebel ${city.name} counts turns of unrest`);
     const harvest = city.eventOrder;
-    if (harvest && (Math.abs(harvest.points) !== EVENTS.harvest.order || !Number.isInteger(harvest.turn) || harvest.turn > state.turn || harvest.turn < EVENTS.startTurn)) {
+    const card = harvest?.label === undefined ? undefined : GENERAL_EVENTS.cards.find((c) => c.name === harvest.label);
+    if (harvest?.label !== undefined && (!card || card.effect.order !== harvest.points)) broken.push(`${at}: ${city.name} has an event order of ${harvest.points} from ${harvest.label}`);
+    if (harvest && harvest.label === undefined && (Math.abs(harvest.points) !== EVENTS.harvest.order || !Number.isInteger(harvest.turn) || harvest.turn > state.turn || harvest.turn < EVENTS.startTurn)) {
       broken.push(`${at}: ${city.name} has a harvest of ${harvest.points} on turn ${harvest.turn}`);
     }
     if (city.cowedOn !== null && city.cowedOn > state.turn) broken.push(`${at}: ${city.name} was cowed on turn ${city.cowedOn}`);

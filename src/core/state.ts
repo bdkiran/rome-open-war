@@ -31,6 +31,8 @@ export interface Faction {
   gold: number;
   /** The turn it last held a triumph (GENERALS.triumph): every city's order bonus fades from then. Absent: never. */
   triumphOn?: number;
+  /** The turn its capital last fell (ORDER.capitalFell): every city's order malus fades from then. Absent: never. */
+  capitalFellOn?: number;
   /** Its ruling family, whose young men come of age as generals (systems/generals.ts, familyComesOfAge). None: they take its culture's names. */
   family?: FactionFamily;
 }
@@ -74,7 +76,7 @@ export interface City {
   /** The turn the garrison last put down a revolt here, if ever: the cowed bonus fades from then. */
   cowedOn: number | null;
   /** The last harvest's mark on its order (see systems/events.ts), fading from `turn`; null if none yet. */
-  eventOrder: { points: number; turn: number } | null;
+  eventOrder: { points: number; turn: number; label?: string } | null;
   /** Who held the city before it was last captured, if anyone: a revolt hands it back to them. */
   formerOwner: FactionId | null;
   /** The turn it was last conquered, if ever: the conquest malus fades from then. */
@@ -179,6 +181,8 @@ export interface General {
   age: number;
   /** What he's done, for traits from deeds (GENERALS.deeds); none yet if absent. */
   deeds?: GeneralDeeds;
+  /** The event cards he's drawn (data/generalEvents.ts), each at most once; none yet if absent. */
+  cards?: string[];
 }
 
 /** A general's record, counted toward traits from deeds. */

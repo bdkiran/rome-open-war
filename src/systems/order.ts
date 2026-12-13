@@ -2,7 +2,7 @@
  * Public order (numbers in data/order.ts). A city's order is a percentage
  * worked out fresh from its situation whenever it's needed: its taxes, its
  * garrison against its size, whether it's the capital, how recently it was
- * conquered or cowed, its last harvest, a siege, its distance from the capital,
+ * conquered or cowed, its last harvest, its capital's fall, a siege, its distance from the capital,
  * squalor (outgrowing its level) and its temple. Nothing
  * drifts and nothing is stored but the riot count. Under the Unrest line it
  * costs gold and growth (systems/cities.ts) and stops training
@@ -35,8 +35,8 @@ export interface OrderBreakdown {
   conquered: number;
   /** The bonus for a revolt put down, fading since. */
   cowed: number;
-  /** The last good (+) or poor (−) harvest, fading since (systems/events.ts). */
-  harvest: number;
+  /** The last event's mark: a good (+) or poor (−) harvest (systems/events.ts), or a general's card (systems/generalEvents.ts), fading since. */
+  event: number;
   siege: number;
   /** Tiles from its owner's capital. */
   tilesFromCapital: number;
@@ -53,6 +53,8 @@ export interface OrderBreakdown {
   general: number;
   /** A triumph lately held by its faction (+, fading). */
   triumph: number;
+  /** Its faction's capital lately fell (−, fading). */
+  capitalFell: number;
   /** Every cause added up, before rounding and the 0 to 100 limits. */
   sum: number;
   /** The sum rounded, kept within 0 to 100: the city's order. */
@@ -81,13 +83,19 @@ export function conquestMalus(state: GameState, city: City): number {
   return fading(state, city.conqueredOn, ORDER.conquered, ORDER.conquestFadeTurns);
 }
 
+/** What's left of the malus every city of a faction suffers when its capital falls: it fades evenly over ORDER.capitalFell.fadeTurns. */
+export function capitalFellMalus(state: GameState, factionId: FactionId): number {
+  const since = getFaction(state, factionId)?.capitalFellOn;
+  return fading(state, since ?? null, ORDER.capitalFell.points, ORDER.capitalFell.fadeTurns);
+}
+
 /** What's left of the bonus for a revolt put down: it fades evenly over ORDER.cowed.fadeTurns. */
 export function cowedBonus(state: GameState, city: City): number {
   return fading(state, city.cowedOn, ORDER.cowed.points, ORDER.cowed.fadeTurns);
 }
 
-/** What's left of the last harvest's mark on order: it fades evenly over EVENTS.harvest.fadeTurns. */
-export function harvestOrder(state: GameState, city: City): number {
+/** What's left of the last event's mark on order (a harvest or a general's card): it fades evenly over EVENTS.harvest.fadeTurns. */
+export function eventOrder(state: GameState, city: City): number {
   return city.eventOrder ? fading(state, city.eventOrder.turn, city.eventOrder.points, EVENTS.harvest.fadeTurns) : 0;
 }
 
@@ -131,7 +139,7 @@ export function cityOrder(ctx: GameContext, state: GameState, city: City, assume
     capital: city.isCapital ? ORDER.capital : 0,
     conquered: conquestMalus(state, city),
     cowed: cowedBonus(state, city),
-    harvest: harvestOrder(state, city),
+    event: eventOrder(state, city),
     siege: city.besiegedBy ? ORDER.siege : 0,
     distance: city.isCapital ? 0 : distanceMalus(tilesFromCapital),
     garrison: garrisonOrder(soldiers, city.population),
@@ -139,6 +147,7 @@ export function cityOrder(ctx: GameContext, state: GameState, city: City, assume
     temples: templeOrder(city),
     general: assume.soldiers === 0 ? 0 : authorityOrder(state, city.tile, city.owner),
     triumph: triumphOrder(state, city.owner),
+    capitalFell: capitalFellMalus(state, city.owner),
   };
   // One sum of every part, so a cause added above can't be left out of the total.
   const sum = Object.values(parts).reduce((a, b) => a + b, 0);

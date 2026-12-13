@@ -147,6 +147,11 @@ interface GameMetrics {
   idleShare: number;
   oldAgeDeaths: number;
   familyComeOfAge: number;
+  cardsDrawn: number;
+  cardRate: number;
+  cardsLoyalty: number;
+  cardGold: number;
+  eventTraits: number;
   rebellions: number;
   rebellionCities: number;
   triumphs: number;
@@ -172,6 +177,9 @@ interface GameMetrics {
   revoltsToRebels: number;
   capitalsMoved: number;
   capitalsChosen: number;
+  bigCapitalFalls: number;
+  bigCapitalKept: number;
+  revoltsAfterFall: number;
   rebelCities: number;
   restlessTurns: number;
   riots: number;
@@ -323,6 +331,11 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "idleShare", label: "...Idle, %" },
   { key: "oldAgeDeaths", label: "Generals dead of old age" },
   { key: "familyComeOfAge", label: "Family members come of age as generals" },
+  { key: "cardsDrawn", label: "Event cards drawn" },
+  { key: "cardRate", label: "...per general-turn, % ×10" },
+  { key: "cardsLoyalty", label: "...changing Loyalty, %" },
+  { key: "cardGold", label: "...gold they moved, net" },
+  { key: "eventTraits", label: "...traits they gave (Drunkard, Pious, Popular, Corrupt, Learned)" },
   { key: "rebellions", label: "Generals' rebellions" },
   { key: "rebellionCities", label: "...cities they took with them" },
   { key: "triumphs", label: "Triumphs held" },
@@ -341,6 +354,9 @@ const ROWS: { key: keyof GameMetrics; label: string }[] = [
   { key: "revoltsToRebels", label: "...going over to the rebels" },
   { key: "capitalsMoved", label: "Capitals moved after a fall" },
   { key: "capitalsChosen", label: "Capitals moved by choice" },
+  { key: "bigCapitalFalls", label: "Capitals lost by factions of 6+ cities" },
+  { key: "bigCapitalKept", label: "...their cities still held 20 turns on, %" },
+  { key: "revoltsAfterFall", label: "Revolts within 10 turns of a capital's fall" },
   { key: "rebelCities", label: "Rebel cities at the end" },
   { key: "restlessTurns", label: "AI city-turns Restless/Uneasy, %" },
   { key: "unrestTurns", label: "AI city-turns in Unrest, %" },
@@ -432,6 +448,12 @@ async function runWorker(): Promise<void> {
   const garrisons: number[] = [];
   const conqueredGarrisons: number[] = [];
   const takenOn = new Map<string, number>();
+  // Capitals lost (not moved by choice): who lost one, when, and how many cities it held just before.
+  const falls: { faction: string; round: number; before: number }[] = [];
+  const cityCountsByRound: Record<string, number>[] = [];
+  const lastFall = new Map<string, number>();
+  let capitalsBefore: Record<string, string> | null = null;
+  let revoltsAfterFall = 0;
 
   // Events (versions before them show 0): harvests and rebel armies, read from the log as it grows.
   const events = { good: 0, poor: 0, risen: 0, took: 0, destroyed: 0, lifetimes: [] as number[] };
@@ -509,6 +531,12 @@ async function runWorker(): Promise<void> {
   const DEEDS = ["renowned", "veteran", "timid", "butcher", "just", "idle", "ambitious", "honoured", "resentful", "old"] as const;
   const deedsGained = Object.fromEntries(DEEDS.map((d) => [d, 0])) as Record<(typeof DEEDS)[number], number>;
   let oldAgeDeaths = 0;
+  // Event cards (versions before the deck show 0): each card's line, matched by its text.
+  type Card = { text: string; effect: { trait?: string; stats?: { loyalty?: number }; gold?: number } };
+  const deck: Card[] = await load("src/data/generalEvents.js").then((m) => m.GENERAL_EVENTS.cards, () => []);
+  const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const cardPatterns = deck.map((c) => ({ card: c, re: new RegExp("^" + escape(c.text).replace("\\{general\\}", ".+").replace("\\{place\\}", ".+") + "[:.]") }));
+  const cards = { drawn: 0, loyalty: 0, gold: 0, traits: 0, generalTurns: 0 };
   let familyComeOfAge = 0;
   const loyalty = { rebellions: 0, rebellionCities: 0, triumphs: 0 };
   let carthage30 = 0;
@@ -543,6 +571,25 @@ async function runWorker(): Promise<void> {
       if (s.turn === 25) [diplomacy.fought25, diplomacy.atWar25] = [diplomacy.fought.size, pairsAtWar(s)];
       readLog(s);
       watchRebels(s);
+      if (deck.length > 0 && s.turn >= 5) {
+        cards.generalTurns += Object.values(s.armies).filter((a) => a.owner !== "rebels").reduce((n, a) => n + a.regiments.filter((r) => (r as { general?: object }).general).length, 0);
+      }
+      {
+        const counts: Record<string, number> = {};
+        const capitals: Record<string, string> = {};
+        for (const c of Object.values(s.cities)) {
+          counts[c.owner] = (counts[c.owner] ?? 0) + 1;
+          if (c.isCapital) capitals[c.owner] = c.id;
+        }
+        for (const [faction, id] of Object.entries(capitalsBefore ?? {})) {
+          if (faction === "rebels" || s.cities[id].owner === faction) continue;
+          lastFall.set(faction, s.turn);
+          const before = cityCountsByRound[cityCountsByRound.length - 1]?.[faction] ?? 0;
+          if (before >= 6) falls.push({ faction, round: cityCountsByRound.length, before });
+        }
+        cityCountsByRound.push(counts);
+        capitalsBefore = capitals;
+      }
       firstOwners ??= Object.fromEntries(Object.values(s.cities).map((c) => [c.id, c.owner]));
       if (s.turn === 30) fighting.early = Object.values(s.cities).filter((c) => firstOwners![c.id] !== c.owner).length;
       if (s.turn === 30) carthage30 = Object.values(s.cities).filter((c) => c.owner === "carthage").length;
@@ -660,13 +707,25 @@ async function runWorker(): Promise<void> {
       if (action.type === "settleCity") takenOn.set(action.cityId, after.turn);
       for (const entry of after.log) {
         if (entry.id < before.nextLogNumber) continue;
-        if (entry.text.includes(" revolted against ")) order.revolts++;
+        if (entry.text.includes(" revolted against ")) {
+          order.revolts++;
+          const city = Object.values(before.cities).find((c) => entry.text.startsWith(`${c.name} revolted against `));
+          const fell = city ? lastFall.get(city.owner) : undefined;
+          if (fell !== undefined && entry.turn - fell <= 10) revoltsAfterFall++;
+        }
         if (entry.text.includes("The garrison put it down")) order.putDown++;
         if (entry.text.includes(" and returned to ")) order.returned++;
         if (entry.text.includes(" and declared for no one")) order.toRebels++;
         if (entry.text.includes(" is rioting: ")) order.riots++;
         if (entry.text.includes(" died of old age at ")) oldAgeDeaths++;
         if (entry.text.includes(" comes of age at ")) familyComeOfAge++;
+        const drawn = cardPatterns.find((p) => p.re.test(entry.text))?.card;
+        if (drawn) {
+          cards.drawn++;
+          if (drawn.effect.stats?.loyalty || drawn.effect.trait === "popular" || drawn.effect.trait === "corrupt") cards.loyalty++;
+          cards.gold += drawn.effect.gold ?? 0;
+          if (drawn.effect.trait) cards.traits++;
+        }
         if (/ rebels against .*: his army of /.test(entry.text)) {
           loyalty.rebellions++;
           if (/ regiments? and .* declare for no one/.test(entry.text)) loyalty.rebellionCities++;
@@ -945,6 +1004,11 @@ async function runWorker(): Promise<void> {
         idleShare: percent(aiGenerals.filter((g) => g.traits.includes("idle")).length, aiGenerals.length),
         oldAgeDeaths,
         familyComeOfAge,
+        cardsDrawn: cards.drawn,
+        cardRate: Math.round((1000 * cards.drawn) / Math.max(1, cards.generalTurns)),
+        cardsLoyalty: percent(cards.loyalty, cards.drawn),
+        cardGold: cards.gold,
+        eventTraits: cards.traits,
         ...loyalty,
         honoured: deedsGained.honoured,
         resentful: deedsGained.resentful,
@@ -961,6 +1025,12 @@ async function runWorker(): Promise<void> {
     revoltsToRebels: order.toRebels,
     capitalsMoved: order.capitals,
     capitalsChosen: order.chosen,
+    bigCapitalFalls: falls.length,
+    bigCapitalKept: Math.round(median(falls.map((f) => {
+      const later = cityCountsByRound[Math.min(cityCountsByRound.length - 1, f.round + 20)]?.[f.faction] ?? 0;
+      return (100 * Math.min(later, f.before)) / f.before;
+    }))),
+    revoltsAfterFall,
     rebelCities: cities.filter((c) => c.owner === "rebels").length,
     restlessTurns: percent(order.restless, order.cityTurns),
     riots: order.riots,
