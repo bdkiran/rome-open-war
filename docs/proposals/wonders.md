@@ -53,8 +53,8 @@ The turn panel's money breakdown shows the mint's gold and the Diolkos's share o
 - Each system asks "does this faction hold wonder X?" (`holdsWonder(state, faction, id)`):
   `order.ts`, `mercenaries.ts`, `recruitment.ts`, `cities.ts` (trade, income),
   `generals.ts`.
-- The AI: no change at first. [Late-game pressure](late-game-pressure.md) already makes
-  key cities more wanted.
+- The AI: no change at first. It doesn't seek key cities as such (DECISIONS, "No key-city
+  chase"), so a wonder would draw it only through the city's other worth.
 
 ## How we'd measure it
 

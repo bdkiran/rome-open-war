@@ -31,7 +31,7 @@ export const ORDER = {
    * (captured, revolted or lost to a rebel general), fading evenly to nothing
    * over so many turns. A moved capital doesn't count.
    */
-  capitalFell: { points: -25, fadeTurns: 10 },
+  capitalFell: { points: -35, fadeTurns: 10 },
   /** Change while the city is besieged. */
   siege: -15,
   /**

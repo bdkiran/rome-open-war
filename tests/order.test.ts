@@ -8,11 +8,12 @@ import { ORDER, orderBand } from "@/data/order.js";
 import { REBELS } from "@/data/rebels.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { regimentSize } from "@/data/units.js";
-import { captureCity, cityStats } from "@/systems/cities.js";
+import { captureCity, cityStats, setCapital } from "@/systems/cities.js";
 import { canTrain } from "@/systems/recruitment.js";
 import { rebelRegiments } from "@/systems/rebels.js";
 import { brokenRules } from "./invariants.js";
 import {
+  capitalFellMalus,
   cityOrder,
   conquestMalus,
   cowedBonus,
@@ -397,5 +398,45 @@ describe("a fallen capital", () => {
       citiesOf(after, "rome").filter((c) => c.isCapital).map((c) => c.id),
       [biggest.id],
     );
+  });
+
+  it("shakes every city its faction still holds, fading evenly, and says so", () => {
+    const { ctx, state: start } = newGame();
+    const roma = byName(start, "Roma");
+    const after = captureCity(start, roma.id, "carthage");
+    assert.equal(after.factions.find((f) => f.id === "rome")?.capitalFellOn, start.turn);
+    for (const city of citiesOf(after, "rome")) {
+      assert.equal(cityOrder(ctx, after, city).capitalFell, ORDER.capitalFell.points, city.name);
+    }
+    assert.equal(capitalFellMalus(after, "carthage"), 0, "not the conqueror's cities");
+    const { fadeTurns, points } = ORDER.capitalFell;
+    assert.equal(capitalFellMalus({ ...after, turn: start.turn + fadeTurns / 2 }, "rome"), points / 2);
+    assert.equal(capitalFellMalus({ ...after, turn: start.turn + fadeTurns }, "rome"), 0);
+    const line = after.log.find((e) => e.text === "Roma has fallen: Rome's cities are restless.");
+    assert.ok(line?.major, "world news");
+    assert.equal(after.chronicle.at(-1)?.text, line.text);
+  });
+
+  it("counts when it revolts, and restarts the clock on a second fall", () => {
+    const { state: start } = newGame();
+    const roma = byName(start, "Roma");
+    const state = withCity(emptied(start, roma), roma, { unrestTurns: 2 });
+    const after = revolt(state, state.cities[roma.id]);
+    assert.equal(after.factions.find((f) => f.id === "rome")?.capitalFellOn, start.turn);
+    const later = { ...after, turn: after.turn + 4 };
+    const seat = citiesOf(later, "rome").find((c) => c.isCapital)!;
+    const again = captureCity(later, seat.id, "samnites");
+    assert.equal(again.factions.find((f) => f.id === "rome")?.capitalFellOn, later.turn);
+    assert.equal(capitalFellMalus(again, "rome"), ORDER.capitalFell.points, "not stacked");
+  });
+
+  it("isn't a capital moved by choice, nor an ordinary city taken", () => {
+    const { state: start } = newGame();
+    const capua = byName(start, "Capua");
+    const moved = setCapital(start, "rome", capua.id);
+    assert.equal(moved.factions.find((f) => f.id === "rome")?.capitalFellOn, undefined);
+    const taken = captureCity(start, capua.id, "samnites");
+    assert.equal(taken.factions.find((f) => f.id === "rome")?.capitalFellOn, undefined);
+    assert.equal(capitalFellMalus(taken, "rome"), 0);
   });
 });

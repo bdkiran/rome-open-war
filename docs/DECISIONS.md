@@ -837,7 +837,7 @@ so.
   to 11 (one more than the 3 we meant to allow), watchtowers 13 to 24 (they stay
   ahead of the army, and got more gold). Regiments remained 98% basic tier.
 - **The AI gangs up on the leader** (`AI.leaderTargetWeight` 0.5,
-  `AI.leaderCities` 6; the AI half of `docs/proposals/late-game-pressure.md`).
+  `AI.leaderCities` 6; the AI half of the late-game pressure proposal).
   The playtest found games decided early: the AI took the cheapest city
   whoever owned it, and only 5–8% of its attacks and sieges hit the faction
   with the most cities. Now a city of the leader (strictly the most cities,
@@ -1630,6 +1630,37 @@ so.
   - **No foreign-culture malus** (it would make cultures more than a look).
   - **A fallen capital passes to the largest remaining city**; before, a faction that
     lost its capital had none.
+  - **A fallen capital shakes its empire** (`ORDER.capitalFell`: −35 in every city the
+    faction still holds, fading evenly over 10 turns; `Faction.capitalFellOn`). Losing the
+    capital did nothing but move it: empires of 6+ cities still held a median 87% / 70% of
+    their cities 20 turns after (open / garrisoned). The malus counts however the capital
+    is lost (taken, revolted, a rebel general) but not when it's moved by choice, and a
+    second fall restarts it rather than stacking. It reuses the riot and revolt chain: no
+    new dice. Swept over 8 seeds × 150 turns, open and garrisoned, pooling every fall of a
+    6+ city faction that the game outlived by 20 turns:
+
+    | Variant | Big capital falls | Cities kept 20 turns on, mean / median % | Revolts a game | ...within 10 turns of a fall | Riots a game | Games won (of 16), median turn |
+    |---|---|---|---|---|---|---|
+    | None (master) | 37 | 63 / 83 | 0.4 | 0.0 | 0.8 | 11, 110 |
+    | −25 over 10 | 46 | 68 / 85 | 0.5 | 0.1 | 1.5 | 12, 121 |
+    | **−35 over 10 (chosen)** | 63 | 60 / 67 | 2.0 | 1.9 | 4.6 | 9, 117 |
+    | −25 over 20 | 47 | 52 / 67 | 0.7 | 0.4 | 1.9 | 9, 92 |
+    | −45 over 10 | 42 | 61 / 83 | 2.5 | 2.4 | 6.2 | 12, 94 |
+
+    −15 over 10 was in the first sweep and did less than −25. The proposal's −25 does
+    nothing: the AI lowers taxes (+15) and garrisons, and absorbs it. −35 is where cities
+    start to riot and revolt (about 2 revolts a game, nearly all right after a fall).
+    Cities kept moves with the noise rather than the malus: an empire mostly loses
+    cities to conquest, not revolt. Against master (medians over seeds, open / garrisoned):
+    factions fallen 10 / 10 → 10 / 10, cities not with their first owner 43 / 43 → 42 / 42,
+    games won on key cities unchanged at the median. Missed: the largest faction at the end
+    is 24 / 21 → 25 / 28 cities, against a target of no larger. The garrisoned AI's net
+    income is −41%, and +20% open; the variants ranged from −40% to +82%, so we read it
+    as noise. AI time per action +4% / +1%. No invalid orders, stuck turns or debt.
+  - **No key-city chase.** The late-game pressure proposal also had a faction holding 2+
+    key cities score them ×0.7 in `chooseTarget`. Dropped before it was built: measured
+    over 8 seeds × 150 turns, an AI already wins on key cities in 11 of 16 games (median
+    turn 110, the earliest turn 30) without it, so it would only bring wins sooner.
   - **Moving the capital by choice is free, at any time** (`moveCapital`, the player's
     call): no gold, no cooldown, no wait. Order moves only 10 a turn toward its target,
     so hopping the capital about gains little. The proposal's restrictions (owned 20

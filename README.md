@@ -398,6 +398,7 @@ It starts at 60, and its situation moves it:
 | Taxes | Low +15, normal 0, high −40 |
 | Capital | +10 |
 | Conquered | −30 the turn it's taken, fading evenly to nothing over 20 turns, whatever its fate |
+| Capital fell | −35 in every city of a faction whose capital is lost, fading evenly over 10 turns |
 | Revolt put down | +20, fading evenly over 10 turns |
 | Under siege | −15 |
 | Distance from the capital | −1 per 2 tiles beyond 10, at most −20 |
@@ -466,7 +467,11 @@ capital too, when a city would raise its cities' order by 20 or more
 in all.
 
 **A fallen capital.** When a faction's capital is taken, its largest
-remaining city becomes its capital.
+remaining city becomes its capital, and every city it still holds is shaken:
+−35 order, fading evenly over 10 turns. It counts however the capital is lost
+(taken, revolted, or carried off by a rebel general), but not when you move it
+yourself. Lower taxes and garrison your cities to ride it out; a stretched
+empire may lose cities to revolt. A second fall restarts the 10 turns.
 
 ## Armies
 
