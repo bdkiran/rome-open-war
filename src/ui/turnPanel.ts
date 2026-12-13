@@ -37,7 +37,7 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
   const year = formatYear(state.turn);
   el.endTurnNumber.textContent = year;
   el.endTurnNumber.title = `Turn ${state.turn}`;
-  el.endTurnLabel.textContent = playerTurn || outcome ? "End turn" : `${current.shortName}'s turn`;
+  el.endTurnLabel.textContent = playerTurn || outcome ? "End turn" : `${current.shortName}${current.shortName.endsWith("s") ? "'" : "'s"} turn`;
   el.endTurnButton.title = playerTurn ? "End turn (Enter)" : `Waiting for ${current.name}.`;
   const holding = state.victory.holding;
   const holder = holding ? getFaction(state, holding.factionId) : undefined;

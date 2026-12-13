@@ -218,7 +218,7 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
   if (action.type === "answerAttack") return { ok: false, reason: "No attack is waiting for an answer." };
   const current = currentFaction(state);
   if (current.id !== factionId) {
-    return { ok: false, reason: `It is ${current.name}'s turn.` };
+    return { ok: false, reason: `It is ${current.name}${current.name.endsWith("s") ? "'" : "'s"} turn.` };
   }
 
   switch (action.type) {
