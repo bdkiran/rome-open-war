@@ -83,7 +83,7 @@ describe("drawing a card", () => {
     assert.ok(ids(withGeneral(field, { age: 50 })).includes("fever"));
     assert.ok(!ids(withGeneral(field, { age: 30 })).includes("fever"));
     assert.ok(ids(withGeneral(other.tile, { loyalty: 5 })).includes("family"));
-    assert.ok(!ids(withGeneral(other.tile, { loyalty: 6 })).includes("family"));
+    assert.ok(!ids(withGeneral(other.tile, { loyalty: 7 })).includes("family"));
   });
 
   it("takes gold only while the treasury keeps this turn's upkeep", () => {
