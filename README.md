@@ -116,9 +116,10 @@ to look at the map, but no more orders go through, or play again.
   order), then
   right-click a highlighted tile to move there or a red tile to attack it. Red
   tiles include enemies the army can march up to this turn; it marches up
-  first, and the battle panel opens once it's there, with the odds as seen
-  from there: Attack or Cancel (Escape also cancels). The defender answers
-  first; if it stands, you pick a stance and Fight. Right-clicking an enemy
+  first. The defender answers at once: if it withdraws you're told so; if it
+  stands, the battle panel opens with the odds as seen from there: pick a
+  stance, then Fight or Cancel (Escape also cancels). Attacking a faction
+  you're at peace with opens the panel first, since it starts a war. Right-clicking an enemy
   city lays siege to it (marching up first if needed) and opens the siege
   screen
 - Right-click a distant tile to send the selected army marching there over
@@ -948,14 +949,16 @@ its stance with its attack, so the battle is fought as soon as you answer. The
 Overview's Game tab can let the AI answer every attack for you. The AI withdraws when its chance of holding is under 40%.
 Rebels never withdraw, and their attacks are always fought, Steady.
 
-Before any attack on an army, the **battle panel** shows who would fight,
-each side's strength, the defender's bonuses, your chance of victory as a
-range over every pair of stances (estimated by fighting the battle out 200
-times for each), the likely losses either way, whether the loser could flee,
-and "They may withdraw" when they could. Choose Attack or Cancel. Attack
-commits: the defender answers at once, and if it withdraws you're told so,
-with no battle. If it stands, the panel shows the three stances, each with
-its chance as a range over their hidden replies: pick one and Fight. After any battle you take part in, including
+When you attack an army, the defender answers first: if it withdraws, you're
+told so and there's no battle. If it stands, the **battle panel** shows the
+three stances, who would fight, each side's strength, the defender's
+bonuses, your chance of victory for the stance picked as a range over their
+hidden replies (estimated by fighting the battle out 200 times for each),
+the likely losses either way and whether the loser could flee. Pick a
+stance, then Fight or Cancel: cancelling calls the attack off with nothing
+lost. Attacking a faction you're at peace with opens the panel before they
+answer, with the war it starts; your stance is then set before they
+answer. After any battle you take part in, including
 an AI's attack on you, a **result screen** shows who won, both stances, and
 what each side lost.
 

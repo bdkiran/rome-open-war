@@ -155,6 +155,18 @@ describe("an attack on an army that could withdraw", () => {
     assert.ok(attackers.every((a) => a.regiments.every((r) => r.movementLeft <= 12 - COMBAT.attackMovementCost)));
   });
 
+  it("stood, can be called off by the attacker: no battle, nothing lost", () => {
+    const { state, there } = standoff();
+    const paused = apply(state, "rome", attackAction(state, "rome-a", there));
+    const stood = apply(paused, "carthage", { type: "answerAttack", choice: "fight" });
+    assert.equal(applyAction(ctx, stood, "carthage", { type: "callOffAttack" }).ok, false, "only the attacker calls it off");
+    const after = apply(stood, "rome", { type: "callOffAttack" });
+    assert.equal(after.pendingAttack, null);
+    assert.equal(after.nextBattleNumber, state.nextBattleNumber);
+    assert.deepEqual(after.armies, stood.armies);
+    assert.deepEqual(brokenRules(after), []);
+  });
+
   it("given a stance with the attack, is fought as soon as the defender stands", () => {
     const { state, there } = standoff();
     const paused = apply(state, "rome", attackAction(state, "rome-a", there, "aggressive"));

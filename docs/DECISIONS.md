@@ -2506,8 +2506,12 @@ in detail, and `npm run levers` covers the economy.
   stance only to see the enemy withdraw was wasted work. An attack now pauses for the
   defender first (withdraw, or stand in a stance), then, if the attack came without a
   stance, for the attacker's (`pressAttack`). Both stances stay hidden (the user's
-  pick: a revealed stance would always be countered), and Attack commits: no calling
-  it off once they stand (no free probing for a withdrawal). The AI gives its stance
+  pick: a revealed stance would always be countered). The player's attack goes
+  straight to the defender's answer, with no panel first (one screen, not two: the
+  user's correction); if it stands, the stance panel has Cancel (`callOffAttack`), so
+  a stand can be probed for free, which the user accepted. Attacking a faction at
+  peace still opens the panel first, for the war warning, with the stance set there.
+  The AI gives its stance
   with the attack, so its attacks play as before; AI-vs-AI games are unchanged
   (`npm run compare`, 4 seeds: every row +0%).
 

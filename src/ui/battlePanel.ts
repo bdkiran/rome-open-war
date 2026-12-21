@@ -53,30 +53,24 @@ function stanceButtons(ranges: readonly { low: number; high: number }[], selecte
 }
 
 /**
- * Fills in and shows the battle panel for one of the player's attacks. With
- * no stance (the attack proposed), it shows the odds over every pair of
- * stances, both sides, Attack or Cancel: the defender answers first. With a
- * stance (the defender stands), the three stances to pick from, each with its
- * odds as a range over the defender's hidden three (BattlePreview.byStance),
- * the chosen one's likely losses as their average, and Fight.
+ * Fills in and shows the battle panel for one of the player's attacks: the
+ * three stances to pick from, each with its odds as a range over the
+ * defender's hidden three (BattlePreview.byStance), and the chosen one's likely
+ * losses as their average. `stood`: the defender has already chosen to stand.
  */
 export function showBattlePanel(
   el: BattlePanelElements,
   state: GameState,
   preview: BattlePreview,
-  options: { marchesFirst: boolean; stance: Stance | null },
+  options: { marchesFirst: boolean; stance: Stance; stood: boolean },
 ): void {
   const attacker = getFaction(state, ownerOfAttack(state, preview));
   const defender = getFaction(state, preview.defender.owner);
   const { stance } = options;
   const rows = preview.byStance;
-  const odds: BattleOdds = rows ? averageOdds(stance ? rows[STANCES.indexOf(stance)] : rows.flat()) : preview;
+  const odds: BattleOdds = rows ? averageOdds(rows[STANCES.indexOf(stance)]) : preview;
   const ranges = rows ? rows.map((row) => oddsRange(row.map((o) => o.winChance))) : null;
-  const chosen = !ranges
-    ? { low: preview.winChance, high: preview.winChance }
-    : stance
-      ? ranges[STANCES.indexOf(stance)]
-      : { low: Math.min(...ranges.map((r) => r.low)), high: Math.max(...ranges.map((r) => r.high)) };
+  const chosen = ranges ? ranges[STANCES.indexOf(stance)] : { low: preview.winChance, high: preview.winChance };
   const chance = Math.round(odds.winChance * 100);
   const verdict = chance >= 65 ? "good" : chance >= 35 ? "even" : "poor";
 
@@ -103,17 +97,17 @@ export function showBattlePanel(
     ? `If you lose, your army flees, losing about ${formatNumber(odds.lossesIfBeaten)} of ${formatNumber(regimentTotal(preview.attackers))}; they lose about ${formatNumber(odds.defenderLossesIfHold)}.`
     : `If you lose, all ${formatNumber(regimentTotal(preview.attackers))} of your attacking soldiers fall: with nowhere to flee, they fight to the last. They lose about ${formatNumber(odds.defenderLossesIfHold)}.`;
 
-  const mayWithdraw = stance
+  const mayWithdraw = options.stood
     ? `<p class="battle-outcome">They stand and fight. Pick your stance: theirs is hidden until the battle.</p>`
     : preview.defendersMayWithdraw
-      ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn, which it starts with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left you can follow.">They answer first: they may withdraw. If they stand, you pick your stance.</p>`
-      : `<p class="battle-outcome">If they stand, you pick your stance.</p>`;
+      ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn, which it starts with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left you can follow.">They may withdraw.</p>`
+      : "";
 
   el.body.innerHTML = `
-    ${ranges && stance ? stanceButtons(ranges, stance) : ""}
+    ${ranges ? stanceButtons(ranges, stance) : ""}
     <div class="odds odds-${verdict}">
       <strong>${rangeLabel(chosen.low, chosen.high)}</strong>
-      <span title="Estimated by fighting the battle out ${COMBAT.previewBattles} times for each ${stance ? "of their replies" : "pair of stances"}">estimated chance of victory</span>
+      <span title="Estimated by fighting the battle out ${COMBAT.previewBattles} times for each of their replies">estimated chance of victory</span>
     </div>
     <div class="sides">
       ${forceSummary("Your forces", attacker, preview.attackers, preview.strength.attacker, yourNotes)}

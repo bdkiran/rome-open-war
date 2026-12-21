@@ -148,7 +148,9 @@ export type Action =
    * The attacker's stance, once the defender of its paused attack has chosen
    * to stand (it was given none with the attack): the battle is fought.
    */
-  | { type: "pressAttack"; stance: Stance };
+  | { type: "pressAttack"; stance: Stance }
+  /** The attacker calls off its paused attack once the defender stands: no battle, the war (if it started one) goes on. */
+  | { type: "callOffAttack" };
 
 /**
  * An attack fought out, and what follows: a beaten besieger's siege there is
@@ -225,13 +227,16 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
   }
   if (pending) {
     const name = getFaction(state, pending.attacker)?.name ?? "the attacker";
-    if (action.type !== "pressAttack" || factionId !== pending.attacker) return { ok: false, reason: `Waiting for ${name} to pick a stance.` };
+    if (factionId !== pending.attacker || (action.type !== "pressAttack" && action.type !== "callOffAttack")) {
+      return { ok: false, reason: `Waiting for ${name} to pick a stance.` };
+    }
+    if (action.type === "callOffAttack") return { ok: true, state: { ...state, pendingAttack: null } };
     if (!STANCES.includes(action.stance)) return { ok: false, reason: "That's not a stance." };
     const stances = { attacker: action.stance, defender: pending.defenderStance! };
     return { ok: true, state: fight(ctx, { ...state, pendingAttack: null }, pending.armyId, pending.regimentIds, pending.target, undefined, stances) };
   }
   if (action.type === "answerAttack") return { ok: false, reason: "No attack is waiting for an answer." };
-  if (action.type === "pressAttack") return { ok: false, reason: "No attack is waiting for a stance." };
+  if (action.type === "pressAttack" || action.type === "callOffAttack") return { ok: false, reason: "No attack is waiting for a stance." };
   const current = currentFaction(state);
   if (current.id !== factionId) {
     return { ok: false, reason: `It is ${current.name}'s turn.` };

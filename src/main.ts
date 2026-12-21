@@ -582,8 +582,25 @@ function openAttack(state: GameState, army: Army, regimentIds: RegimentId[], til
     order(attack, army.tile, regimentIds);
     return;
   }
-  pendingAttack = { action: attack, from: army.tile, regimentIds };
-  openBattlePanel(state, preview, Boolean(via && via !== army.tile));
+  // At peace, the panel comes first: the attack starts a war. Otherwise they answer at once.
+  if (humanId && warWarningText(seen, humanId, preview.defender.owner)) {
+    pendingAttack = { action: attack, from: army.tile, regimentIds };
+    openBattlePanel(state, preview, Boolean(via && via !== army.tile));
+    return;
+  }
+  launchAttack(attack, army.tile, regimentIds);
+}
+
+/** Orders an attack with no stance: the defender answers first, and the player picks a stance only if it stands. */
+function launchAttack(action: Action, from: TileId, regimentIds: RegimentId[]): void {
+  const before = controller.getState();
+  order(action, from, regimentIds);
+  const after = controller.getState();
+  if (!after.pendingAttack && after.nextBattleNumber === before.nextBattleNumber && action.type === "attack") {
+    const foe = armyAt(before, action.target)?.owner;
+    showNotice(`${foe ? getFaction(before, foe)?.shortName ?? "They" : "They"} fell back before your attack.`);
+  }
+  showAttackPrompt();
 }
 
 /**
@@ -686,11 +703,7 @@ siegePanel.storm.addEventListener("click", () => {
     order(storm.action, storm.from, storm.regimentIds);
     return;
   }
-  pendingAttack = { action: storm.action, from: storm.from, regimentIds: storm.regimentIds };
-  const state = controller.getState();
-  const a = storm.action as Extract<Action, { type: "attack" }>;
-  const preview = previewBattle(ctx, playerView(state), a.armyId, a.regimentIds, a.target, undefined, { stances: true }) ?? storm.preview;
-  openBattlePanel(state, preview, false);
+  launchAttack(storm.action, storm.from, storm.regimentIds);
 });
 siegePanel.continueSiege.addEventListener("click", () => {
   pendingStorm = null;
@@ -1006,7 +1019,7 @@ treatyPanel.root.addEventListener("click", (e) => {
 let pendingAttack: { action: Action; from: TileId; regimentIds: RegimentId[] } | null = null;
 /** The battle panel is asking the player to answer an enemy's attack (Fight or Withdraw), not proposing one of theirs. */
 let defending = false;
-/** The battle panel is asking for the player's stance: the defender of their attack stands. It can't be put off. */
+/** The battle panel is asking for the player's stance: the defender of their attack stands. Cancel calls the attack off. */
 let pressing = false;
 /** What the battle panel shows, to redraw it when the player picks another stance. */
 let panelShown: { state: GameState; preview: BattlePreview; marchesFirst: boolean; fallBack: string | null } | null = null;
@@ -1022,11 +1035,12 @@ function closeBattlePanel(): void {
   releaseFocus();
 }
 
-/** Opens the battle panel on one of the player's attacks: its odds, Attack or Cancel. The stance comes after the defender answers. */
+/** Opens the battle panel on an attack that starts a war: a stance, the odds, Attack or Cancel. */
 function openBattlePanel(state: GameState, preview: BattlePreview, marchesFirst: boolean): void {
+  panelStance = "steady";
   panelShown = { state, preview, marchesFirst, fallBack: null };
   setPanelButtons("Attack", "Cancel");
-  showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: null });
+  showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance, stood: false });
 }
 
 /** The battle panel's two buttons: their labels, and the second hidden when null. */
@@ -1041,7 +1055,7 @@ function redrawBattlePanel(): void {
   if (!panelShown) return;
   const { state, preview, marchesFirst, fallBack } = panelShown;
   if (defending) showDefencePanel(battlePanel, state, preview, { fallBack, stance: panelStance });
-  else if (pressing) showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance });
+  else showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance, stood: pressing });
 }
 
 battlePanel.body.addEventListener("click", (e) => {
@@ -1086,7 +1100,7 @@ function showAttackPrompt(): void {
   showDefencePanel(battlePanel, state, preview, { fallBack, stance: panelStance });
 }
 
-/** The defender of the player's attack stands: the player picks a stance, Steady to start, and fights. */
+/** The defender of the player's attack stands: the player picks a stance, Steady to start, and fights or calls it off. */
 function showStancePrompt(state: GameState, pending: NonNullable<GameState["pendingAttack"]>): void {
   const preview = previewBattle(ctx, playerView(state), pending.armyId, pending.regimentIds, pending.target, undefined, { stances: true });
   if (!preview) {
@@ -1097,8 +1111,8 @@ function showStancePrompt(state: GameState, pending: NonNullable<GameState["pend
   pressing = true;
   panelStance = "steady";
   panelShown = { state, preview, marchesFirst: false, fallBack: null };
-  setPanelButtons("Fight", null);
-  showBattlePanel(battlePanel, state, preview, { marchesFirst: false, stance: panelStance });
+  setPanelButtons("Fight", "Cancel");
+  showBattlePanel(battlePanel, state, preview, { marchesFirst: false, stance: panelStance, stood: true });
 }
 
 /** The player's answer to an enemy's attack: the enemy's turn carries on from it. */
@@ -1122,26 +1136,32 @@ battlePanel.fight.addEventListener("click", () => {
     return;
   }
   const attack = pendingAttack;
+  const stance = panelStance;
   closeBattlePanel();
   if (!attack) return;
-  const before = controller.getState();
-  order(attack.action, attack.from, attack.regimentIds);
-  const after = controller.getState();
-  // They answered first and fell back: no battle, nothing waiting.
-  if (!after.pendingAttack && after.nextBattleNumber === before.nextBattleNumber && attack.action.type === "attack") {
-    const foe = armyAt(before, attack.action.target)?.owner;
-    showNotice(`${foe ? getFaction(before, foe)?.shortName ?? "They" : "They"} fell back before your attack.`);
-  }
+  launchAttack(attack.action.type === "attack" ? { ...attack.action, stance } : attack.action, attack.from, attack.regimentIds);
 });
-withdrawButton.addEventListener("click", () => (defending ? answerAttack("withdraw") : closeBattlePanel()));
+withdrawButton.addEventListener("click", () => {
+  if (defending) return answerAttack("withdraw");
+  if (pressing) callOffAttack();
+  else closeBattlePanel();
+});
+
+/** Calls off the player's attack once its defender stands: no battle. */
+function callOffAttack(): void {
+  closeBattlePanel();
+  if (humanId) controller.dispatch(humanId, { type: "callOffAttack" });
+  refreshAll(controller.getState());
+}
 
 // Escape withdraws from whichever panel is open, before it reaches the map's own Escape (deselect).
 window.addEventListener(
   "keydown",
   (e) => {
     if (e.key !== "Escape") return;
-    // Answering an attack, or picking a stance once they stand, can't be put off: Escape does nothing there.
-    if (defending || pressing) e.stopImmediatePropagation();
+    // Answering an attack can't be put off: Escape does nothing there.
+    if (defending) e.stopImmediatePropagation();
+    else if (pressing) callOffAttack();
     else if (overviewOpen) setOverview(false);
     else if (openReport !== null) showReport(null);
     else if (!battlePanel.root.hidden) closeBattlePanel();
