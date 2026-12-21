@@ -1096,7 +1096,8 @@ the two.
 **Diplomats** carry every offer. A city with a Market trains one from its
 Recruitment tab, for 100 gold and 3 gold a turn: an envoy in a pale robe with a
 white flag of truce. He moves 16 points a turn, goes anywhere on land through
-armies and cities, never fights, blocks nothing and can't be caught. He's moved
+armies and his own faction's cities (never into another faction's city), never
+fights, blocks nothing and can't be caught. He's moved
 as scouts are (in the bottom bar's **Agents** tab when he's inside an army or a
 city), and dismissed the same way. Standing in another faction's land, his
 **Treaty** order offers it:

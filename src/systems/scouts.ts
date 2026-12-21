@@ -28,7 +28,8 @@ export function reachableScoutTiles(ctx: GameContext, state: GameState, scout: S
  * The tiles a lone agent (a scout or a diplomat) standing on `from` can reach
  * with `movementLeft`, and the movement it would have left: over any passable
  * land, ignoring armies, cities and zones of control, but not stopping on
- * `taken` (where another agent of its kind and faction stands).
+ * `taken` (where another agent of its kind and faction stands) and never
+ * entering `blocked`.
  */
 export function reachableAgentTiles(
   ctx: GameContext,
@@ -36,6 +37,7 @@ export function reachableAgentTiles(
   from: TileId,
   movementLeft: number,
   taken: readonly TileId[],
+  blocked: ReadonlySet<TileId> = new Set(),
 ): Map<TileId, number> {
   const best = new Map<TileId, number>([[from, movementLeft]]);
   const queue: TileId[] = [from];
@@ -45,7 +47,7 @@ export function reachableAgentTiles(
     const tile = queue.shift()!;
     const left = best.get(tile)!;
     for (const n of ctx.topology.neighbors(tile)) {
-      if (!TERRAIN[state.tiles[n].terrain].passable) continue;
+      if (!TERRAIN[state.tiles[n].terrain].passable || blocked.has(n)) continue;
       const after = left - enterCost(state, n);
       if (after >= 0 && after > (best.get(n) ?? -1)) {
         best.set(n, after);
