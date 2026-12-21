@@ -1483,6 +1483,11 @@ button.end-turn {
 .dock-popup .queue-title { margin: 0 28px 8px 0; font-size: 14px; font-weight: 600; }
 .dock-popup-list { display: grid; gap: 6px; }
 .dock-popup-list .action { margin-top: 0; }
+.treaty-standing { margin: 0 0 16px; opacity: 0.8; }
+.treaty-options { display: grid; gap: 10px; margin-bottom: 22px; }
+.treaty-option { display: grid; grid-template-columns: 9em 1fr; align-items: center; gap: 14px; }
+.treaty-option .action { width: 100%; margin-top: 0; }
+.treaty-option.disabled span { opacity: 0.6; }
 button.dock-popup-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; font-size: 18px; color: var(--bone-dim); background: none; }
 button.dock-popup-close:hover:not(:disabled) { color: var(--bone); background: none; }
 
