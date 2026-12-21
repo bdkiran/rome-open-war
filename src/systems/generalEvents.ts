@@ -120,5 +120,5 @@ export function playCard(state: GameState, army: Army, regiment: Regiment, card:
     parts.push(`${order > 0 ? "+" : "−"}${Math.abs(order)} order in ${city.name}`);
   }
   const text = card.text.replace("{general}", general.name).replace("{place}", place);
-  return addLog(next, parts.length > 0 ? `${text}: ${parts.join(", ")}.` : `${text}.`, { kind: "battle", factions: [army.owner] });
+  return addLog(next, parts.length > 0 ? `${text}: ${parts.join(", ")}.` : `${text}.`, { kind: "general", factions: [army.owner] });
 }

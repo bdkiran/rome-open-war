@@ -16,12 +16,14 @@ export function diplomatAt(state: GameState, tile: TileId, factionId: FactionId)
 
 /**
  * The tiles a diplomat can reach this turn, with the movement it would have
- * left. Like a scout, it goes anywhere on land, through armies and cities,
- * but can't stop where another of its faction's diplomats stands.
+ * left. Like a scout, it goes anywhere on land and through armies, but never
+ * into another faction's city, and can't stop where another of its faction's
+ * diplomats stands.
  */
 export function reachableDiplomatTiles(ctx: GameContext, state: GameState, diplomat: Diplomat): Map<TileId, number> {
   const taken = diplomatsOf(state, diplomat.owner).map((d) => d.tile);
-  return reachableAgentTiles(ctx, state, diplomat.tile, diplomat.movementLeft, taken);
+  const foreignCities = new Set(Object.values(state.cities).filter((c) => c.owner !== diplomat.owner).map((c) => c.tile));
+  return reachableAgentTiles(ctx, state, diplomat.tile, diplomat.movementLeft, taken, foreignCities);
 }
 
 /** Whether a faction's diplomat can move to a tile now. */

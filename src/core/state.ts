@@ -390,7 +390,8 @@ export interface BattleReport {
 
 /** A line in the game's event log, e.g. a battle report. */
 /** What a log entry is about, for its icon in the reports. */
-export type LogKind = "battle" | "siege" | "city" | "construction" | "recruitment" | "war";
+/** What a log entry is about; the reports group and title entries by it. "general": a general's life away from the fighting (rising, traits, age, events). */
+export type LogKind = "battle" | "general" | "siege" | "city" | "construction" | "recruitment" | "war";
 
 export interface LogEntry {
   /** Increasing with each entry, so the reports can tell which are new. */

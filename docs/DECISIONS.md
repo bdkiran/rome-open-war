@@ -2502,6 +2502,11 @@ in detail, and `npm run levers` covers the economy.
   diplomat's orders became Treaty (a popup with peace, alliance and trade) and Bribe, to
   fit the bar's four slots.
 
+- **Diplomats stay out of other factions' cities (2026-12-21).** The user's call from
+  play: an envoy walking into a foreign city looked wrong. A plain restriction: another
+  faction's city tile is closed to diplomats, to stop on or pass through. Offers need
+  only the receiver's land, so nothing else changes. Scouts still go anywhere.
+
 - **The defender answers first (2026-12-21).** The user's call from play: choosing a
   stance only to see the enemy withdraw was wasted work. An attack now pauses for the
   defender first (withdraw, or stand in a stance), then, if the attack came without a
@@ -2509,9 +2514,8 @@ in detail, and `npm run levers` covers the economy.
   pick: a revealed stance would always be countered). The player's attack goes
   straight to the defender's answer, with no panel first (one screen, not two: the
   user's correction); if it stands, the stance panel has Cancel (`callOffAttack`), so
-  a stand can be probed for free, which the user accepted. Attacking a faction at
-  peace still opens the panel first, for the war warning, with the stance set there.
-  The AI gives its stance
+  a stand can be probed for free. Attacking a faction at peace still opens the panel
+  first, for the war warning, with the stance set there. The AI gives its stance
   with the attack, so its attacks play as before; AI-vs-AI games are unchanged
   (`npm run compare`, 4 seeds: every row +0%).
 

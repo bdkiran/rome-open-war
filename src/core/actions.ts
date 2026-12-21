@@ -217,7 +217,7 @@ export function applyAction(ctx: GameContext, state: GameState, factionId: Facti
 function perform(ctx: GameContext, state: GameState, factionId: FactionId, action: Action): ActionResult {
   // Once the game is won, the map can still be looked at, but nothing more happens.
   const won = winner(state);
-  if (won) return { ok: false, reason: `The game is over: ${won.faction.name} has won.` };
+  if (won) return { ok: false, reason: `The game is over: victory for ${won.faction.name}.` };
   // An attack waiting on its defender: nothing else happens until it answers.
   const pending = state.pendingAttack;
   if (pending && pending.defenderStance === undefined) {
@@ -239,7 +239,7 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
   if (action.type === "pressAttack" || action.type === "callOffAttack") return { ok: false, reason: "No attack is waiting for a stance." };
   const current = currentFaction(state);
   if (current.id !== factionId) {
-    return { ok: false, reason: `It is ${current.name}'s turn.` };
+    return { ok: false, reason: `It is ${current.name}${current.name.endsWith("s") ? "'" : "'s"} turn.` };
   }
 
   switch (action.type) {

@@ -94,7 +94,7 @@ export function canPropose(state: GameState, factionId: FactionId, diplomatId: D
   const other = getFaction(state, to);
   if (!other || !other.alive || to === factionId || isRebels(to)) return { ok: false, reason: "There's no one to offer that to." };
   if (!(["peace", "alliance", "trade"] as const).includes(kind)) return { ok: false, reason: "That's not a treaty." };
-  if (state.territory[diplomat.tile]?.owner !== to) return { ok: false, reason: `Your diplomat must stand in ${other.shortName}'s land.` };
+  if (state.territory[diplomat.tile]?.owner !== to) return { ok: false, reason: `Your diplomat must stand in ${possessive(other.shortName)} land.` };
   const blocked = treatyBlocked(state, factionId, to, kind);
   if (blocked) return { ok: false, reason: blocked };
   if (state.offers.some((o) => pairKey(o.from, o.to) === pairKey(factionId, to))) {

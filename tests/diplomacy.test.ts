@@ -233,6 +233,13 @@ describe("diplomats", () => {
     const e = envoy(newGame(), "rome", "carthage");
     assert.equal(try_(e.state, "rome", { type: "proposeTreaty", diplomatId: e.diplomatId, to: "carthage", kind: "peace" }).ok, false);
   });
+
+  it("can't go into another faction's city", () => {
+    const e = envoy(newGame(), "rome", "carthage");
+    const s = { ...e.state, diplomats: { ...e.state.diplomats, [e.diplomatId]: { ...e.state.diplomats[e.diplomatId], movementLeft: 16 } } };
+    const capital = Object.values(s.cities).find((c) => c.owner === "carthage" && c.isCapital)!;
+    assert.equal(try_(s, "rome", { type: "moveDiplomat", diplomatId: e.diplomatId, to: capital.tile }).ok, false);
+  });
 });
 
 /** Rome with ten elite regiments in each of its cities: far stronger than any neighbour. */
