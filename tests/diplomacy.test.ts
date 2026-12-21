@@ -51,7 +51,7 @@ function attackAndFight(f: ReturnType<typeof facing>, attacker: string): GameSta
   if (!s.pendingAttack) return s;
   const r = applyAction(ctx, s, s.pendingAttack.defender, { type: "answerAttack", choice: "fight" });
   assert.ok(r.ok, r.ok ? "" : r.reason);
-  return r.state;
+  return r.state.pendingAttack ? apply(r.state, attacker, { type: "pressAttack", stance: "steady" }) : r.state;
 }
 /** Puts a diplomat of `from` in `to`'s territory (next to its capital). */
 function envoy(s: GameState, from: string, to: string): { state: GameState; diplomatId: string } {

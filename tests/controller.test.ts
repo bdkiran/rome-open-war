@@ -92,7 +92,7 @@ function attackOnPlayer(): GameState {
   const carthaginians: Army = { id: "t-carth", owner: "carthage", tile: there, destination: null, regiments: [regiment("t-c1"), regiment("t-c2")] };
   let state: GameState = { ...fresh, armies: { [romans.id]: romans, [carthaginians.id]: carthaginians } };
   state = { ...state, currentFactionIndex: state.factions.findIndex((f) => f.id === "carthage") };
-  const attacked = applyAction(ctx, state, "carthage", { type: "attack", armyId: "t-carth", regimentIds: ["t-c1", "t-c2"], target: here });
+  const attacked = applyAction(ctx, state, "carthage", { type: "attack", armyId: "t-carth", regimentIds: ["t-c1", "t-c2"], target: here, stance: "steady" });
   assert.ok(attacked.ok && attacked.state.pendingAttack?.defender === "rome");
   return attacked.state;
 }

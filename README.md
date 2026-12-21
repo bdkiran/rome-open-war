@@ -117,7 +117,8 @@ to look at the map, but no more orders go through, or play again.
   right-click a highlighted tile to move there or a red tile to attack it. Red
   tiles include enemies the army can march up to this turn; it marches up
   first, and the battle panel opens once it's there, with the odds as seen
-  from there: pick a stance, then Fight or Withdraw (Escape also withdraws). Right-clicking an enemy
+  from there: Attack or Cancel (Escape also cancels). The defender answers
+  first; if it stands, you pick a stance and Fight. Right-clicking an enemy
   city lays siege to it (marching up first if needed) and opens the siege
   screen
 - Right-click a distant tile to send the selected army marching there over
@@ -901,9 +902,10 @@ again with what's left, while taking a city or fleeing ends its move. An army th
 to attack fights alongside it. If the attackers win a battle for a city, the leading army marches
 in and captures it.
 
-**Battle stances.** Each side picks a **stance** when a battle starts, and
-each unit takes its own formation under it. The other side's stance stays
-hidden until the battle is fought.
+**Battle stances.** Each side picks a **stance** before a battle, and
+each unit takes its own formation under it. The defender picks first, when it
+answers the attack, then the attacker; neither sees the other's until the
+battle is fought.
 
 | Unit | **Steady**: hold the line | **Aggressive**: close fast | **Skirmish**: keep your distance |
 |---|---|---|---|
@@ -941,16 +943,19 @@ attacker can catch up depends on the movement it has left: fresh infantry on
 open ground just can, fresh cavalry easily, and an army that marched in from
 afar can't. When an enemy attacks one of your armies, garrisons included, its
 turn pauses and the battle panel asks you, from your side: your stance
-(Steady is picked), then Fight, or Withdraw where the army may. The
+(Steady is picked), then Fight, or Withdraw where the army may. The AI picks
+its stance with its attack, so the battle is fought as soon as you answer. The
 Overview's Game tab can let the AI answer every attack for you. The AI withdraws when its chance of holding is under 40%.
 Rebels never withdraw, and their attacks are always fought, Steady.
 
-Before any attack on an army, the **battle panel** shows the three stances,
-who would fight, each side's strength, the defender's bonuses, your chance
-of victory for the stance picked (estimated by fighting the battle out 200
-times against each of their replies), the likely losses either way, whether
-the loser could flee, and "They may withdraw" when they could. Pick a stance
-and choose Fight or Withdraw. After any battle you take part in, including
+Before any attack on an army, the **battle panel** shows who would fight,
+each side's strength, the defender's bonuses, your chance of victory as a
+range over every pair of stances (estimated by fighting the battle out 200
+times for each), the likely losses either way, whether the loser could flee,
+and "They may withdraw" when they could. Choose Attack or Cancel. Attack
+commits: the defender answers at once, and if it withdraws you're told so,
+with no battle. If it stands, the panel shows the three stances, each with
+its chance as a range over their hidden replies: pick one and Fight. After any battle you take part in, including
 an AI's attack on you, a **result screen** shows who won, both stances, and
 what each side lost.
 
@@ -1096,7 +1101,7 @@ white flag of truce. He moves 16 points a turn, goes anywhere on land through
 armies and cities, never fights, blocks nothing and can't be caught. He's moved
 as scouts are (in the bottom bar's **Agents** tab when he's inside an army or a
 city), and dismissed the same way. Standing in another faction's land, his
-**Treaty** order offers it:
+**Treaty** order opens a window offering it:
 
 - **Peace**, to a faction you're at war with: the war ends, and sieges between
   you are lifted (the cities' supplies refill).
@@ -1104,8 +1109,9 @@ city), and dismissed the same way. Standing in another faction's land, his
   join a battle when one of you is attacked (see Joint battles).
 - **A trade pact**, at peace: your cities and theirs can trade, by today's rules.
 
-The other side answers on its turn. An offer made to you arrives as a report
-with **Accept** and **Decline**; it never holds up your turn, and lapses
+Each option says what it does, or why it can't be offered now. The other side
+answers on its turn. An offer made to you opens by itself as your turn starts,
+a report with **Accept** and **Decline**; it never holds up your turn, and lapses
 unanswered when your turn ends. Only one offer between two factions waits at a
 time, and after a refusal neither side may offer the other anything for 5 turns.
 The diplomat stays where he is and can make the next offer.

@@ -235,8 +235,10 @@ export function brokenRules(state: GameState): string[] {
     if (pending.attacker !== current) broken.push(`${at}: an attack by ${pending.attacker} waits during ${current}'s turn`);
     if (!attacker || attacker.owner !== pending.attacker) broken.push(`${at}: the waiting attack's army ${pending.armyId} isn't ${pending.attacker}'s`);
     if (!defender || defender.owner !== pending.defender) broken.push(`${at}: the waiting attack has no ${pending.defender} army at ${pending.target}`);
-    if (!STANCES.includes(pending.attackerStance)) broken.push(`${at}: the waiting attack has no valid stance (${pending.attackerStance})`);
-    if (isRebels(pending.defender)) broken.push(`${at}: an attack waits on the Rebels, who never answer`);
+    if (pending.attackerStance !== undefined && !STANCES.includes(pending.attackerStance)) broken.push(`${at}: the waiting attack has an invalid stance (${pending.attackerStance})`);
+    if (pending.defenderStance !== undefined && !STANCES.includes(pending.defenderStance)) broken.push(`${at}: the waiting attack's defender has an invalid stance (${pending.defenderStance})`);
+    if (pending.attackerStance !== undefined && pending.defenderStance !== undefined) broken.push(`${at}: an attack with both stances wasn't fought`);
+    if (isRebels(pending.defender) && pending.defenderStance === undefined) broken.push(`${at}: an attack waits on the Rebels, who never answer`);
   }
 
   // Generals: a living general has fewer wounds than hit points (the last blow kills him).

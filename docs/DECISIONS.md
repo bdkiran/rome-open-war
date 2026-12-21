@@ -2502,6 +2502,21 @@ in detail, and `npm run levers` covers the economy.
   diplomat's orders became Treaty (a popup with peace, alliance and trade) and Bribe, to
   fit the bar's four slots.
 
+- **The defender answers first (2026-12-21).** The user's call from play: choosing a
+  stance only to see the enemy withdraw was wasted work. An attack now pauses for the
+  defender first (withdraw, or stand in a stance), then, if the attack came without a
+  stance, for the attacker's (`pressAttack`). Both stances stay hidden (the user's
+  pick: a revealed stance would always be countered), and Attack commits: no calling
+  it off once they stand (no free probing for a withdrawal). The AI gives its stance
+  with the attack, so its attacks play as before; AI-vs-AI games are unchanged
+  (`npm run compare`, 4 seeds: every row +0%).
+
+- **Offers pop up; treaties in a window (2026-12-21).** An offer to the player opens
+  its report as soon as their turn starts (each once), rather than waiting in the
+  stack. The AI still answers the player's offers on its own turn (the user's pick).
+  The Treaty order's choices moved from the bottom bar into a modal, each with what it
+  does or why not.
+
 - **The AI's generals ride out; a reserve (2026-12-11).** From
   the AI defence proposal (in git history), with choices 1b, 2a, 3a, 4b and 5a. 80% of AI
   garrisons attacked fell, and most generals who died fell inside them.

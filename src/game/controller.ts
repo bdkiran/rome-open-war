@@ -1,7 +1,7 @@
 import { nextAction } from "@/ai/ai.js";
 import { applyAction, type Action, type ActionResult } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
-import { currentFaction, getFaction, type FactionId, type GameState } from "@/core/state.js";
+import { awaitingAttack, currentFaction, getFaction, type FactionId, type GameState } from "@/core/state.js";
 import { winner } from "@/systems/victory.js";
 
 /** Stops a buggy AI from looping forever within one turn. */
@@ -150,28 +150,29 @@ export class GameController {
     }
   }
 
-  /** Whether the game is waiting for the human player to answer an attack. */
+  /** Whether a paused attack waits on the human player: to answer it, or to pick a stance for their own. */
   private waitingOnHuman(): boolean {
-    const defender = this.state.pendingAttack?.defender;
-    return defender !== undefined && getFaction(this.state, defender)?.controller === "human";
+    const waiting = awaitingAttack(this.state);
+    return waiting !== null && getFaction(this.state, waiting)?.controller === "human";
   }
 
   /**
-   * An AI defender answers the attack waiting on it. An answer that's
-   * refused (it never should be) is replaced by Fight, so the game can't stall.
+   * The AI a paused attack waits on acts: a defender answers it, an attacker
+   * picks its stance. A refused move (it never should be) is replaced by
+   * Fight or Steady, so the game can't stall.
    */
   private aiAnswer(): AiStep {
     const before = this.state;
-    const defender = before.pendingAttack!.defender;
-    let action = nextAction(this.ctx, before, defender);
-    let result = applyAction(this.ctx, before, defender, action);
+    const faction = awaitingAttack(before)!;
+    let action = nextAction(this.ctx, before, faction);
+    let result = applyAction(this.ctx, before, faction, action);
     if (!result.ok) {
-      console.warn(`${defender} attempted an invalid answer:`, action, result.reason);
-      action = { type: "answerAttack", choice: "fight" };
-      result = applyAction(this.ctx, before, defender, action);
+      console.warn(`${faction} attempted an invalid answer:`, action, result.reason);
+      action = before.pendingAttack!.defender === faction ? { type: "answerAttack", choice: "fight" } : { type: "pressAttack", stance: "steady" };
+      result = applyAction(this.ctx, before, faction, action);
     }
     if (result.ok) this.state = result.state;
-    return { factionId: defender, action, before, after: this.state };
+    return { factionId: faction, action, before, after: this.state };
   }
 
   /** With no human left, AI turns stop instead of running forever in the background. */

@@ -143,7 +143,12 @@ export type Action =
    * fight it out in a stance (Steady if not given), or withdraw where it may.
    * The one action taken by a faction whose turn it isn't.
    */
-  | { type: "answerAttack"; choice: "fight" | "withdraw"; stance?: Stance };
+  | { type: "answerAttack"; choice: "fight" | "withdraw"; stance?: Stance }
+  /**
+   * The attacker's stance, once the defender of its paused attack has chosen
+   * to stand (it was given none with the attack): the battle is fought.
+   */
+  | { type: "pressAttack"; stance: Stance };
 
 /**
  * An attack fought out, and what follows: a beaten besieger's siege there is
@@ -166,16 +171,19 @@ function fight(
 }
 
 /**
- * The defender answers the attack waiting on it. Fight: the battle is fought
- * as if it had never paused. Withdraw: its armies fall back (see withdrawal
- * in systems/combat.ts), losing nothing, the attacker keeps its movement, and
- * any siege they held next to the attacker is given up.
+ * The defender answers the attack waiting on it. Fight: it stands in its
+ * stance, and the battle is fought as if it had never paused, or, if the
+ * attacker gave no stance, waits for the attacker's (pressAttack). Withdraw:
+ * its armies fall back (see withdrawal in systems/combat.ts), losing nothing,
+ * the attacker keeps its movement, and any siege they held next to the
+ * attacker is given up.
  */
 function answerAttack(ctx: GameContext, state: GameState, choice: "fight" | "withdraw", stance: Stance = "steady"): ActionResult {
   const pending = state.pendingAttack!;
   const cleared: GameState = { ...state, pendingAttack: null };
   if (!STANCES.includes(stance)) return { ok: false, reason: "That's not a stance." };
   if (choice === "fight") {
+    if (!pending.attackerStance) return { ok: true, state: { ...state, pendingAttack: { ...pending, defenderStance: stance } } };
     const stances = { attacker: pending.attackerStance, defender: stance };
     return { ok: true, state: fight(ctx, cleared, pending.armyId, pending.regimentIds, pending.target, undefined, stances) };
   }
@@ -210,12 +218,20 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
   if (won) return { ok: false, reason: `The game is over: ${won.faction.name} has won.` };
   // An attack waiting on its defender: nothing else happens until it answers.
   const pending = state.pendingAttack;
-  if (pending) {
+  if (pending && pending.defenderStance === undefined) {
     const name = getFaction(state, pending.defender)?.name ?? "the defender";
     if (action.type !== "answerAttack" || factionId !== pending.defender) return { ok: false, reason: `Waiting for ${name} to answer the attack.` };
     return answerAttack(ctx, state, action.choice, action.stance);
   }
+  if (pending) {
+    const name = getFaction(state, pending.attacker)?.name ?? "the attacker";
+    if (action.type !== "pressAttack" || factionId !== pending.attacker) return { ok: false, reason: `Waiting for ${name} to pick a stance.` };
+    if (!STANCES.includes(action.stance)) return { ok: false, reason: "That's not a stance." };
+    const stances = { attacker: action.stance, defender: pending.defenderStance! };
+    return { ok: true, state: fight(ctx, { ...state, pendingAttack: null }, pending.armyId, pending.regimentIds, pending.target, undefined, stances) };
+  }
   if (action.type === "answerAttack") return { ok: false, reason: "No attack is waiting for an answer." };
+  if (action.type === "pressAttack") return { ok: false, reason: "No attack is waiting for a stance." };
   const current = currentFaction(state);
   if (current.id !== factionId) {
     return { ok: false, reason: `It is ${current.name}'s turn.` };
@@ -264,28 +280,30 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
     case "attack": {
       const check = canAttack(ctx, state, factionId, action.armyId, action.regimentIds, action.target, action.via);
       if (!check.ok) return check;
-      const stance = action.stance ?? "steady";
-      if (!STANCES.includes(stance)) return { ok: false, reason: "That's not a stance." };
+      const stance = action.stance;
+      if (stance !== undefined && !STANCES.includes(stance)) return { ok: false, reason: "That's not a stance." };
       // The march up is made first (at peace, nothing holds it up), then the attack on a
       // faction at peace starts the war, before the battle: its allies join in.
       const marched = stageAttack(ctx, state, action.armyId, action.regimentIds, action.target, action.via);
       const foe = armyAt(marched.state, marched.target)?.owner ?? cityAt(marched.state, marched.target)?.owner;
       const staged = { ...marched, state: foe ? startWar(marched.state, factionId, foe) : marched.state };
-      // The defender answers first, with its own stance (and may withdraw): the battle waits.
-      // The Rebels never answer: they fight Steady.
+      // The defender answers first, with its own stance (or withdraws): the battle waits.
+      // The Rebels never answer: they stand Steady. Without a stance, the attacker picks one after.
       const defending = armyAt(staged.state, staged.target);
-      if (defending && !isRebels(defending.owner)) {
+      const rebels = !defending || isRebels(defending.owner);
+      if (defending && (!rebels || stance === undefined)) {
         const pendingAttack: PendingAttack = {
           attacker: factionId,
           defender: defending.owner,
           armyId: staged.armyId,
           regimentIds: staged.regimentIds,
           target: staged.target,
-          attackerStance: stance,
+          ...(stance ? { attackerStance: stance } : {}),
+          ...(rebels ? { defenderStance: "steady" as const } : {}),
         };
         return { ok: true, state: { ...staged.state, pendingAttack } };
       }
-      return { ok: true, state: fight(ctx, staged.state, staged.armyId, staged.regimentIds, staged.target, undefined, { attacker: stance, defender: "steady" }) };
+      return { ok: true, state: fight(ctx, staged.state, staged.armyId, staged.regimentIds, staged.target, undefined, { attacker: stance ?? "steady", defender: "steady" }) };
     }
 
     case "march": {
