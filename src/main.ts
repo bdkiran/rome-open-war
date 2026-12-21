@@ -5,6 +5,7 @@ import { createGame, randomFaction } from "@/core/setup.js";
 import {
   armyAt,
   atWar,
+  awaitingAttack,
   cityAt,
   type BattleReport,
   type Scout,
@@ -41,6 +42,7 @@ import { renderCityScreen, type CityTab } from "@/ui/infoPanel.js";
 import { renderDock, renderDockPopup, type DockPopup, type DockTab } from "@/ui/dock.js";
 import { patchHtml } from "@/ui/patchHtml.js";
 import { hideBattlePanel, showBattlePanel, showDefencePanel, warWarningText } from "@/ui/battlePanel.js";
+import { hideTreatyPanel, showTreatyPanel } from "@/ui/treatyPanel.js";
 import { hideSiegePanel, showSiegePanel } from "@/ui/siegePanel.js";
 import { hideBattleResult, showBattleResult } from "@/ui/battleResult.js";
 import { describeStep } from "@/ui/playbackBanner.js";
@@ -144,6 +146,11 @@ const battlePanel = {
   title: byId<HTMLElement>("battle-title"),
   body: byId<HTMLElement>("battle-body"),
   fight: byId<HTMLButtonElement>("battle-fight"),
+};
+const treatyPanel = {
+  root: byId<HTMLElement>("treaty"),
+  title: byId<HTMLElement>("treaty-title"),
+  body: byId<HTMLElement>("treaty-body"),
 };
 const siegePanel = {
   root: byId<HTMLElement>("siege"),
@@ -575,8 +582,25 @@ function openAttack(state: GameState, army: Army, regimentIds: RegimentId[], til
     order(attack, army.tile, regimentIds);
     return;
   }
-  pendingAttack = { action: attack, from: army.tile, regimentIds };
-  openBattlePanel(state, preview, Boolean(via && via !== army.tile));
+  // At peace, the panel comes first: the attack starts a war. Otherwise they answer at once.
+  if (humanId && warWarningText(seen, humanId, preview.defender.owner)) {
+    pendingAttack = { action: attack, from: army.tile, regimentIds };
+    openBattlePanel(state, preview, Boolean(via && via !== army.tile));
+    return;
+  }
+  launchAttack(attack, army.tile, regimentIds);
+}
+
+/** Orders an attack with no stance: the defender answers first, and the player picks a stance only if it stands. */
+function launchAttack(action: Action, from: TileId, regimentIds: RegimentId[]): void {
+  const before = controller.getState();
+  order(action, from, regimentIds);
+  const after = controller.getState();
+  if (!after.pendingAttack && after.nextBattleNumber === before.nextBattleNumber && action.type === "attack") {
+    const foe = armyAt(before, action.target)?.owner;
+    showNotice(`${foe ? getFaction(before, foe)?.shortName ?? "They" : "They"} fell back before your attack.`);
+  }
+  showAttackPrompt();
 }
 
 /**
@@ -679,11 +703,7 @@ siegePanel.storm.addEventListener("click", () => {
     order(storm.action, storm.from, storm.regimentIds);
     return;
   }
-  pendingAttack = { action: storm.action, from: storm.from, regimentIds: storm.regimentIds };
-  const state = controller.getState();
-  const a = storm.action as Extract<Action, { type: "attack" }>;
-  const preview = previewBattle(ctx, playerView(state), a.armyId, a.regimentIds, a.target, undefined, { stances: true }) ?? storm.preview;
-  openBattlePanel(state, preview, false);
+  launchAttack(storm.action, storm.from, storm.regimentIds);
 });
 siegePanel.continueSiege.addEventListener("click", () => {
   pendingStorm = null;
@@ -907,7 +927,28 @@ function collectReports(state: GameState): void {
 function clearReports(): void {
   unreadReports = [];
   readReports.clear();
+  promptedOffers.clear();
   openReport = null;
+}
+
+/** Offers to the player already opened by promptOffer: each opens by itself once. */
+const promptedOffers = new Set<number>();
+
+/**
+ * Opens the report of an offer made to the player, with its Accept and
+ * Decline, as soon as it's their turn and no other dialog is in the way.
+ */
+function promptOffer(): void {
+  if (!humanId || !isPlayerTurn() || openReport !== null || modalOpen() || resultQueue.length > 0) return;
+  const state = controller.getState();
+  for (const offer of state.offers) {
+    if (offer.to !== humanId || promptedOffers.has(offer.id)) continue;
+    const report = unreadReports.find((r) => r.entries[0].id === offer.logId);
+    if (!report) continue;
+    promptedOffers.add(offer.id);
+    showReport(report.id);
+    return;
+  }
 }
 
 /** Draws the stack of report tokens and, if one is open, the report screen. */
@@ -955,12 +996,31 @@ reportScreen.addEventListener("click", (e) => {
   else if (target.dataset.report) showReport(Number(target.dataset.report));
 });
 
+// ---- Treaty panel -------------------------------------------------------
+
+function closeTreatyPanel(): void {
+  hideTreatyPanel(treatyPanel);
+  releaseFocus();
+}
+
+treatyPanel.root.addEventListener("click", (e) => {
+  const target = e.target instanceof Element ? e.target.closest<HTMLElement>("button") : null;
+  if (!target) return;
+  if (target.id === "treaty-cancel") return closeTreatyPanel();
+  const { propose, diplomat, to } = target.dataset;
+  if (!propose || !diplomat || !to) return;
+  closeTreatyPanel();
+  dispatch({ type: "proposeTreaty", diplomatId: diplomat, to, kind: propose as TreatyKind });
+});
+
 // ---- Battle panel -------------------------------------------------------
 
 /** The attack waiting on the player's choice in the battle panel. */
 let pendingAttack: { action: Action; from: TileId; regimentIds: RegimentId[] } | null = null;
 /** The battle panel is asking the player to answer an enemy's attack (Fight or Withdraw), not proposing one of theirs. */
 let defending = false;
+/** The battle panel is asking for the player's stance: the defender of their attack stands. Cancel calls the attack off. */
+let pressing = false;
 /** What the battle panel shows, to redraw it when the player picks another stance. */
 let panelShown: { state: GameState; preview: BattlePreview; marchesFirst: boolean; fallBack: string | null } | null = null;
 /** The stance picked in the battle panel. Steady each time it opens. */
@@ -969,17 +1029,25 @@ let panelStance: Stance = "steady";
 function closeBattlePanel(): void {
   pendingAttack = null;
   defending = false;
+  pressing = false;
   panelShown = null;
   hideBattlePanel(battlePanel);
   releaseFocus();
 }
 
-/** Opens the battle panel on one of the player's attacks, Steady picked. */
+/** Opens the battle panel on an attack that starts a war: a stance, the odds, Attack or Cancel. */
 function openBattlePanel(state: GameState, preview: BattlePreview, marchesFirst: boolean): void {
   panelStance = "steady";
   panelShown = { state, preview, marchesFirst, fallBack: null };
-  withdrawButton.hidden = false;
-  showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance });
+  setPanelButtons("Attack", "Cancel");
+  showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance, stood: false });
+}
+
+/** The battle panel's two buttons: their labels, and the second hidden when null. */
+function setPanelButtons(fight: string, other: string | null): void {
+  battlePanel.fight.textContent = fight;
+  withdrawButton.textContent = other ?? "";
+  withdrawButton.hidden = other === null;
 }
 
 /** Redraws the open battle panel with the stance now picked. */
@@ -987,7 +1055,7 @@ function redrawBattlePanel(): void {
   if (!panelShown) return;
   const { state, preview, marchesFirst, fallBack } = panelShown;
   if (defending) showDefencePanel(battlePanel, state, preview, { fallBack, stance: panelStance });
-  else showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance });
+  else showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance, stood: pressing });
 }
 
 battlePanel.body.addEventListener("click", (e) => {
@@ -997,21 +1065,23 @@ battlePanel.body.addEventListener("click", (e) => {
   redrawBattlePanel();
 });
 
-/** Whether the game is waiting for the player to answer an enemy's attack. */
+/** Whether a paused attack waits on the player: to answer an enemy's attack, or to pick a stance for their own. */
 function attackAwaitsPlayer(): boolean {
-  return humanId !== null && controller.getState().pendingAttack?.defender === humanId;
+  return humanId !== null && awaitingAttack(controller.getState()) === humanId;
 }
 
 /**
- * Asks the player to answer an enemy's attack on one of their armies, once
- * the enemy's march has played and no other dialog is open. It can't be
- * dismissed: the enemy's turn waits for the answer.
+ * Asks the player what a paused attack waits on, once the enemy's march has
+ * played and no other dialog is open: their answer to an enemy's attack on
+ * one of their armies, or their stance once the defender of their own attack
+ * stands. It can't be dismissed: the game waits for it.
  */
-function showDefencePrompt(): void {
-  if (!attackAwaitsPlayer() || stepPlaying || defending) return;
+function showAttackPrompt(): void {
+  if (!attackAwaitsPlayer() || stepPlaying || defending || pressing) return;
   if (resultQueue.length > 0 || !battleResult.root.hidden || !battlePanel.root.hidden || !siegePanel.root.hidden) return;
   const state = controller.getState();
   const pending = state.pendingAttack!;
+  if (pending.attacker === humanId) return showStancePrompt(state, pending);
   // Answered without asking, by the AI rule, if the player chose that in the Game tab.
   if (autoAnswer && humanId) {
     controller.dispatch(humanId, nextAction(ctx, state, humanId));
@@ -1025,16 +1095,30 @@ function showDefencePrompt(): void {
   defending = true;
   panelStance = "steady";
   panelShown = { state, preview, marchesFirst: false, fallBack };
-  withdrawButton.hidden = fallBack === null;
+  setPanelButtons("Fight", fallBack === null ? null : "Withdraw");
   camera.glideTo(topology.tileCenter(pending.target));
   showDefencePanel(battlePanel, state, preview, { fallBack, stance: panelStance });
+}
+
+/** The defender of the player's attack stands: the player picks a stance, Steady to start, and fights or calls it off. */
+function showStancePrompt(state: GameState, pending: NonNullable<GameState["pendingAttack"]>): void {
+  const preview = previewBattle(ctx, playerView(state), pending.armyId, pending.regimentIds, pending.target, undefined, { stances: true });
+  if (!preview) {
+    if (humanId) controller.dispatch(humanId, { type: "pressAttack", stance: "steady" });
+    return;
+  }
+  pendingAttack = null;
+  pressing = true;
+  panelStance = "steady";
+  panelShown = { state, preview, marchesFirst: false, fallBack: null };
+  setPanelButtons("Fight", "Cancel");
+  showBattlePanel(battlePanel, state, preview, { marchesFirst: false, stance: panelStance, stood: true });
 }
 
 /** The player's answer to an enemy's attack: the enemy's turn carries on from it. */
 function answerAttack(choice: "fight" | "withdraw"): void {
   const stance = panelStance;
   closeBattlePanel();
-  withdrawButton.hidden = false;
   if (humanId) controller.dispatch(humanId, choice === "fight" ? { type: "answerAttack", choice, stance } : { type: "answerAttack", choice });
 }
 
@@ -1045,12 +1129,30 @@ function releaseFocus(): void {
 
 battlePanel.fight.addEventListener("click", () => {
   if (defending) return answerAttack("fight");
+  if (pressing) {
+    const stance = panelStance;
+    closeBattlePanel();
+    if (humanId) controller.dispatch(humanId, { type: "pressAttack", stance });
+    return;
+  }
   const attack = pendingAttack;
   const stance = panelStance;
   closeBattlePanel();
-  if (attack) order(attack.action.type === "attack" ? { ...attack.action, stance } : attack.action, attack.from, attack.regimentIds);
+  if (!attack) return;
+  launchAttack(attack.action.type === "attack" ? { ...attack.action, stance } : attack.action, attack.from, attack.regimentIds);
 });
-withdrawButton.addEventListener("click", () => (defending ? answerAttack("withdraw") : closeBattlePanel()));
+withdrawButton.addEventListener("click", () => {
+  if (defending) return answerAttack("withdraw");
+  if (pressing) callOffAttack();
+  else closeBattlePanel();
+});
+
+/** Calls off the player's attack once its defender stands: no battle. */
+function callOffAttack(): void {
+  closeBattlePanel();
+  if (humanId) controller.dispatch(humanId, { type: "callOffAttack" });
+  refreshAll(controller.getState());
+}
 
 // Escape withdraws from whichever panel is open, before it reaches the map's own Escape (deselect).
 window.addEventListener(
@@ -1059,10 +1161,12 @@ window.addEventListener(
     if (e.key !== "Escape") return;
     // Answering an attack can't be put off: Escape does nothing there.
     if (defending) e.stopImmediatePropagation();
+    else if (pressing) callOffAttack();
     else if (overviewOpen) setOverview(false);
     else if (openReport !== null) showReport(null);
     else if (!battlePanel.root.hidden) closeBattlePanel();
     else if (!siegePanel.root.hidden) closeSiegePanel();
+    else if (!treatyPanel.root.hidden) closeTreatyPanel();
     else if (!battleResult.root.hidden) closeBattleResult();
     else if (cityScreenOpen) closeCityScreen();
     else if (popup) {
@@ -1084,6 +1188,7 @@ function modalOpen(): boolean {
   return (
     !battlePanel.root.hidden ||
     !siegePanel.root.hidden ||
+    !treatyPanel.root.hidden ||
     !battleResult.root.hidden ||
     !settlement.root.hidden ||
     !gameOver.root.hidden
@@ -1162,9 +1267,9 @@ function handlePanelClick(e: MouseEvent): void {
   } else if (target.dataset.dismissDiplomat) {
     confirmDismiss = false;
     dispatch({ type: "dismissDiplomat", diplomatId: target.dataset.dismissDiplomat });
-  } else if (target.dataset.propose && target.dataset.diplomat && target.dataset.to) {
-    popup = null;
-    dispatch({ type: "proposeTreaty", diplomatId: target.dataset.diplomat, to: target.dataset.to, kind: target.dataset.propose as TreatyKind });
+  } else if (target.dataset.openTreaty) {
+    const diplomat = state.diplomats[target.dataset.openTreaty];
+    if (diplomat) showTreatyPanel(treatyPanel, state, diplomat);
   } else if (target.dataset.bribe && target.dataset.diplomat) {
     popup = null;
     dispatch({ type: "bribe", diplomatId: target.dataset.diplomat, armyId: target.dataset.bribe });
@@ -1410,7 +1515,8 @@ function closeBattleResult(): void {
   if (resultQueue.length > 0) showNextResult();
   else {
     showNextSettlement();
-    showDefencePrompt();
+    showAttackPrompt();
+    promptOffer();
     checkGameOver(controller.getState());
   }
 }
@@ -1777,7 +1883,8 @@ controller.subscribe((state) => {
   queueNewBattles(state);
   showNextResult();
   showNextSettlement();
-  showDefencePrompt();
+  showAttackPrompt();
+  promptOffer();
   checkGameOver(state);
   autosave(state);
 });

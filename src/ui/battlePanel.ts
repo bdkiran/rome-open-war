@@ -53,21 +53,20 @@ function stanceButtons(ranges: readonly { low: number; high: number }[], selecte
 }
 
 /**
- * Fills in and shows the battle panel for a proposed attack: a stance to
- * pick, the odds, both sides, Fight or Withdraw. With the odds for every
- * pair of stances (BattlePreview.byStance), the chosen stance's odds show as
- * a range over the defender's three replies, and its likely losses as their
- * average.
+ * Fills in and shows the battle panel for one of the player's attacks: the
+ * three stances to pick from, each with its odds as a range over the
+ * defender's hidden three (BattlePreview.byStance), and the chosen one's likely
+ * losses as their average. `stood`: the defender has already chosen to stand.
  */
 export function showBattlePanel(
   el: BattlePanelElements,
   state: GameState,
   preview: BattlePreview,
-  options: { marchesFirst: boolean; stance?: Stance },
+  options: { marchesFirst: boolean; stance: Stance; stood: boolean },
 ): void {
   const attacker = getFaction(state, ownerOfAttack(state, preview));
   const defender = getFaction(state, preview.defender.owner);
-  const stance = options.stance ?? "steady";
+  const { stance } = options;
   const rows = preview.byStance;
   const odds: BattleOdds = rows ? averageOdds(rows[STANCES.indexOf(stance)]) : preview;
   const ranges = rows ? rows.map((row) => oddsRange(row.map((o) => o.winChance))) : null;
@@ -98,9 +97,11 @@ export function showBattlePanel(
     ? `If you lose, your army flees, losing about ${formatNumber(odds.lossesIfBeaten)} of ${formatNumber(regimentTotal(preview.attackers))}; they lose about ${formatNumber(odds.defenderLossesIfHold)}.`
     : `If you lose, all ${formatNumber(regimentTotal(preview.attackers))} of your attacking soldiers fall: with nowhere to flee, they fight to the last. They lose about ${formatNumber(odds.defenderLossesIfHold)}.`;
 
-  const mayWithdraw = preview.defendersMayWithdraw
-    ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn, which it starts with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left you can follow.">They may withdraw.</p>`
-    : "";
+  const mayWithdraw = options.stood
+    ? `<p class="battle-outcome">They stand and fight. Pick your stance: theirs is hidden until the battle.</p>`
+    : preview.defendersMayWithdraw
+      ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn, which it starts with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left you can follow.">They may withdraw.</p>`
+      : "";
 
   el.body.innerHTML = `
     ${ranges ? stanceButtons(ranges, stance) : ""}

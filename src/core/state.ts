@@ -312,11 +312,11 @@ export interface Army {
 }
 
 /**
- * An attack waiting for the defender's answer: its stance, and Fight or
- * Withdraw where it may withdraw (see systems/combat.ts, withdrawal). Every
- * attack on another faction's army waits, except the Rebels', who fight
- * Steady. The attack is stored as it will be fought: any march up to the
- * target has already happened.
+ * An attack that's paused. The defender answers first: Withdraw where it may
+ * (see systems/combat.ts, withdrawal), or stand in a stance. Then, if the
+ * attacker gave no stance with the attack, it picks one, not knowing the
+ * defender's. The Rebels never answer: they stand Steady at once. The attack
+ * is stored as it will be fought: any march up to the target has happened.
  */
 export interface PendingAttack {
   attacker: FactionId;
@@ -324,8 +324,10 @@ export interface PendingAttack {
   armyId: ArmyId;
   regimentIds: RegimentId[];
   target: TileId;
-  /** The attackers' stance, hidden from the defender until the battle is fought. */
-  attackerStance: Stance;
+  /** The attackers' stance, if given with the attack; hidden from the defender. */
+  attackerStance?: Stance;
+  /** The defender's stance once it has chosen to stand; hidden from the attacker. */
+  defenderStance?: Stance;
 }
 
 /** Soldiers of each unit type, e.g. { spearmen: 300, cavalry: 100 }. */
@@ -552,9 +554,11 @@ export function friendly(state: GameState, a: FactionId, b: FactionId): boolean 
   return a === b || allied(state, a, b);
 }
 
-/** The faction whose answer to an attack the game is waiting for, if any. */
-export function awaitingAnswer(state: GameState): FactionId | null {
-  return state.pendingAttack?.defender ?? null;
+/** The faction a paused attack waits on, if any: the defender to answer, then the attacker to pick a stance. */
+export function awaitingAttack(state: GameState): FactionId | null {
+  const pending = state.pendingAttack;
+  if (!pending) return null;
+  return pending.defenderStance === undefined ? pending.defender : pending.attacker;
 }
 
 export function currentFaction(state: GameState): Faction {

@@ -5,6 +5,7 @@ import {
   armiesOf,
   armyAt,
   atWar,
+  awaitingAttack,
   updateFaction,
   cityAt,
   citiesOf,
@@ -110,8 +111,8 @@ export function nextAction(ctx: GameContext, real: GameState, factionId: Faction
   // so they're always legal.
   const visible = visibleTiles(ctx, real, factionId);
   const seen = fogged(real, factionId, visible);
-  // One of its armies is attacked: the answer comes before anything else.
-  if (real.pendingAttack?.defender === factionId) return answerAction(ctx, real, seen);
+  // A paused attack waits on it: one of its armies is attacked, or its own attack needs a stance.
+  if (awaitingAttack(real) === factionId) return real.pendingAttack!.defender === factionId ? answerAction(ctx, real, seen) : pressAction(ctx, seen);
   // Soldiers per faction are on the scoreboard for everyone: taken from the real state.
   const soldiers = soldierTotals(real);
   const plan = assess(ctx, seen, factionId, soldiers);
@@ -263,6 +264,13 @@ function answerAction(ctx: GameContext, real: GameState, seen: GameState): Actio
   if (mayWithdraw && 1 - odds.winChance < AI.withdrawBelow) return { type: "answerAttack", choice: "withdraw" };
   const stance = bestStance(odds.attackers, odds.defenders, odds.field, "defender");
   return { type: "answerAttack", choice: "fight", stance };
+}
+
+/** Its stance for its own attack whose defender stands, by the battle panel's odds (bestStance). Steady if it can't judge. */
+function pressAction(ctx: GameContext, seen: GameState): Action {
+  const pending = seen.pendingAttack!;
+  const odds = previewBattle(ctx, seen, pending.armyId, pending.regimentIds, pending.target);
+  return { type: "pressAttack", stance: odds ? bestStance(odds.attackers, odds.defenders, odds.field, "attacker") : "steady" };
 }
 
 // ---- 1. Attack ----------------------------------------------------------

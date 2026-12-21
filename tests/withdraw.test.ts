@@ -10,7 +10,7 @@ import { applyAction, type Action } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { armyAt, cityAt, currentFaction, type Army, type GameState, type Regiment } from "@/core/state.js";
-import { COMBAT, STANCES } from "@/data/combat.js";
+import { COMBAT, STANCES, type Stance } from "@/data/combat.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { regimentSize, type UnitType } from "@/data/units.js";
@@ -62,8 +62,9 @@ function apply(state: GameState, factionId: string, action: Action): GameState {
   return result.state;
 }
 
-function attackAction(state: GameState, armyId: string, target: string): Action {
-  return { type: "attack", armyId, regimentIds: state.armies[armyId].regiments.map((r) => r.id), target };
+/** An attack by all of an army; with a stance, as the AI gives one, it's fought as soon as the defender stands. */
+function attackAction(state: GameState, armyId: string, target: string, stance?: Stance): Action {
+  return { type: "attack", armyId, regimentIds: state.armies[armyId].regiments.map((r) => r.id), target, ...(stance ? { stance } : {}) };
 }
 
 /** Steps as the crow flies from a tile to the nearest city of `owner`. */
@@ -80,7 +81,8 @@ function mustFight(after: GameState, battles: number): void {
   assert.ok(pending, "the attack waits for the defender's stance");
   const withdraw = applyAction(ctx, after, pending.defender, { type: "answerAttack", choice: "withdraw" });
   assert.ok(!withdraw.ok, "it can't withdraw");
-  const fought = apply(after, pending.defender, { type: "answerAttack", choice: "fight" });
+  const stood = apply(after, pending.defender, { type: "answerAttack", choice: "fight" });
+  const fought = stood.pendingAttack ? apply(stood, pending.attacker, { type: "pressAttack", stance: "steady" }) : stood;
   assert.equal(fought.pendingAttack, null);
   assert.equal(fought.nextBattleNumber, battles + 1);
 }
@@ -101,7 +103,7 @@ describe("an attack on an army that could withdraw", () => {
   it("waits for the defender's answer: no battle yet, and the attacker keeps its movement", () => {
     const { state, there } = standoff();
     const after = apply(state, "rome", attackAction(state, "rome-a", there));
-    assert.deepEqual(after.pendingAttack, { attacker: "rome", defender: "carthage", armyId: "rome-a", regimentIds: state.armies["rome-a"].regiments.map((r) => r.id), target: there, attackerStance: "steady" });
+    assert.deepEqual(after.pendingAttack, { attacker: "rome", defender: "carthage", armyId: "rome-a", regimentIds: state.armies["rome-a"].regiments.map((r) => r.id), target: there });
     assert.equal(after.nextBattleNumber, state.nextBattleNumber);
     assert.deepEqual(after.armies["rome-a"].regiments.map((r) => r.movementLeft), state.armies["rome-a"].regiments.map((r) => r.movementLeft));
     assert.deepEqual(brokenRules(after), []);
@@ -136,14 +138,41 @@ describe("an attack on an army that could withdraw", () => {
     assert.deepEqual(brokenRules(after), []);
   });
 
-  it("fought, is a battle, and the attacker pays for it", () => {
+  it("stood, waits for the attacker's stance; then it's a battle, and the attacker pays for it", () => {
     const { state, there } = standoff();
     const paused = apply(state, "rome", attackAction(state, "rome-a", there));
-    const after = apply(paused, "carthage", { type: "answerAttack", choice: "fight" });
+    const stood = apply(paused, "carthage", { type: "answerAttack", choice: "fight", stance: "aggressive" });
+    assert.equal(stood.pendingAttack?.defenderStance, "aggressive");
+    assert.equal(stood.nextBattleNumber, state.nextBattleNumber, "no battle yet");
+    assert.equal(applyAction(ctx, stood, "carthage", { type: "answerAttack", choice: "withdraw" }).ok, false, "it can't take its answer back");
+    assert.deepEqual(brokenRules(stood), []);
+    const after = apply(stood, "rome", { type: "pressAttack", stance: "skirmish" });
     assert.equal(after.pendingAttack, null);
+    const battle = after.battles.at(-1)!;
+    assert.deepEqual([battle.attackerStance, battle.defenderStance], ["skirmish", "aggressive"]);
     assert.equal(after.nextBattleNumber, state.nextBattleNumber + 1);
     const attackers = Object.values(after.armies).filter((a) => a.owner === "rome");
     assert.ok(attackers.every((a) => a.regiments.every((r) => r.movementLeft <= 12 - COMBAT.attackMovementCost)));
+  });
+
+  it("stood, can be called off by the attacker: no battle, nothing lost", () => {
+    const { state, there } = standoff();
+    const paused = apply(state, "rome", attackAction(state, "rome-a", there));
+    const stood = apply(paused, "carthage", { type: "answerAttack", choice: "fight" });
+    assert.equal(applyAction(ctx, stood, "carthage", { type: "callOffAttack" }).ok, false, "only the attacker calls it off");
+    const after = apply(stood, "rome", { type: "callOffAttack" });
+    assert.equal(after.pendingAttack, null);
+    assert.equal(after.nextBattleNumber, state.nextBattleNumber);
+    assert.deepEqual(after.armies, stood.armies);
+    assert.deepEqual(brokenRules(after), []);
+  });
+
+  it("given a stance with the attack, is fought as soon as the defender stands", () => {
+    const { state, there } = standoff();
+    const paused = apply(state, "rome", attackAction(state, "rome-a", there, "aggressive"));
+    const after = apply(paused, "carthage", { type: "answerAttack", choice: "fight" });
+    assert.equal(after.pendingAttack, null);
+    assert.equal(after.nextBattleNumber, state.nextBattleNumber + 1);
   });
 
   it("can't withdraw twice before its owner's next turn, and may again after it", () => {
@@ -174,7 +203,7 @@ describe("an attack on an army that could withdraw", () => {
     assert.ok(withdrawn.armies["carth-a"].regiments.every((r) => r.movementLeft === reduced));
 
     const strong = standoff(1, 8);
-    const pausedStrong = apply(strong.state, "rome", attackAction(strong.state, "rome-a", strong.there));
+    const pausedStrong = apply(strong.state, "rome", attackAction(strong.state, "rome-a", strong.there, "steady"));
     const held = toCarthage(apply(pausedStrong, "carthage", { type: "answerAttack", choice: "fight" }));
     // Full movement (a general who rose in the battle rides faster).
     assert.ok(held.armies["carth-a"].regiments.every((r) => r.movementLeft >= 12));
@@ -228,7 +257,7 @@ describe("besiegers", () => {
     state = withArmy(state, "carth-g", "carthage", carthago.tile, regiments("spearmen", 10));
     state = apply(state, "rome", { type: "besiege", armyId: "rome-a", target: carthago.tile });
     while (currentFaction(state).id !== "carthage") state = apply(state, currentFaction(state).id, { type: "endTurn" });
-    let s = apply(state, "carthage", attackAction(state, "carth-g", outside));
+    let s = apply(state, "carthage", attackAction(state, "carth-g", outside, "steady"));
     s = apply(s, "rome", { type: "answerAttack", choice: "fight" });
     const fled = Object.values(s.armies).find((a) => a.owner === "rome");
     assert.ok(fled, "the besiegers got away");
