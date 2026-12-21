@@ -186,7 +186,7 @@ export function rewardVictors(
   if (!lead || hasGeneral(lead) || isRebels(lead.owner)) return next;
   if (rng.next() >= grantChance(next, lead.owner, odds)) return next;
   if (lead.regiments.length >= ARMY_RULES.maxRegiments) {
-    return addLog(next, `A leader stood out ${place}, but the army had no room for a general.`, { kind: "battle", factions: [lead.owner] });
+    return addLog(next, `A leader stood out ${place}, but the army had no room for a general.`, { kind: "general", factions: [lead.owner] });
   }
   return grantGeneral(next, rng, leadArmyId, place);
 }
@@ -203,7 +203,7 @@ export function grantGeneral(state: GameState, rng: Rng, armyId: ArmyId, place: 
     nextRegimentNumber: state.nextRegimentNumber + 1,
   };
   return addLog(next, `${name} (${TRAIT_INFO[trait].name}) rose to lead ${possessive(faction.shortName)} army ${place}.`, {
-    kind: "battle",
+    kind: "general",
     factions: [army.owner],
     // Every faction raises generals: only the player's are key moments, or they would swamp the chronicle.
     chronicle: involvesPlayer(next, [army.owner]),
@@ -276,7 +276,7 @@ function learnTrait(state: GameState, rng: Rng, regimentId: string): GameState {
     const text = pick === "command" || pick === "authority"
       ? `${g.name}'s ${pick === "command" ? "Command" : "Authority"} rises to ${general[pick]}.`
       : `${g.name} is now ${TRAIT_INFO[pick].name.toLowerCase()}.`;
-    return addLog(next, text, { kind: "battle", factions: [army.owner] });
+    return addLog(next, text, { kind: "general", factions: [army.owner] });
   }
   return state;
 }
@@ -394,7 +394,7 @@ function earnTrait(state: GameState, regimentId: RegimentId, trait: DeedTrait | 
   if (!earned) return next;
   const owner = Object.values(next.armies).find((a) => a.regiments.some((r) => r.id === regimentId))!.owner;
   const g: General = earned;
-  return addLog(next, `${g.name} is now ${TRAIT_INFO[trait].name.toLowerCase()}: ${TRAIT_INFO[trait].effect.split(": ").pop()}`, { kind: "battle", factions: [owner] });
+  return addLog(next, `${g.name} is now ${TRAIT_INFO[trait].name.toLowerCase()}: ${TRAIT_INFO[trait].effect.split(": ").pop()}`, { kind: "general", factions: [owner] });
 }
 
 /** Whether a deed's chance comes up (a chance of 1 always does). */
@@ -542,7 +542,7 @@ export function familyComesOfAge(state: GameState, factionId: FactionId): GameSt
   const g = bodyguard.general!;
   const kin = faction.family?.members.includes(g.name) ? `, ${faction.family.kin},` : "";
   return addLog(next, `${g.name}${kin} comes of age at ${g.age} and joins ${possessive(faction.shortName)} army at ${city.name} (${TRAIT_INFO[g.traits[0]].name}).`, {
-    kind: "battle",
+    kind: "general",
     factions: [factionId],
     chronicle: involvesPlayer(next, [factionId]),
   });
@@ -571,7 +571,7 @@ function ageGeneral(state: GameState, regimentId: RegimentId): GameState {
   next = { ...next, armies };
   const faction = getFaction(next, army.owner)!;
   return addLog(next, `${g.name}, ${possessive(faction.shortName)} general, died of old age at ${age}.`, {
-    kind: "battle",
+    kind: "general",
     factions: [army.owner],
     chronicle: involvesPlayer(next, [army.owner]),
   });

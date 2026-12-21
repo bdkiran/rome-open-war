@@ -139,7 +139,10 @@ to look at the map, but no more orders go through, or play again.
   moves and ordinary cities changing hands aren't reported. What finished in
   your cities comes as two summaries after the rest: Construction (buildings
   completed) and Recruitment (regiments and scouts trained, regiments
-  retrained). A dot marks the unread ones. Click
+  retrained). News of your generals away from the fighting (rising to
+  lead, new traits, coming of age, old age, events) comes under Generals,
+  with a laurel; a general wounded or killed comes with the battle. A dot
+  marks the unread ones. Click
   one to open it in the report screen, with the factions it concerns; the arrows
   step through the others, and the check mark (or Enter) dismisses it and opens
   the next. They last only that turn: ending your turn clears them
@@ -1093,7 +1096,8 @@ the two.
 **Diplomats** carry every offer. A city with a Market trains one from its
 Recruitment tab, for 100 gold and 3 gold a turn: an envoy in a pale robe with a
 white flag of truce. He moves 16 points a turn, goes anywhere on land through
-armies and cities, never fights, blocks nothing and can't be caught. He's moved
+armies and his own faction's cities (never into another faction's city), never
+fights, blocks nothing and can't be caught. He's moved
 as scouts are (in the bottom bar's **Agents** tab when he's inside an army or a
 city), and dismissed the same way. Standing in another faction's land, his
 **Treaty** order offers it:

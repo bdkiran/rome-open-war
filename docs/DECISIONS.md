@@ -2502,6 +2502,11 @@ in detail, and `npm run levers` covers the economy.
   diplomat's orders became Treaty (a popup with peace, alliance and trade) and Bribe, to
   fit the bar's four slots.
 
+- **Diplomats stay out of other factions' cities (2026-12-21).** The user's call from
+  play: an envoy walking into a foreign city looked wrong. A plain restriction: another
+  faction's city tile is closed to diplomats, to stop on or pass through. Offers need
+  only the receiver's land, so nothing else changes. Scouts still go anywhere.
+
 - **The AI's generals ride out; a reserve (2026-12-11).** From
   the AI defence proposal (in git history), with choices 1b, 2a, 3a, 4b and 5a. 80% of AI
   garrisons attacked fell, and most generals who died fell inside them.
