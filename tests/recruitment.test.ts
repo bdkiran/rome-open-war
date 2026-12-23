@@ -12,7 +12,7 @@ import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { regimentSize, TIERS, UNITS } from "@/data/units.js";
 import { canMerge, mergeRegiments, regimentCost, upkeepFor, wholeGold } from "@/systems/armies.js";
 import { buildingAvailable } from "@/systems/buildings.js";
-import { canRetrain, canTrain, retrainCost, trainableOptions, trainableUnits } from "@/systems/recruitment.js";
+import { canRetrain, canTrain, cityCulture, retrainCost, trainableOptions, trainableUnits } from "@/systems/recruitment.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();
 const ctx: GameContext = { topology: map.topology };
@@ -28,19 +28,19 @@ const withBuildings = (city: City, levels: Partial<City["buildings"]>): City => 
 describe("recruitment", () => {
   it("lets a new city train only militia", () => {
     const state = newGame();
-    for (const city of Object.values(state.cities)) assert.deepEqual(trainableUnits(city), ["militia"], city.name);
+    for (const city of Object.values(state.cities)) assert.deepEqual(trainableUnits(cityCulture(state, city), city), ["militia"], city.name);
     const ariminum = cityNamed(state, "Ariminum");
     assert.equal(canTrain(ctx, state, "rome", ariminum.id, "militia").ok, true);
-    const spearmen = canTrain(ctx, state, "rome", ariminum.id, "spearmen");
-    assert.equal(spearmen.ok, false);
-    assert.match(spearmen.ok ? "" : spearmen.reason, /Barracks/);
+    const swordsmen = canTrain(ctx, state, "rome", ariminum.id, "swordsmen");
+    assert.equal(swordsmen.ok, false);
+    assert.match(swordsmen.ok ? "" : swordsmen.reason, /Barracks/);
   });
 
   it("trains basic spearmen and swordsmen with a Barracks, even in a level-1 city", () => {
     const ariminum = cityNamed(newGame(), "Ariminum");
     assert.equal(ariminum.buildings.government, 1);
     const withYard = withBuildings(ariminum, { barracks: 1 });
-    assert.deepEqual(trainableOptions(withYard), [
+    assert.deepEqual(trainableOptions("punic", withYard), [
       { unit: "militia", tier: 1 },
       { unit: "spearmen", tier: 1 },
       { unit: "swordsmen", tier: 1 },
@@ -50,17 +50,14 @@ describe("recruitment", () => {
   it("gives each building its own units, and each level the next tier", () => {
     const roma = cityNamed(newGame(), "Roma");
     const built = withBuildings(roma, { barracks: 3, archeryRange: 2, stables: 1 });
-    assert.deepEqual(trainableOptions(built), [
+    assert.deepEqual(trainableOptions("roman", built), [
       { unit: "militia", tier: 1 },
-      { unit: "spearmen", tier: 1 },
       { unit: "spearmen", tier: 2 },
       { unit: "spearmen", tier: 3 },
       { unit: "swordsmen", tier: 1 },
       { unit: "swordsmen", tier: 2 },
       { unit: "swordsmen", tier: 3 },
       { unit: "skirmishers", tier: 1 },
-      { unit: "skirmishers", tier: 2 },
-      { unit: "archers", tier: 1 },
       { unit: "archers", tier: 2 },
       { unit: "cavalry", tier: 1 },
     ]);

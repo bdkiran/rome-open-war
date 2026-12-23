@@ -8,7 +8,8 @@ import { TRAIT_INFO } from "@/data/generals.js";
 import { BOAT } from "@/data/boats.js";
 import { SCOUT } from "@/data/scouts.js";
 import { TERRAIN } from "@/data/terrain.js";
-import { ARMY_RULES, regimentSize, unitName } from "@/data/units.js";
+import { ARMY_RULES, regimentSize } from "@/data/units.js";
+import { plainUnitName, unitName } from "@/data/cultures.js";
 import { VISION } from "@/data/vision.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { TAX_RATES } from "@/data/economy.js";
@@ -429,7 +430,7 @@ function armySlots(input: InfoPanelInput, army: Army | undefined, city: City | u
     const veteran = level > 0 ? `, experience level ${level} of ${MAX_EXPERIENCE_LEVEL}` : "";
     const title = r.general
       ? `${generalTitle({ ...r, general: r.general }, generalOf(army.regiments)?.id === r.id, input.state.turn)}${canOrder ? "\nClick to tick or untick him." : ""}`
-      : `${unitName(r.unit, r.tier)}: ${r.soldiers} of ${regimentSize(r.unit)} soldiers${veteran}, ${describeAttackArmor(r.unit, r.tier, level).toLowerCase()}${specials ? `, ${specials.toLowerCase()}` : ""}${mine ? `, ${r.movementLeft} of ${full} movement` : ""}${canOrder ? ". Click to tick or untick it." : ""}`;
+      : `${r.mercenary ? plainUnitName(r.unit, r.tier) : unitName(owner?.culture ?? "roman", r.unit, r.tier)}: ${r.soldiers} of ${regimentSize(r.unit)} soldiers${veteran}, ${describeAttackArmor(r.unit, r.tier, level).toLowerCase()}${specials ? `, ${specials.toLowerCase()}` : ""}${mine ? `, ${r.movementLeft} of ${full} movement` : ""}${canOrder ? ". Click to tick or untick it." : ""}`;
     return regimentBox(r, color, owner?.culture ?? "roman", {
       status,
       title,

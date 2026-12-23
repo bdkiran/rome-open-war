@@ -19,6 +19,8 @@ import {
   type BuildingLevel,
   type BuildingType,
 } from "@/data/buildings.js";
+import { CULTURE_NAMES, inRoster } from "@/data/cultures.js";
+import { UNIT_TYPES, UNITS, type Tier } from "@/data/units.js";
 import { mineableTiles } from "@/systems/cities.js";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -49,7 +51,8 @@ export function nextLevel(city: City, building: BuildingType): { level: number; 
 /**
  * Why a building's next level isn't open to a city at all, or null if it is.
  * Buildings go up to the city's level, which only a finished government
- * raises; a building already in the queue must be finished before its next
+ * raises; a unit building needs something new for the owner's culture to train;
+ * a building already in the queue must be finished before its next
  * level is queued; the government building itself needs enough people first; a mine
  * needs enough hills or mountains to be worth digging, roads a bordering city. Gold, a full queue and a siege only hold a
  * building up for now, so they don't count here.
@@ -61,6 +64,13 @@ function unavailableReason(state: GameState, city: City, building: BuildingType)
   const next = nextLevel(city, building);
   if (!next) {
     return `${BUILDINGS[building].name} ${plannedLevel(city, building) > city.buildings[building] ? "will be" : "are"} at their highest level.`;
+  }
+  // A unit building's level that would train nothing new for the owner is never offered.
+  if (UNIT_TYPES.some((unit) => UNITS[unit].building === building)) {
+    const culture = getFaction(state, city.owner)!.culture;
+    if (!UNIT_TYPES.some((unit) => UNITS[unit].building === building && inRoster(culture, unit, next.level as Tier))) {
+      return `${CULTURE_NAMES[culture]} cities have nothing to train at a ${next.def.name}.`;
+    }
   }
   if (building === "mine") {
     const tiles = mineableTiles(state, city.id);

@@ -59,7 +59,7 @@ import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
 import { ORDER } from "@/data/order.js";
 import { capitalMoveEffect, cityOrder } from "@/systems/order.js";
-import { bestTier, canRetrain, canTrain, canTrainScout, trainableUnits, unitUnlocked } from "@/systems/recruitment.js";
+import { bestTier, canRetrain, canTrain, canTrainScout, cityCulture, unitUnlocked } from "@/systems/recruitment.js";
 import { BUILDING_EFFECTS, type BuildingType } from "@/data/buildings.js";
 import { fogged, visibleTiles } from "@/systems/vision.js";
 import { costToTarget } from "@/systems/pathfinding.js";
@@ -800,7 +800,7 @@ function trainingAction(
   const { relief } = plan;
   if (phase === "defense" && relief?.muster) {
     const main = relief.besiegers.sort((a, b) => b.regiments.length - a.regiments.length)[0];
-    const unit = trainAgainst(relief.muster, main) ?? leastRepresented(relief.muster, armyAt(state, relief.muster.tile));
+    const unit = trainAgainst(cityCulture(state, relief.muster), relief.muster, main) ?? leastRepresented(state, relief.muster, armyAt(state, relief.muster.tile));
     const order = unitOrMilitia(ctx, state, factionId, relief.muster.id, unit) ?? hireAction(ctx, state, factionId, relief.muster.id, unit);
     if (order) return order;
   }
@@ -812,7 +812,7 @@ function trainingAction(
     if (army?.owner !== factionId) continue;
     const queued = new Set(city.recruitQueue.flatMap((o) => (o.kind === "retrain" ? [o.regimentId] : [])));
     const battered = army.regiments
-      .filter((r) => !r.mercenary && !r.general && r.soldiers <= regimentSize(r.unit) / 2 && !queued.has(r.id) && unitUnlocked(city, r.unit, r.tier))
+      .filter((r) => !r.mercenary && !r.general && r.soldiers <= regimentSize(r.unit) / 2 && !queued.has(r.id) && unitUnlocked(cityCulture(state, city), city, r.unit, r.tier))
       .map((r) => r.id);
     if (battered.length > 0 && canRetrain(state, factionId, city.id, battered).ok) {
       return { type: "replenish", cityId: city.id, regimentIds: battered };
@@ -863,7 +863,7 @@ function trainingAction(
   const { muster } = plan;
   if (target && muster && regimentsAt(muster.tile) < ARMY_RULES.maxRegiments && muster.population >= AI.minRecruitPopulation) {
     // Counter the garrison if we can see it; otherwise build a balanced stack.
-    const unit = trainAgainst(muster, armyAt(state, target.tile)) ?? leastRepresented(muster, armyAt(state, muster.tile));
+    const unit = trainAgainst(cityCulture(state, muster), muster, armyAt(state, target.tile)) ?? leastRepresented(state, muster, armyAt(state, muster.tile));
     const tier = affordableTier(ctx, state, factionId, muster.id, unit, spareIncome);
     if (tier) {
       return { type: "trainRegiment", cityId: muster.id, unit, tier };
@@ -1076,8 +1076,8 @@ function watchtowerAction(ctx: GameContext, real: GameState, factionId: FactionI
  * Of the unit types a city can train, the one with the fewest soldiers in an
  * army, to keep stacks mixed (the cheapest, for an empty army).
  */
-function leastRepresented(city: City, army: Army | undefined): UnitType {
-  const totals = new Map<UnitType, number>(bestTierUnits(city).map((t) => [t, 0]));
+function leastRepresented(state: GameState, city: City, army: Army | undefined): UnitType {
+  const totals = new Map<UnitType, number>(bestTierUnits(cityCulture(state, city), city).map((t) => [t, 0]));
   for (const r of army?.regiments ?? []) if (totals.has(r.unit)) totals.set(r.unit, totals.get(r.unit)! + r.soldiers);
   return [...totals].sort((a, b) => a[1] - b[1])[0][0];
 }
@@ -1132,7 +1132,7 @@ function affordableTier(
 ): Tier | null {
   // One order at a time per city, so the AI can change its mind as things change.
   if (state.cities[cityId].recruitQueue.length > 0) return null;
-  const best = bestTier(state.cities[cityId], unit) ?? 0;
+  const best = bestTier(cityCulture(state, state.cities[cityId]), state.cities[cityId], unit) ?? 0;
   for (let tier = best; tier >= 1; tier--) {
     const t = tier as Tier;
     if (upkeepFor(unit, regimentSize(unit), t) > spareIncome) continue;

@@ -1,5 +1,6 @@
 import { VICTORY, VICTORY_PRESETS, type VictoryPreset } from "@/data/gameSetup.js";
-import { CULTURE_NAMES, type Culture } from "@/data/cultures.js";
+import { CULTURE_NAMES, eliteUnits, type Culture } from "@/data/cultures.js";
+import { UNITS } from "@/data/units.js";
 import { factionShieldSvg } from "@/render/emblems.js";
 import { escapeHtml } from "@/ui/html.js";
 
@@ -62,8 +63,8 @@ export const RANDOM_FACTION = "random";
  */
 export function showFactionPicker(list: HTMLElement, factions: readonly FactionChoice[]): () => string {
   let chosen = factions[0]?.id ?? RANDOM_FACTION;
-  const entry = (id: string, color: string, name: string, detail: string, rivals: string) => `
-    <button type="button" class="start-faction secondary" data-faction="${escapeHtml(id)}" aria-pressed="${id === chosen}" style="--faction: ${escapeHtml(color)}"${rivals ? ` title="${escapeHtml(`Short campaign: ${rivals} must fall.`)}"` : ""}>
+  const entry = (id: string, color: string, name: string, detail: string, rivals: string, elites = "") => `
+    <button type="button" class="start-faction secondary" data-faction="${escapeHtml(id)}" aria-pressed="${id === chosen}" style="--faction: ${escapeHtml(color)}"${rivals ? ` title="${escapeHtml(`Short campaign: ${rivals} must fall.\nElite units: ${elites}.`)}"` : ""}>
       <span class="start-faction-shield">${factionShieldSvg(id, color, id === RANDOM_FACTION ? "?" : name.charAt(0))}</span>
       <span class="start-faction-name">${escapeHtml(name)}</span>
       <span class="start-faction-detail">${escapeHtml(detail)}</span>
@@ -71,7 +72,7 @@ export function showFactionPicker(list: HTMLElement, factions: readonly FactionC
     </button>`;
   list.innerHTML =
     factions
-      .map((f) => entry(f.id, f.color, f.name, `${f.cities} ${f.cities === 1 ? "city" : "cities"} · ${CULTURE_NAMES[f.culture]}`, f.rivals.join(", ")))
+      .map((f) => entry(f.id, f.color, f.name, `${f.cities} ${f.cities === 1 ? "city" : "cities"} · ${CULTURE_NAMES[f.culture]}`, f.rivals.join(", "), eliteUnits(f.culture).map((unit) => UNITS[unit].name.toLowerCase()).join(", ")))
       .join("") + entry(RANDOM_FACTION, "#888888", "Random", "Any faction", "");
   list.addEventListener("click", (e) => {
     const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("button[data-faction]") : null;

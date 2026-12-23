@@ -178,11 +178,6 @@ export function unitStats(unit: UnitType, tier: Tier, level = 0): UnitStats {
   };
 }
 
-/** "Spearmen", "Advanced spearmen" or "Elite spearmen". */
-export function unitName(unit: UnitType, tier: Tier): string {
-  return tier === 1 ? UNITS[unit].name : `${TIERS[tier].name} ${UNITS[unit].name.toLowerCase()}`;
-}
-
 /** Soldiers in a full regiment of a unit type. */
 export function regimentSize(unit: UnitType): number {
   return UNITS[unit].regimentSize;

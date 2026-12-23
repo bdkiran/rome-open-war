@@ -14,7 +14,8 @@ import {
   type DiplomatId,
 } from "@/core/state.js";
 import { TERRAIN } from "@/data/terrain.js";
-import { ARMY_RULES, LINE_UNITS, MERCENARIES, TIERS, UNIT_TYPES, UNITS, type UnitType, regimentSize, unitName } from "@/data/units.js";
+import { ARMY_RULES, LINE_UNITS, MERCENARIES, TIERS, UNIT_TYPES, UNITS, type UnitType, regimentSize } from "@/data/units.js";
+import { inRoster, plainUnitName, unitName, type Culture } from "@/data/cultures.js";
 import { TAX_ORDER, TAX_RATES, type TaxRate } from "@/data/economy.js";
 import {
   BUILDING_EFFECTS,
@@ -34,7 +35,7 @@ import { describeAttackArmor, describeSpecials, formatMultiplier, formatNumber, 
 import { boatSvg, diplomatSvg, figureSvg, scoutSvg } from "@/render/figures.js";
 import { besiegedCity, mercenaryCost, regimentCost, upkeepFor } from "@/systems/armies.js";
 import { canHire, canTopUp, territoryOf, topUpPlan } from "@/systems/mercenaries.js";
-import { canRetrain, canTrain, canTrainBoat, canTrainDiplomat, canTrainScout, retrainCost, trainableOptions, unitUnlocked } from "@/systems/recruitment.js";
+import { canRetrain, canTrain, canTrainBoat, canTrainDiplomat, canTrainScout, cityCulture, retrainCost, trainableOptions } from "@/systems/recruitment.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
 import { besiegeTargets, maxSupplies } from "@/systems/siege.js";
 import { SIEGE } from "@/data/siege.js";
@@ -429,18 +430,20 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
   const { state, humanId } = input;
   if (!humanId) return "";
   const color = getFaction(state, humanId)?.color ?? "#888888";
-  const options = trainableOptions(city);
+  const culture = cityCulture(state, city);
+  const options = trainableOptions(culture, city);
 
   const boxes = options.map(({ unit, tier }) => {
     const def = UNITS[unit];
-    const name = unitName(unit, tier);
+    const name = unitName(culture, unit, tier);
+    const plain = plainUnitName(unit, tier);
     const cost = regimentCost(unit, tier);
     const check = canTrain(input.ctx, state, humanId, city.id, unit, tier);
     const specials = describeSpecials(unit, tier);
     const stats = `${describeAttackArmor(unit, tier)}${specials ? ` · ${specials}` : ""}.`;
     const drilled = tier > 1 ? ` Stats ×${TIERS[tier].stats}.` : "";
     // Name and price on the tile; the rest (soldiers, people, upkeep, movement, stats, or why it's blocked) in the tooltip.
-    const info = `${name}: ${regimentSize(unit)} soldiers, ${cost.gold} gold, ${cost.population} people, upkeep ${formatUpkeep(upkeepFor(unit, regimentSize(unit), tier))} a turn. Move ${def.movement}. ${stats}${drilled}`;
+    const info = `${name}${name === plain ? "" : ` (${plain.toLowerCase()})`}: ${regimentSize(unit)} soldiers, ${cost.gold} gold, ${cost.population} people, upkeep ${formatUpkeep(upkeepFor(unit, regimentSize(unit), tier))} a turn. Move ${def.movement}. ${stats}${drilled}`;
     return `
       <button type="button" class="unit-box" data-train="${unit}" data-tier="${tier}" ${check.ok ? "" : "disabled"}
         title="${escapeHtml(`${info} ${check.ok ? "Click to queue a regiment." : check.reason}`)}">
@@ -487,11 +490,12 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
   // What its buildings would unlock next: the lowest tier it lacks, cheapest unit first.
   let next = "";
   for (const tier of [1, 2, 3] as const) {
-    const unit = LINE_UNITS.find((u) => !unitUnlocked(city, u, tier));
+    // Only what its owner's culture trains at all.
+    const unit = LINE_UNITS.find((u) => inRoster(culture, u, tier) && city.buildings[UNITS[u].building!] < tier);
     const building = unit ? UNITS[unit].building : null;
     if (unit && building) {
       const name = BUILDINGS[building].levels[tier - 1].name;
-      next = `Next: ${unitName(unit, tier).toLowerCase()}, with ${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}.`;
+      next = `Next: ${unitName(culture, unit, tier)}, with ${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}.`;
       break;
     }
   }
@@ -499,7 +503,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
   return `
     <div class="box-grid units">${boxes}${scoutBox}${diplomatBox}${boatBoxes}</div>
     ${next ? `<p class="hint">${escapeHtml(next)}</p>` : ""}
-    ${recruitQueue(city, color)}
+    ${recruitQueue(city, color, cityCulture(state, city))}
     ${note ? `<p class="hint">${note}</p>` : ""}`;
 }
 
@@ -559,10 +563,11 @@ function retrainingTab(input: InfoPanelInput, city: City): string {
   const army = armyAt(state, city.tile);
   if (!army || army.owner !== humanId) {
     return `<p class="hint">No army here.</p>
-      ${recruitQueue(city, color)}`;
+      ${recruitQueue(city, color, cityCulture(state, city))}`;
   }
 
   const queued = new Set(city.recruitQueue.flatMap((o) => (o.kind === "retrain" ? [o.regimentId] : [])));
+  const regimentName = (r: Regiment) => (r.mercenary ? plainUnitName(r.unit, r.tier) : unitName(cityCulture(state, city), r.unit, r.tier));
   const damaged = (r: Regiment) => r.soldiers < regimentSize(r.unit);
   const boxes = army.regiments
     .map((r) => {
@@ -570,14 +575,14 @@ function retrainingTab(input: InfoPanelInput, city: City): string {
       return regimentBox(r, color, getFaction(state, army.owner)?.culture ?? "roman", {
         status: queued.has(r.id) ? "Queued" : r.mercenary && damaged(r) ? "Hired" : damaged(r) ? `${formatNumber(retrainCost(r))} gold` : "Full",
         title: queued.has(r.id)
-          ? `${unitName(r.unit, r.tier)}: queued for retraining`
+          ? `${regimentName(r)}: queued for retraining`
           : r.mercenary && damaged(r)
             ? `Mercenaries: ${r.soldiers} of ${regimentSize(r.unit)}. Top them up from the army's panel, not here.`
             : queued.has(r.id)
-          ? `${unitName(r.unit, r.tier)}: queued for retraining`
+          ? `${regimentName(r)}: queued for retraining`
           : damaged(r)
-            ? `${unitName(r.unit, r.tier)}: ${r.soldiers} of ${regimentSize(r.unit)}. ${chosen.has(r.id) ? "Click to leave it out." : "Click to choose it for retraining."}`
-            : `${unitName(r.unit, r.tier)}: at full strength`,
+            ? `${regimentName(r)}: ${r.soldiers} of ${regimentSize(r.unit)}. ${chosen.has(r.id) ? "Click to leave it out." : "Click to choose it for retraining."}`
+            : `${regimentName(r)}: at full strength`,
         attr: choosable ? `data-retrain="${r.id}"` : "",
         pressed: choosable ? chosen.has(r.id) : null,
         dim: !choosable,
@@ -599,7 +604,7 @@ function retrainingTab(input: InfoPanelInput, city: City): string {
         <button type="button" class="action secondary" data-queue-all="${city.id}">Choose all damaged</button>
       </div>
       ${picked.length > 0 && !check.ok ? `<p class="hint">${escapeHtml(check.reason)}</p>` : ""}` : ""}
-    ${recruitQueue(city, color)}
+    ${recruitQueue(city, color, cityCulture(state, city))}
     ${anyChoosable ? "" : `<p class="hint">Nothing needs retraining.</p>`}`;
 }
 
@@ -608,7 +613,7 @@ function retrainingTab(input: InfoPanelInput, city: City): string {
  * is completed at the end of each turn. Each entry can be cancelled for a
  * refund.
  */
-function recruitQueue(city: City, color: string): string {
+function recruitQueue(city: City, color: string, culture: Culture): string {
   const spare = city.population - ARMY_RULES.minCityPopulation;
   // Every retrain is done next turn; new regiments come one a turn, in order.
   let people = city.recruitQueue
@@ -649,7 +654,7 @@ function recruitQueue(city: City, color: string): string {
       when = people > spare ? "Waiting for people" : trainingAhead === 0 ? "Next turn" : `In ${trainingAhead + 1} turns`;
       trainingAhead++;
     }
-    const name = order.kind === "train" ? unitName(order.unit, order.tier) : UNITS[order.unit].name;
+    const name = order.kind === "train" ? unitName(culture, order.unit, order.tier) : UNITS[order.unit].name;
     const label = order.kind === "train" ? name : `+${order.soldiers} ${name}`;
     return `
       <div class="queue-entry" title="${escapeHtml(`${order.kind === "train" ? "Training" : "Retraining"} ${name}: ${formatNumber(order.cost)} gold. Cancel to refund it.`)}">

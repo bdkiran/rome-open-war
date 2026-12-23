@@ -26,29 +26,30 @@ function enemy(unit: UnitType): Army {
 
 describe("the AI's choice of unit", () => {
   it("is militia in a city with no unit building", () => {
-    assert.equal(trainAgainst(cityWith({}), enemy("militia")), "militia");
-    assert.deepEqual(bestTierUnits(cityWith({})), ["militia"]);
+    assert.equal(trainAgainst("punic", cityWith({}), enemy("militia")), "militia");
+    assert.deepEqual(bestTierUnits("punic", cityWith({})), ["militia"]);
   });
 
   it("is never militia with a unit building, however big their regiments", () => {
     const city = cityWith({ archeryRange: 1 });
     // The Archery range offers archers and skirmishers: either will do, militia never.
     for (const unit of ["militia", "spearmen", "skirmishers", "archers", "cavalry"] as const) {
-      assert.notEqual(trainAgainst(city, enemy(unit)), "militia", `against ${unit}`);
+      assert.notEqual(trainAgainst("punic", city, enemy(unit)), "militia", `against ${unit}`);
     }
   });
 
   it("counts the tier it could train at", () => {
     // Against swordsmen, basic archers beat basic cavalry, but elite cavalry beat basic archers.
-    const even = trainAgainst(cityWith({ archeryRange: 1, stables: 1 }), enemy("swordsmen"));
-    const elite = trainAgainst(cityWith({ archeryRange: 1, stables: 3 }), enemy("swordsmen"));
+    const even = trainAgainst("punic", cityWith({ archeryRange: 1, stables: 1 }), enemy("swordsmen"));
+    const elite = trainAgainst("punic", cityWith({ archeryRange: 1, stables: 3 }), enemy("swordsmen"));
     assert.equal(even, "archers");
     assert.equal(elite, "cavalry");
   });
 
   it("with no enemy in view, keeps to the units at the city's best tier", () => {
-    assert.deepEqual(bestTierUnits(cityWith({ barracks: 2, archeryRange: 1 })), ["spearmen", "swordsmen"]);
-    assert.deepEqual(bestTierUnits(cityWith({ barracks: 1, stables: 1 })), ["spearmen", "swordsmen", "cavalry"]);
+    assert.deepEqual(bestTierUnits("punic", cityWith({ barracks: 2, archeryRange: 1 })), ["spearmen"], "Punic swordsmen stay basic");
+    assert.deepEqual(bestTierUnits("roman", cityWith({ barracks: 2, archeryRange: 1 })), ["spearmen", "swordsmen"]);
+    assert.deepEqual(bestTierUnits("punic", cityWith({ barracks: 1, stables: 1 })), ["spearmen", "swordsmen", "cavalry"]);
   });
 });
 

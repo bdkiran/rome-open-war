@@ -164,6 +164,6 @@ it("starts some cities developed and some bare, but every faction with about as 
   assert.ok(Math.max(...worth) <= Math.min(...worth) * 1.2, `from ${Math.min(...worth)} to ${Math.max(...worth)} gold`);
   for (const f of ROMAN_WORLD.factions) {
     const cities = Object.values(state.cities).filter((c) => c.owner === f.id);
-    assert.ok(cities.some((c) => c.isCapital && trainableUnits(c).length > 1), `${f.id}'s capital trains more than militia`);
+    assert.ok(cities.some((c) => c.isCapital && trainableUnits(f.culture, c).length > 1), `${f.id}'s capital trains more than militia`);
   }
 });
