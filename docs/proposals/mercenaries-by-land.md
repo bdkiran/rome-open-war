@@ -35,16 +35,17 @@ gap could mean marching somewhere, or holding on to a place.
 | How many units each land offers | All five. Three. One or two. | **Three.** Enough that an army can usually hire something useful, few enough that lands differ. |
 | What sets a city's land | Its first owner's culture. A tag on each city in the scenario. | **A tag in the scenario**, written beside its people and buildings. Culture would put Tarentum's horsemen and Corinth's hoplites on the wrong side of the line. |
 | Does it change when the city falls | Follows the owner. Stays. | **Stays**: it's the land's people. This is the opposite of a roster, which follows the owner. |
+| A name a roster already has | Another name. The same name. "Mercenary" in front. | **"Mercenary" in front** (the user's pick): Cretan archers and Balearic slingers are also Hellenistic elite archers and Punic advanced skirmishers. |
 | Prices, upkeep, supply | As today. Tuned by land. | **As today**, always basic, at double price and upkeep. |
 
-## Proposal (starting picks, to be reviewed)
+## Proposal (starting picks; the user is fine with the lands and units for now)
 
 | Land | Cities | Spearmen | Swordsmen | Skirmishers | Archers | Cavalry |
 |---|---|---|---|---|---|---|
 | **Italy and Sicily** | 10 | Hoplites | Mamertines | — | — | Tarentine horse |
-| **Iberia** | 5 | — | Celtiberians | Balearic slingers | — | Iberian horse |
+| **Iberia** | 5 | — | Celtiberians | Mercenary Balearic slingers | — | Iberian horse |
 | **The north** (Gaul, Germania, Britain) | 12 | Gaesatae | Gallic swordsmen | — | — | Gallic horse |
-| **Greece and Macedon** | 4 | Hoplites | — | Agrianians | Cretan archers | — |
+| **Greece and Macedon** | 4 | Hoplites | — | Agrianians | Mercenary Cretan archers | — |
 | **The Danube and the steppe** | 9 | — | — | Triballi | Steppe archers | Steppe riders |
 | **The east** (Asia, Syria) | 9 | — | Galatians | — | Syrian archers | Cappadocian horse |
 | **Africa and Egypt** | 8 | — | — | Moorish javelinmen | Nubian archers | Gaetulian horse |
@@ -99,9 +100,6 @@ basic swordsmen, and none for hire at home either.
 - **Relief of besieged cities.** The AI hires when a city can't train. In Africa, on the
   Danube and in Greece it could no longer get swordsmen that way.
 
-## Open questions for review
+## Open question
 
-- Are the seven lands and their three units right?
-- Cretan archers and Balearic slingers are already roster names (Hellenistic elite archers,
-  Punic advanced skirmishers). Rename the mercenaries, or let them share the name?
 - Should top-ups need the land the regiment came from? I'd say no: one more thing to track.
