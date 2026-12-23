@@ -1075,13 +1075,40 @@ so.
   at the same gold per soldier as before (1/2/3), so the balance between
   units holds. Keeping regiment prices at 100/200/300 was rejected: it would
   have made spearmen twice as good per gold.
+- **Starting cities differ: some built up, some bare (2026-12-23).** The user's idea.
+  Militia were 97% of what the AI trained in the first 25 turns, not because it liked
+  them: in 97% of those orders the city had no unit building, and at turn 25 fewer than
+  one city in ten had one. Recruitment pools were built to limit militia and parked:
+  they treated the symptom. Now each city's people and buildings are written out by hand
+  in `romanWorld.ts`, worth 1,140 to 1,335 gold a faction, so small factions are
+  better developed per city. No new rule. 8 seeds × 150 turns, open / garrisoned, medians:
+
+  | | Bare cities | Now |
+  |---|---|---|
+  | Cities with a unit building, turn 25 | 6 / 10% | 70 / 70% |
+  | Militia, % of regiments trained, turns 1–25 | 97 / 95 | 30 / 29 |
+  | Militia, % of AI soldiers, turn 50 | 76 / 75 | 32 / 34 |
+  | ...turn 100 | 52 / 48 | 17 / 20 |
+  | Cavalry, archers and skirmishers, % of regiments trained | 7 / 8 | 26 / 27 |
+  | Cities taken by turn 25 | 22 / 20 | 14 / 12 |
+  | Factions fallen by turn 150 | 10 / 10 | 10 / 10 |
+  | Median AI treasury, end | 4.9k / 33k | 61k / 56k |
+
+  - *Costs:* a slower opening, and more idle AI gold late. A richer layout (level-2
+    towns, 1,000+ gold more a faction) cut militia further but left 185k / 205k idle.
+  - *The Seleucids* fell first in the first layout (alive at turn 50 in 7 of 16 games):
+    six cities spread thin beside a strong Egypt. Soldiers in Damascus and walls at
+    Sidon, and a bare Cyrene, brought them to 9 and Egypt from 16 to 13.
+  - Tests of rules use `tests/bareWorld.ts`, so tuning a city never breaks them.
+
 - **Militia and the Barracks.** Level-1 cities train only militia: 220 to a
   regiment at 0.5 gold and 0.01 upkeep per soldier, poor fighters that every
   other type beats soldier for soldier. So they're the cheapest
   strength in gold and the dearest in people. A Barracks (level-2 city)
   unlocks spearmen, level 2 archers, level 3 (level-3 city) cavalry. No city
   starts with one, capitals included: building it is the player's choice
-  (starting capitals with one was tried and rejected). Spearmen went from 200 to 180 so militia stay a real step
+  (starting capitals with one was tried and rejected; replaced on 2026-12-23, see
+  "Starting cities differ"). Spearmen went from 200 to 180 so militia stay a real step
   down (220 militia lose to 180 spearmen: 220 vs 270); a first proposal of
   300 militia was judged too many. A regiment of militia still beats one of
   cavalry (220 vs 180). Retraining needed no Barracks then (see below). Training and

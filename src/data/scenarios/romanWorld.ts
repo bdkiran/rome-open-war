@@ -89,12 +89,12 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Antiochus III", age: 23, command: 5, authority: 6, loyalty: 10, trait: "besieger" },
       family: { kin: "of the Seleucid house", members: ["Antiochus the Younger", "Seleucus", "Mithridates"] },
       cities: [
-        { name: "Antiochia", lon: 36.16, lat: 36.2, capital: true, built: { barracks: 1, temple: 1, market: 1, roads: 1 } },
+        { name: "Antiochia", lon: 36.16, lat: 36.2, capital: true, built: { barracks: 1, market: 1, roads: 1 } },
         { name: "Seleucia", lon: 40.6, lat: 35.1, people: 3500, built: { archeryRange: 1, roads: 1 } }, // moved from its real site to give it room
-        { name: "Damascus", lon: 36.29, lat: 33.51, people: 2500 },
+        { name: "Damascus", lon: 36.29, lat: 33.51, people: 3000, built: { barracks: 1 } },
         { name: "Sardis", lon: 28.04, lat: 38.49, people: 3500, built: { stables: 1 } },
         { name: "Tarsus", lon: 34.9, lat: 36.92, people: 2000 },
-        { name: "Sidon", lon: 35.12, lat: 33.31, people: 3500, built: { port: 1 } }, // moved from its real site to give it room
+        { name: "Sidon", lon: 35.12, lat: 33.31, people: 3500, built: { walls: 1 } }, // moved from its real site to give it room
       ],
     },
     {
@@ -102,9 +102,9 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Ptolemy IV", age: 26, command: 3, authority: 5, loyalty: 10, trait: "wary" },
       family: { kin: "of the Ptolemaic house", members: ["Ptolemy the Younger"] },
       cities: [
-        { name: "Alexandria", lon: 29.92, lat: 31.2, capital: true, built: { barracks: 1, temple: 1, market: 1, port: 1 } },
+        { name: "Alexandria", lon: 29.92, lat: 31.2, capital: true, built: { barracks: 1, walls: 1, temple: 1, market: 1, port: 1 } },
         { name: "Memphis", lon: 30.75, lat: 30.85, people: 4000, built: { archeryRange: 1, farms: 1, roads: 1 } }, // moved from its real site to give it room
-        { name: "Cyrene", lon: 21.86, lat: 32.82, people: 2500, built: { stables: 1 } },
+        { name: "Cyrene", lon: 21.86, lat: 32.82, people: 2000 },
       ],
     },
     {

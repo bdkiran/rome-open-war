@@ -161,7 +161,7 @@ it("starts cities only with buildings they could have built", () => {
 
 it("starts some cities developed and some bare, but every faction with about as much built", () => {
   const worth = ROMAN_WORLD.factions.map((f) => startingWorth(f.id));
-  assert.ok(Math.max(...worth) <= Math.min(...worth) * 1.15, `from ${Math.min(...worth)} to ${Math.max(...worth)} gold`);
+  assert.ok(Math.max(...worth) <= Math.min(...worth) * 1.2, `from ${Math.min(...worth)} to ${Math.max(...worth)} gold`);
   for (const f of ROMAN_WORLD.factions) {
     const cities = Object.values(state.cities).filter((c) => c.owner === f.id);
     assert.ok(cities.some((c) => c.isCapital && trainableUnits(c).length > 1), `${f.id}'s capital trains more than militia`);

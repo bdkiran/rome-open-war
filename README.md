@@ -314,7 +314,7 @@ Capitals start at level 2 with their Forum; other cities start at level 1.
 Some cities start with buildings and some with none, so a faction can train
 real soldiers in a few places from the first turn and has backwaters to
 build up. Each faction's buildings are worth about the same in gold
-(1,140 to 1,285), so one with few cities has them better developed:
+(1,140 to 1,335), so one with few cities has them better developed:
 
 | Faction | What stands at the start (capital first) |
 |---|---|
@@ -323,8 +323,8 @@ build up. Each faction's buildings are worth about the same in gold
 | Carthage | **Carthago** Barracks, Palisade, Market square, Jetty; **Lilybaeum** Palisade, Jetty; **Thapsus** Fields; **Carales** nothing; **Corduba** Stables |
 | Macedon | **Pella** Drill ground, Stables, Fields, Tracks; **Bylazora** Palisade |
 | Greeks | **Corinthus** Barracks, Shrine, Market square, Jetty; **Syracusae** Archery range, Palisade, Jetty; **Pergamum** Market square |
-| Seleucids | **Antiochia** Barracks, Shrine, Market square, Tracks; **Seleucia** Archery range, Tracks; **Damascus** nothing; **Sardis** Stables; **Tarsus** nothing; **Sidon** Jetty |
-| Egypt | **Alexandria** Barracks, Shrine, Market square, Jetty; **Memphis** Archery range, Fields, Tracks; **Cyrene** Stables |
+| Seleucids | **Antiochia** Barracks, Market square, Tracks; **Seleucia** Archery range, Tracks; **Damascus** Barracks; **Sardis** Stables; **Tarsus** nothing; **Sidon** Palisade |
+| Egypt | **Alexandria** Barracks, Palisade, Shrine, Market square, Jetty; **Memphis** Archery range, Fields, Tracks; **Cyrene** nothing |
 | Gauls | **Alesia** Barracks, Palisade, Fields; **Lemonum** nothing; **Mediolanum** Barracks, Fields; **Patavium** nothing; **Narbo Martius** Market square, Jetty; **Numantia** Stables |
 | Numidia | **Cirta** Barracks, Stables, Palisade, Fields, Market square; **Tingis** Stables, Jetty; **Gaetulia** nothing |
 | Germania | **Batavodurum** Barracks, Palisade, Fields; **Gutones** Market square, Jetty; **Marcomannia** Barracks, Archery range, Fields |
