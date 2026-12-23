@@ -1,13 +1,12 @@
 # Decision: recruitment pools
 
-- **Status:** Proposed. Not implemented yet. Asked for by the user (2026-12-23), first in
-  the queue.
+- **Status:** Parked (2026-12-23). A version was built and measured, but the user judged
+  pools the wrong way to limit militia; uneven starting cities did it without a new rule.
 - **Decides:** whether each unit type in a city has a limited stock of men ready to
   train, how big it is, how fast it refills, and where its people come from.
 - **Where it goes once agreed:** an entry under Armies and recruitment in
   `docs/DECISIONS.md` with the measured numbers, and Training in `README.md`.
-- **Related:** [Culture rosters](culture-rosters.md) uses these pools to make factions
-  differ. Build this first, with the same pools for everyone.
+- **Related:** "Culture rosters" in `docs/DECISIONS.md`, built without pools.
 
 ## Context
 

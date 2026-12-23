@@ -64,29 +64,29 @@ const MILITIA: RosterEntry = { 1: "Militia" };
  * at basic.
  */
 export const ROSTERS: Record<Culture, Record<RosterUnit, RosterEntry>> = {
-  // Heavy infantry, better at every level; thin on horse and bows.
+  // Heavy infantry, better at every level; its horse never improve.
   roman: {
     militia: MILITIA,
     spearmen: { 2: "Triarii", 3: "Veteran triarii" },
     swordsmen: { 1: "Hastati", 2: "Principes", 3: "Veteran legionaries" },
     skirmishers: { 1: "Velites" },
-    archers: { 2: "Auxiliary archers" },
+    archers: { 1: "Allied archers", 2: "Auxiliary archers" },
     cavalry: { 1: "Equites" },
   },
-  // Slow to start, with three elites at the end: the phalanx, the bow and the horse.
+  // Three elites at the end: the phalanx, the bow and the horse.
   hellenistic: {
     militia: MILITIA,
     spearmen: { 1: "Levy pikemen", 2: "Phalangites", 3: "Silver Shields" },
-    swordsmen: { 2: "Thorakitai" },
+    swordsmen: { 1: "Thureophoroi", 2: "Thorakitai" },
     skirmishers: { 1: "Psiloi" },
     archers: { 2: "Toxotai", 3: "Cretan archers" },
     cavalry: { 1: "Light horse", 2: "Companions", 3: "Royal Companions" },
   },
-  // Every unit from the first building; only its horsemen become elite.
+  // Horsemen first and last: its only elites, behind infantry that needs a better Barracks for its swords.
   punic: {
     militia: MILITIA,
     spearmen: { 1: "Libyan spearmen", 2: "Sacred Band" },
-    swordsmen: { 1: "Iberian swordsmen" },
+    swordsmen: { 2: "Iberian swordsmen" },
     skirmishers: { 1: "Libyan javelinmen", 2: "Balearic slingers" },
     archers: { 1: "Levy archers" },
     cavalry: { 1: "Numidian riders", 2: "Punic horse", 3: "Noble horse" },

@@ -47,9 +47,9 @@ describe("the AI's choice of unit", () => {
   });
 
   it("with no enemy in view, keeps to the units at the city's best tier", () => {
-    assert.deepEqual(bestTierUnits("punic", cityWith({ barracks: 2, archeryRange: 1 })), ["spearmen"], "Punic swordsmen stay basic");
+    assert.deepEqual(bestTierUnits("celtic", cityWith({ barracks: 2, archeryRange: 1 })), ["swordsmen"], "Celtic spearmen stay basic");
     assert.deepEqual(bestTierUnits("roman", cityWith({ barracks: 2, archeryRange: 1 })), ["spearmen", "swordsmen"]);
-    assert.deepEqual(bestTierUnits("punic", cityWith({ barracks: 1, stables: 1 })), ["spearmen", "swordsmen", "cavalry"]);
+    assert.deepEqual(bestTierUnits("celtic", cityWith({ barracks: 1, stables: 1 })), ["spearmen", "swordsmen", "cavalry"]);
   });
 });
 

@@ -15,14 +15,13 @@ To apply one:
 A rejected idea also becomes a line in `docs/DECISIONS.md` (so it isn't proposed again),
 and its doc is deleted. This folder only holds open proposals.
 
-The user's order of work (2026-12-23): recruitment pools, then culture rosters, then
-campaign goals. Ambushes, missions, a leader and heir and gold sinks are wanted but not
+Recruitment pools were built and parked (2026-12-23); culture rosters and campaign goals
+are in. Ambushes, missions, a leader and heir and gold sinks are wanted but not
 a priority.
 
 | Proposal | Status | In short |
 |---|---|---|
-| [Recruitment pools](recruitment-pools.md) | Proposed, **next** | Each unit in a city has a stock of men ready to train (2 regiments, one more every 6 turns), so no unit can be trained without end; people still leave the city when a regiment is trained |
-| [Culture rosters](culture-rosters.md) | Proposed, after pools | The same six units for everyone under each culture's own names and looks; each culture has plenty of two and few of two. Replaces culture traits |
+| [Recruitment pools](recruitment-pools.md) | Parked | Each unit in a city has a stock of men ready to train (2 regiments, one more every 6 turns), so no unit can be trained without end; people still leave the city when a regiment is trained |
 | [Diplomacy](diplomacy.md) | Built, except tribute | Tribute as an optional later step |
 | [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
 | [Sieges and battle feel](sieges-and-battle-feel.md) | Proposed (playtest first) | Whether storming stays near-hopeless, longer battles, a general's fall at 25% or 40% |

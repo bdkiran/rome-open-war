@@ -566,6 +566,34 @@ at, and is marked II or III in its box. Militia come in one tier. A regiment
 of militia loses to a regiment of any other unit. Militia are cheap in gold and dear in
 people, but poor fighters, so at equal gold every other unit beats them.
 
+**Rosters.** Every culture has the same units with the same stats and prices,
+but not every tier of each, and calls them by its own names. A dash is a tier
+it never trains:
+
+| Unit | Tier | Roman | Hellenistic | Punic | Celtic | Thracian |
+|---|---|---|---|---|---|---|
+| Spearmen | Basic | — | Levy pikemen | Libyan spearmen | Spear levy | Tribal spearmen |
+|  | Advanced | Triarii | Phalangites | Sacred Band | — | — |
+|  | Elite | Veteran triarii | Silver Shields | — | — | — |
+| Swordsmen | Basic | Hastati | Thureophoroi | — | Warband | — |
+|  | Advanced | Principes | Thorakitai | Iberian swordsmen | Sworn swords | Falxmen |
+|  | Elite | Veteran legionaries | — | — | Champions | Chosen falxmen |
+| Skirmishers | Basic | Velites | Psiloi | Libyan javelinmen | Javelin youths | Javelinmen |
+|  | Advanced | — | — | Balearic slingers | Picked javelinmen | Peltasts |
+|  | Elite | — | — | — | — | Royal peltasts |
+| Archers | Basic | Allied archers | — | Levy archers | Hunters | Bowmen |
+|  | Advanced | Auxiliary archers | Toxotai | — | — | — |
+|  | Elite | — | Cretan archers | — | — | — |
+| Cavalry | Basic | Equites | Light horse | Numidian riders | Tribal riders | Light riders |
+|  | Advanced | — | Companions | Punic horse | Mounted nobles | Lancers |
+|  | Elite | — | Royal Companions | Noble horse | — | Royal riders |
+
+A city trains its owner's roster, whoever founded it. A level of a Barracks,
+Archery range or Stables that would add nothing to train isn't offered (a
+second level of Stables, for Rome). A regiment outside its owner's roster,
+such as Rome's starting spearmen, fights on under its plain name but can't be
+retrained. Mercenaries are the same everywhere, and always basic.
+
 Every faction starts with 1,000 gold, a **general** (see Generals) leading
 two regiments of Militia and one each of Archers and Cavalry in its capital,
 and a regiment each of Militia and Spearmen garrisoning each of its other
@@ -586,7 +614,7 @@ the city is besieged.
 
 **Retraining.** Damaged regiments in an army standing in one of your cities
 can be brought back to full strength there, if that city could train them
-(the unit's building at the regiment's tier; militia anywhere): in the city screen's Retraining
+(the tier in your roster, and the unit's building at that level; militia anywhere): in the city screen's Retraining
 tab, choose them and queue them. They don't wait their turn: everything
 queued for retraining is back to full strength next turn, however much
 training is queued ahead of it. It costs what training the missing soldiers

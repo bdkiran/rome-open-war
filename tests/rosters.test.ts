@@ -73,13 +73,13 @@ describe("culture rosters", () => {
   });
 
   it("never retrain a regiment outside the roster, which keeps its plain name", () => {
-    const { state, city } = gameWith("Ariminum", { government: 3, archeryRange: 3 });
+    const { state, city } = gameWith("Ariminum", { government: 3, barracks: 3 });
     const garrison = armyAt(state, city.tile)!;
-    const archers = { ...garrison.regiments[0], unit: "archers" as const, tier: 1 as const, soldiers: 50 };
-    const next = { ...state, armies: { ...state.armies, [garrison.id]: { ...garrison, regiments: [archers] } } };
-    const check = canRetrain(next, "rome", city.id, [archers.id]);
-    assert.equal(check.ok ? "" : check.reason, "Roman cities train no basic archers.");
-    assert.equal(unitName("roman", "archers", 1), "Archers");
-    assert.equal(unitName("roman", "archers", 2), "Auxiliary archers");
+    const spears = { ...garrison.regiments[0], unit: "spearmen" as const, tier: 1 as const, soldiers: 50 };
+    const next = { ...state, armies: { ...state.armies, [garrison.id]: { ...garrison, regiments: [spears] } } };
+    const check = canRetrain(next, "rome", city.id, [spears.id]);
+    assert.equal(check.ok ? "" : check.reason, "Roman cities train no basic spearmen.");
+    assert.equal(unitName("roman", "spearmen", 1), "Spearmen");
+    assert.equal(unitName("roman", "spearmen", 2), "Triarii");
   });
 });
