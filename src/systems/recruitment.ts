@@ -17,7 +17,8 @@ import {
 import { BOAT } from "@/data/boats.js";
 import { BUILDINGS } from "@/data/buildings.js";
 import { SCOUT } from "@/data/scouts.js";
-import { ARMY_RULES, UNIT_TYPES, UNITS, regimentSize, unitName, type Tier, type UnitType } from "@/data/units.js";
+import { ARMY_RULES, UNIT_TYPES, UNITS, regimentSize, type Tier, type UnitType } from "@/data/units.js";
+import { CULTURE_NAMES, inRoster, plainUnitName, unitName, type Culture } from "@/data/cultures.js";
 import { placeNewArmy, regimentCost, trainingCost } from "@/systems/armies.js";
 import { scoutAt } from "@/systems/scouts.js";
 import { diplomatAt } from "@/systems/diplomats.js";
@@ -52,32 +53,44 @@ function queueCheck(state: GameState, factionId: FactionId, cityId: CityId, orde
   return { ok: true };
 }
 
+/** Whose units a city trains: its owner's culture, whoever founded it. */
+export function cityCulture(state: GameState, city: City): Culture {
+  return getFaction(state, city.owner)!.culture;
+}
+
 /**
- * Whether a city can train a unit type at a tier: militia anywhere (basic
- * only); spearmen, archers and cavalry need their building at that level.
+ * Whether a city can train a unit type at a tier: its owner's culture must
+ * have that tier in its roster (ROSTERS in data/cultures.ts), and the line
+ * units need their building at that level (militia need none).
  */
-export function unitUnlocked(city: City, unit: UnitType, tier: Tier = 1): boolean {
+export function unitUnlocked(culture: Culture, city: City, unit: UnitType, tier: Tier = 1): boolean {
+  if (!inRoster(culture, unit, tier)) return false;
   const building = UNITS[unit].building;
   return building ? city.buildings[building] >= tier : tier === 1;
 }
 
 /** The best tier of a unit type a city can train, or null if it can't train it at all. */
-export function bestTier(city: City, unit: UnitType): Tier | null {
-  return ([3, 2, 1] as const).find((tier) => unitUnlocked(city, unit, tier)) ?? null;
+export function bestTier(culture: Culture, city: City, unit: UnitType): Tier | null {
+  return ([3, 2, 1] as const).find((tier) => unitUnlocked(culture, city, unit, tier)) ?? null;
 }
 
-/** The unit types a city can train at all, cheapest first. */
-export function trainableUnits(city: City): UnitType[] {
-  return UNIT_TYPES.filter((unit) => unitUnlocked(city, unit));
+/** The unit types a city can train at any tier, cheapest first. */
+export function trainableUnits(culture: Culture, city: City): UnitType[] {
+  return UNIT_TYPES.filter((unit) => bestTier(culture, city, unit) !== null);
 }
 
 /** Every unit type and tier a city can train: cheapest type first, basic first. */
-export function trainableOptions(city: City): { unit: UnitType; tier: Tier }[] {
-  return UNIT_TYPES.flatMap((unit) => ([1, 2, 3] as const).filter((tier) => unitUnlocked(city, unit, tier)).map((tier) => ({ unit, tier })));
+export function trainableOptions(culture: Culture, city: City): { unit: UnitType; tier: Tier }[] {
+  return UNIT_TYPES.flatMap((unit) => ([1, 2, 3] as const).filter((tier) => unitUnlocked(culture, city, unit, tier)).map((tier) => ({ unit, tier })));
 }
 
-/** What a city needs to train a unit at a tier it can't yet, e.g. "Needs a Drill ground (Barracks level 2)." */
-export function unlockReason(unit: UnitType, tier: Tier = 1): string {
+/**
+ * Why a city can't train a unit at a tier: what it needs to build, e.g. "Needs
+ * a Drill ground (Barracks level 2).", or that its owner's culture never
+ * trains it, e.g. "Roman cities train no basic spearmen."
+ */
+export function unlockReason(culture: Culture, unit: UnitType, tier: Tier = 1): string {
+  if (!inRoster(culture, unit, tier)) return `${CULTURE_NAMES[culture]} cities train no ${tier === 1 ? "basic " : ""}${plainUnitName(unit, tier).toLowerCase()}.`;
   const building = UNITS[unit].building;
   if (!building) return `${UNITS[unit].name} come in one tier.`;
   const name = BUILDINGS[building].levels[tier - 1].name;
@@ -92,7 +105,8 @@ export function canTrain(ctx: GameContext, state: GameState, factionId: FactionI
   const check = queueCheck(state, factionId, cityId, 1, regimentCost(unit, tier).gold);
   if (!check.ok) return check;
   const city = state.cities[cityId];
-  if (!unitUnlocked(city, unit, tier)) return { ok: false, reason: unlockReason(unit, tier) };
+  const culture = cityCulture(state, city);
+  if (!unitUnlocked(culture, city, unit, tier)) return { ok: false, reason: unlockReason(culture, unit, tier) };
 
   // Room in the army there, counting regiments already queued for training.
   const stationed = armyAt(state, city.tile);
@@ -180,10 +194,12 @@ export function canRetrain(state: GameState, factionId: FactionId, cityId: CityI
   if (regiments.some((r) => r!.mercenary)) return { ok: false, reason: "Mercenaries are topped up with more mercenaries, not retrained." };
   if (regiments.some((r) => r!.general)) return { ok: false, reason: "A general's bodyguard refills on its own, a little each turn." };
   // Retraining needs what training would: the unit's building, at the regiment's tier.
-  const untrained = regiments.find((r) => !unitUnlocked(city, r!.unit, r!.tier));
+  const culture = cityCulture(state, city);
+  const untrained = regiments.find((r) => !unitUnlocked(culture, city, r!.unit, r!.tier));
   if (untrained) {
-    const needs = unlockReason(untrained.unit, untrained.tier);
-    return { ok: false, reason: `Retraining ${unitName(untrained.unit, untrained.tier).toLowerCase()} here ${needs[0].toLowerCase()}${needs.slice(1)}` };
+    const needs = unlockReason(culture, untrained.unit, untrained.tier);
+    if (!inRoster(culture, untrained.unit, untrained.tier)) return { ok: false, reason: needs };
+    return { ok: false, reason: `Retraining ${plainUnitName(untrained.unit, untrained.tier).toLowerCase()} here ${needs[0].toLowerCase()}${needs.slice(1)}` };
   }
   const queued = new Set(city.recruitQueue.flatMap((o) => (o.kind === "retrain" ? [o.regimentId] : [])));
   if (regiments.some((r) => queued.has(r!.id))) return { ok: false, reason: "That regiment is already queued for retraining." };
@@ -272,7 +288,7 @@ function retrainAll(state: GameState, factionId: FactionId, cityId: CityId): Gam
         },
       },
     };
-    next = addLog(next, `${city.name} retrained a regiment of ${UNITS[order.unit].name} to full strength.`, {
+    next = addLog(next, `${city.name} retrained a regiment of ${unitName(cityCulture(next, city), regiment.unit, regiment.tier)} to full strength.`, {
       kind: "recruitment",
       factions: [factionId],
     });
@@ -314,7 +330,7 @@ function trainNext(ctx: GameContext, state: GameState, factionId: FactionId, cit
     pinned: false,
   };
   next = { ...next, nextRegimentNumber: next.nextRegimentNumber + 1 };
-  next = addLog(next, `${city.name} trained a regiment of ${unitName(order.unit, tier)}.`, {
+  next = addLog(next, `${city.name} trained a regiment of ${unitName(cityCulture(next, city), order.unit, tier)}.`, {
     kind: "recruitment",
     factions: [factionId],
   });

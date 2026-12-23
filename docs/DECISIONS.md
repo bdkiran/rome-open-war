@@ -1075,6 +1075,40 @@ so.
   at the same gold per soldier as before (1/2/3), so the balance between
   units holds. Keeping regiment prices at 100/200/300 was rejected: it would
   have made spearmen twice as good per gold.
+- **Culture rosters: each culture trains its own tiers of the six units (2026-12-23).**
+  The user's design: the same units for everyone under each culture's names, and a
+  culture may have only the higher tiers of one (which rewards the late game) or only the
+  basic (the early game). `ROSTERS` in `data/cultures.ts`. No stats or prices change, so
+  the unit balance rounds stand.
+  - *Without recruitment pools.* The first design also gave each culture plenty of some
+    units and few of others; pools were parked, so tiers alone carry the difference.
+  - *Militia are the same for all*, by name too (the user's call).
+  - *Every building level offered trains something new*, so nobody pays for one that does
+    nothing. Stables hold only cavalry, so every culture has basic cavalry, and cultures
+    differ in how far theirs go.
+  - *The owner's roster, not the founder's*, looked up from the owner, so nothing is
+    stored per city. Starting armies are unchanged, though some can't be retrained.
+  - *Measured*, 8 seeds × 150 turns, open and garrisoned (16 games a column), mean cities
+    held at the end. One game's spread is wide: a mean is good to about ±2, or ±3.5 for
+    the Hellenistic and Thracian factions.
+
+    | Culture | Same for all | First rosters | Now |
+    |---|---|---|---|
+    | Roman (the Samnites: Rome doesn't play) | 3.2 | 1.2 | 6.8 |
+    | Hellenistic | 16.3 | 13.1 | 16.4 |
+    | Punic | 8.6 | 14.6 | 9.9 |
+    | Celtic | 13.4 | 13.5 | 11.7 |
+    | Thracian | 15.2 | 14.4 | 11.9 |
+
+    The first rosters had no basic swordsmen for the Hellenistic kingdoms (45% of what they
+    trained was spearmen, good only against horse) and no basic archers for Rome; Punic
+    factions had basic swordsmen as well as the best horse. Factions fallen, cities
+    changing hands and battles stay within the spread between seeds.
+  - *Rejected:* taking elite cavalry from the Punic factions and giving them elite spearmen.
+    It balanced about as well, but their horse fell from 31% of what they train to 16%,
+    the same as with no rosters.
+  - *Watch:* Egypt is alive at turn 50 in 7 games of 16, from 13.
+
 - **Starting cities differ: some built up, some bare (2026-12-23).** The user's idea.
   Militia were 97% of what the AI trained in the first 25 turns, not because it liked
   them: in 97% of those orders the city had no unit building, and at turn 25 fewer than
@@ -1692,7 +1726,8 @@ so.
   - **Distance from the capital, not the number of cities,** is the brake on big
     empires, and soft: −1 per 2 tiles beyond 10, at most −20. Some factions pay from
     turn 1 (Corduba is 26 tiles from Carthago, −8); accepted.
-  - **No foreign-culture malus** (it would make cultures more than a look).
+  - **No foreign-culture malus**: cultures differ in what they train (see "Culture
+    rosters"), not in how their people take to a ruler.
   - **A fallen capital passes to the largest remaining city**; before, a faction that
     lost its capital had none.
   - **A fallen capital shakes its empire** (`ORDER.capitalFell`: −35 in every city the
@@ -2115,8 +2150,7 @@ so.
 - **No limit on how many buildings a city can hold (2026-12-23).** Offered as a way to make
   cities specialise (a fortress, a market town, a recruiting ground) so the build order
   isn't the same every game; the user advised against it. Variety in what a faction
-  fields is to come from recruitment pools and culture rosters instead
-  (`docs/proposals/`).
+  fields comes from culture rosters instead (see "Culture rosters").
 
 ## Economy tuning history
 

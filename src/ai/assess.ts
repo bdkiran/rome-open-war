@@ -16,7 +16,8 @@ import { AI } from "@/data/ai.js";
 import { isRebels } from "@/data/rebels.js";
 import { ARMY_RULES, LINE_UNITS, regimentSize, UNIT_TYPES, type UnitType, UNITS } from "@/data/units.js";
 import { sideStrength, type Troops } from "@/systems/combat.js";
-import { bestTier, trainableUnits } from "@/systems/recruitment.js";
+import type { Culture } from "@/data/cultures.js";
+import { bestTier, cityCulture, trainableUnits } from "@/systems/recruitment.js";
 import { landmasses } from "@/systems/pathfinding.js";
 import { soldiersForOrder } from "@/systems/order.js";
 import { DIPLOMACY } from "@/data/diplomacy.js";
@@ -390,17 +391,17 @@ export function regimentStrengthAgainst(regiment: Troops, enemy: Army): number {
  * building kept spending their people on them. They're what a city with no
  * unit building trains, and the fallback in an emergency.
  */
-function lineUnitsFirst(city: City): UnitType[] {
-  const units = trainableUnits(city);
+function lineUnitsFirst(culture: Culture, city: City): UnitType[] {
+  const units = trainableUnits(culture, city);
   const line = units.filter((u) => u !== "militia");
   return line.length > 0 ? line : units;
 }
 
 /** The units a city can train at its best tier, for when no enemy says what's needed. */
-export function bestTierUnits(city: City): UnitType[] {
-  const units = lineUnitsFirst(city);
-  const top = Math.max(...units.map((u) => bestTier(city, u) ?? 1));
-  return units.filter((u) => (bestTier(city, u) ?? 1) === top);
+export function bestTierUnits(culture: Culture, city: City): UnitType[] {
+  const units = lineUnitsFirst(culture, city);
+  const top = Math.max(...units.map((u) => bestTier(culture, city, u) ?? 1));
+  return units.filter((u) => (bestTier(culture, city, u) ?? 1) === top);
 }
 
 /**
@@ -408,10 +409,10 @@ export function bestTierUnits(city: City): UnitType[] {
  * can train makes the strongest regiment against it (the dearer one on a
  * tie). Null with no enemy.
  */
-export function trainAgainst(city: City, army: Army | undefined): UnitType | null {
+export function trainAgainst(culture: Culture, city: City, army: Army | undefined): UnitType | null {
   if (!army) return null;
-  const value = (unit: UnitType) => regimentStrengthAgainst({ unit, soldiers: regimentSize(unit), tier: bestTier(city, unit) ?? 1 }, army);
-  return [...lineUnitsFirst(city)].sort((a, b) => value(b) - value(a) || UNIT_TYPES.indexOf(b) - UNIT_TYPES.indexOf(a))[0];
+  const value = (unit: UnitType) => regimentStrengthAgainst({ unit, soldiers: regimentSize(unit), tier: bestTier(culture, city, unit) ?? 1 }, army);
+  return [...lineUnitsFirst(culture, city)].sort((a, b) => value(b) - value(a) || UNIT_TYPES.indexOf(b) - UNIT_TYPES.indexOf(a))[0];
 }
 
 /** What a city should train against the nearest enemy army, or a rotating choice of what it can train when none are near. */
@@ -426,9 +427,10 @@ export function counterToNearestEnemy(ctx: GameContext, state: GameState, city: 
       nearestDistance = d;
     }
   }
-  const counter = trainAgainst(city, nearest);
+  const culture = cityCulture(state, city);
+  const counter = trainAgainst(culture, city, nearest);
   if (counter) return counter;
-  const options = bestTierUnits(city);
+  const options = bestTierUnits(culture, city);
   const index = Number(city.id.replace(/\D/g, "")) || 0;
   return options[index % options.length];
 }

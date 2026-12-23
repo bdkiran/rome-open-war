@@ -24,7 +24,7 @@ export interface Faction {
   shortName: string;
   /** Used for borders, markers and UI. */
   color: string;
-  /** How its soldiers look on the map: helmet, shield and weapon. No effect on the rules. */
+  /** How its soldiers look on the map (helmet, shield and weapon), and what its cities train (ROSTERS in data/cultures.ts). */
   culture: Culture;
   controller: "human" | "ai";
   /** The factions it must see fall to win a short campaign (see systems/victory.ts). The rebels have none. */
