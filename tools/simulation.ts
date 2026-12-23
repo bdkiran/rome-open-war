@@ -18,7 +18,7 @@ import { winner } from "@/systems/victory.js";
 export interface SimulationOptions {
   /** Play until this turn is over (or the game is won). */
   turns: number;
-  /** How the game can be won. Defaults to the start screen's default. */
+  /** How the game can be won. Defaults to a long campaign, so whole games run their length whatever the start screen's default. */
   victory?: VictoryPreset;
   /** The passive player's faction. Defaults to the scenario's human (Rome). */
   playerFaction?: string;
@@ -71,7 +71,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
   const map = scenario.mapEngine.createMap();
   const ctx: GameContext = { topology: map.topology };
   const keep = (s: GameState) => (options.freeze ? deepFreeze(s) : s);
-  let state = options.from ?? createGame(ctx, map, scenario, { victory: options.victory, playerFaction: options.playerFaction });
+  let state = options.from ?? createGame(ctx, map, scenario, { victory: options.victory ?? "long", playerFaction: options.playerFaction });
   const player = state.factions.find((f) => f.controller === "human")!.id;
   if (options.garrison && !options.from) state = garrisonCities(state, player);
   if (options.runaway && !options.from) state = headStart(state, player);

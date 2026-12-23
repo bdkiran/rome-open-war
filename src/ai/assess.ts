@@ -5,6 +5,7 @@ import {
   armySoldiers,
   atWar,
   citiesOf,
+  getFaction,
   trading,
   type Army,
   type City,
@@ -18,6 +19,7 @@ import { ARMY_RULES, LINE_UNITS, regimentSize, UNIT_TYPES, type UnitType, UNITS 
 import { sideStrength, type Troops } from "@/systems/combat.js";
 import { bestTier, trainableUnits } from "@/systems/recruitment.js";
 import { landmasses } from "@/systems/pathfinding.js";
+import { rivalsCount } from "@/systems/victory.js";
 import { soldiersForOrder } from "@/systems/order.js";
 import { DIPLOMACY } from "@/data/diplomacy.js";
 import { alliesOf, breaksFaith, warsOf } from "@/systems/diplomacy.js";
@@ -302,7 +304,7 @@ function chooseTarget(
     if (city.besiegedBy && city.besiegedBy !== factionId) continue;
 
     const isCommitted = committed.has(city.id);
-    const score = targetCost(state, city, distance, leader);
+    const score = targetCost(state, city, distance, leader, factionId);
     const better = !best || (isCommitted && !best.committed) || (isCommitted === best.committed && score < best.score);
     if (better) best = { target: city, muster, score, committed: isCommitted };
   }
@@ -312,10 +314,12 @@ function chooseTarget(
 /**
  * How costly a city looks as a target, `distance` tiles from our nearest city:
  * its defenders, plus AI.distanceWeight a tile, times AI.leaderTargetWeight if
- * `leader` (see leaderOf) holds it. The AI goes for the lowest.
+ * `leader` (see leaderOf) holds it, and times AI.rivalTargetWeight in a short
+ * campaign if a rival of `attacker` holds it. The AI goes for the lowest.
  */
-export function targetCost(state: GameState, city: City, distance: number, leader: FactionId | null): number {
-  const weight = city.owner === leader ? AI.leaderTargetWeight : 1;
+export function targetCost(state: GameState, city: City, distance: number, leader: FactionId | null, attacker?: FactionId): number {
+  const rival = attacker !== undefined && rivalsCount(state) && Boolean(getFaction(state, attacker)?.rivals.includes(city.owner));
+  const weight = (city.owner === leader ? AI.leaderTargetWeight : 1) * (rival ? AI.rivalTargetWeight : 1);
   return (defenderStrength(state, city) + distance * AI.distanceWeight) * weight;
 }
 

@@ -12,6 +12,7 @@ import {
   citiesOf,
   currentFaction,
   getFaction,
+  type Faction,
   type FactionId,
   type GameState,
 } from "@/core/state.js";
@@ -20,7 +21,7 @@ import { factionUpkeep, regimentUpkeep } from "@/systems/armies.js";
 import { cityStats, factionIncome, factionPopulation } from "@/systems/cities.js";
 import { placeName } from "@/systems/combat.js";
 import { scoutsOf } from "@/systems/scouts.js";
-import { keyCitiesCount, keyCitiesHeld } from "@/systems/victory.js";
+import { keyCitiesCount, keyCitiesHeld, rivalsCount, rivalsStanding } from "@/systems/victory.js";
 import { alliesOf, tradePartnersOf, warsOf } from "@/systems/diplomacy.js";
 import { standing } from "@/ui/dock.js";
 import { escapeHtml, signed } from "@/ui/html.js";
@@ -74,8 +75,16 @@ function relationsOf(state: GameState, factionId: FactionId): string {
   return lines.length > 0 ? lines.join(" ") : "At peace with all.";
 }
 
+/** A short campaign's cell for a faction: its rivals still standing, or a mark once all have fallen. */
+function goalCell(state: GameState, faction: Faction): string {
+  if (!faction.alive) return "";
+  const standingRivals = rivalsStanding(state, faction.id);
+  return standingRivals.length === 0 ? "★" : escapeHtml(standingRivals.map((f) => f.shortName).join(", "));
+}
+
 /**
- * Every faction in turn order: key cities held, cities, people, soldiers,
+ * Every faction in turn order: how near the campaign's goal it is (key
+ * cities held in a long campaign, rivals still standing in a short one), cities, people, soldiers,
  * gold, and where it stands with the player (its wars and pacts in the
  * tooltip), the one whose turn it is marked. The rebels are no faction in
  * the race, so they're left off.
@@ -83,6 +92,7 @@ function relationsOf(state: GameState, factionId: FactionId): string {
 function factionTable(state: GameState, humanId: FactionId | null): string {
   const current = currentFaction(state);
   const keysInPlay = Boolean(keyCitiesCount(state));
+  const rivalsInPlay = rivalsCount(state);
   const rows = state.factions.filter((faction) => !isRebels(faction.id)).map((faction) => {
     const alive = faction.alive;
     const held = alive && keysInPlay ? keyCitiesHeld(state, faction.id) : 0;
@@ -93,7 +103,7 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
         <th scope="row" title="${escapeHtml(faction.name)}">
           <span class="swatch" style="background: ${escapeHtml(faction.color)}"></span>${escapeHtml(faction.shortName)}${faction.id === humanId ? ' <span class="you">(you)</span>' : ""}
         </th>
-        <td class="keys">${held > 0 ? `★${held}` : ""}</td>
+        <td class="keys">${rivalsInPlay ? goalCell(state, faction) : held > 0 ? `★${held}` : ""}</td>
         <td>${alive ? citiesOf(state, faction.id).length : ""}</td>
         <td>${alive ? formatCompact(factionPopulation(state, faction.id)) : ""}</td>
         <td>${alive ? formatCompact(soldiers) : ""}</td>
@@ -101,13 +111,15 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
         <td class="relation" title="${escapeHtml(alive ? relationsOf(state, faction.id) : "")}">${alive && humanId && faction.id !== humanId ? escapeHtml(standing(state, humanId, faction.id)) : ""}</td>
       </tr>`;
   }).join("");
-  const keysTitle = `Key cities held (${VICTORY.keyCitiesNeeded} of ${state.victory.keyCities.length} for ${VICTORY.holdTurns} turns wins)`;
+  const keysTitle = rivalsInPlay
+    ? `Rivals still standing (all fallen, and ${VICTORY.shortCities} cities, wins)`
+    : `Key cities held (${VICTORY.keyCitiesNeeded} of ${state.victory.keyCities.length}, with ${VICTORY.longCities} cities, for ${VICTORY.holdTurns} turns wins)`;
   return `
     <table class="faction-table" aria-label="Turn order">
       <thead>
         <tr>
           <th scope="col">Faction</th>
-          <th scope="col" title="${escapeHtml(keysTitle)}">Key</th>
+          <th scope="col" title="${escapeHtml(keysTitle)}">${rivalsInPlay ? "Rivals" : "Key"}</th>
           <th scope="col">Cities</th>
           <th scope="col" title="Total population">People</th>
           <th scope="col" title="Soldiers under arms">Soldiers</th>

@@ -100,6 +100,11 @@ export const AI = {
    * nobody runs away with the game unchallenged. The player can be the leader.
    */
   leaderTargetWeight: 0.5,
+  /**
+   * In a short campaign, a city of one of the faction's rivals scores this
+   * times its usual cost: it goes for the factions it must see fall to win.
+   */
+  rivalTargetWeight: 0.8,
   /** Keep at least this share of income free after upkeep; only emergencies ignore it. */
   upkeepHeadroom: 0.25,
   /**
