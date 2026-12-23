@@ -225,10 +225,12 @@ see into fly a plain banner, so the fog gives nothing away.) Selecting a
 city's garrison doesn't choose its regiments: click the ones you want to
 march out.
 
-In the panels, regiments are shown as boxes with their unit type's figure and
-a strength bar (better-trained regiments are better equipped: a mail shirt
-at Advanced, a bronze cuirass, cloak and taller crest at Elite): in the bottom bar's Army tab (click a box to include or leave
-out that regiment), and in a city's Recruitment and Retraining tabs.
+In the panels, regiments are shown as boxes with their unit's figure and a
+strength bar. Each culture's units have their own figure, better equipped at
+each tier (Roman Hastati, Principes and Veteran legionaries, say); militia,
+mercenaries and regiments outside their owner's roster wear a plain one. The
+boxes are in the bottom bar's Army tab (click a box to include or leave
+out that regiment) and in a city's Recruitment and Retraining tabs.
 
 **Fog of war.** You see the land around your cities (3 tiles), around your
 armies (2 tiles, or 3 if they include cavalry), and all of your own

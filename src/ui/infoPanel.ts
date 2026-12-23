@@ -448,7 +448,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
       <button type="button" class="unit-box" data-train="${unit}" data-tier="${tier}" ${check.ok ? "" : "disabled"}
         title="${escapeHtml(`${info} ${check.ok ? "Click to queue a regiment." : check.reason}`)}">
         ${tierMark(tier)}
-        ${figureSvg(unit, color, tier)}
+        ${figureSvg(unit, color, tier, culture)}
         <span class="unit-name">${escapeHtml(name)}</span>
         <span class="unit-stat">${formatNumber(cost.gold)} gold</span>
       </button>`;
@@ -658,7 +658,7 @@ function recruitQueue(city: City, color: string, culture: Culture): string {
     const label = order.kind === "train" ? name : `+${order.soldiers} ${name}`;
     return `
       <div class="queue-entry" title="${escapeHtml(`${order.kind === "train" ? "Training" : "Retraining"} ${name}: ${formatNumber(order.cost)} gold. Cancel to refund it.`)}">
-        ${figureSvg(order.unit, color, order.kind === "train" ? order.tier : 1)}
+        ${figureSvg(order.unit, color, order.kind === "train" ? order.tier : 1, order.kind === "train" ? culture : null)}
         <span class="queue-entry-name">${escapeHtml(label)}</span>
         <span class="reg-status">${escapeHtml(when)}</span>
         <button type="button" class="queue-cancel" data-cancel-recruit="${index}" aria-label="Cancel ${escapeHtml(label)}">&times;</button>
