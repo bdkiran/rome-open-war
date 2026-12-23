@@ -2085,6 +2085,12 @@ so.
   once the one before is finished, as the government already works for the others.
   The AI was unaffected: it only builds into an empty queue.
 
+- **No limit on how many buildings a city can hold (2026-12-23).** Offered as a way to make
+  cities specialise (a fortress, a market town, a recruiting ground) so the build order
+  isn't the same every game; the user advised against it. Variety in what a faction
+  fields is to come from recruitment pools and culture rosters instead
+  (`docs/proposals/`).
+
 ## Economy tuning history
 
 The economy was retuned several times; the lesson each time:
