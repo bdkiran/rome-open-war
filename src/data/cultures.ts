@@ -47,6 +47,9 @@ export type RosterUnit = Exclude<UnitType, "bodyguard">;
 /** What a culture calls a unit at each tier it can train. A tier with no name is one it never trains. */
 export type RosterEntry = Partial<Record<Tier, string>>;
 
+/** Militia are the same everywhere, by name too (the user's call). */
+const MILITIA: RosterEntry = { 1: "Militia" };
+
 /**
  * What each culture's cities train. Every culture has the same six units
  * with the same stats and prices; they differ in which tiers of a unit they
@@ -63,7 +66,7 @@ export type RosterEntry = Partial<Record<Tier, string>>;
 export const ROSTERS: Record<Culture, Record<RosterUnit, RosterEntry>> = {
   // Heavy infantry, better at every level; thin on horse and bows.
   roman: {
-    militia: { 1: "Levy" },
+    militia: MILITIA,
     spearmen: { 2: "Triarii", 3: "Veteran triarii" },
     swordsmen: { 1: "Hastati", 2: "Principes", 3: "Veteran legionaries" },
     skirmishers: { 1: "Velites" },
@@ -72,7 +75,7 @@ export const ROSTERS: Record<Culture, Record<RosterUnit, RosterEntry>> = {
   },
   // Slow to start, with three elites at the end: the phalanx, the bow and the horse.
   hellenistic: {
-    militia: { 1: "Citizen levy" },
+    militia: MILITIA,
     spearmen: { 1: "Levy pikemen", 2: "Phalangites", 3: "Silver Shields" },
     swordsmen: { 2: "Thorakitai" },
     skirmishers: { 1: "Psiloi" },
@@ -81,7 +84,7 @@ export const ROSTERS: Record<Culture, Record<RosterUnit, RosterEntry>> = {
   },
   // Every unit from the first building; only its horsemen become elite.
   punic: {
-    militia: { 1: "City levy" },
+    militia: MILITIA,
     spearmen: { 1: "Libyan spearmen", 2: "Sacred Band" },
     swordsmen: { 1: "Iberian swordsmen" },
     skirmishers: { 1: "Libyan javelinmen", 2: "Balearic slingers" },
@@ -90,7 +93,7 @@ export const ROSTERS: Record<Culture, Record<RosterUnit, RosterEntry>> = {
   },
   // Every unit from the first building; only its swordsmen become elite.
   celtic: {
-    militia: { 1: "Tribesmen" },
+    militia: MILITIA,
     spearmen: { 1: "Spear levy" },
     swordsmen: { 1: "Warband", 2: "Sworn swords", 3: "Champions" },
     skirmishers: { 1: "Javelin youths", 2: "Picked javelinmen" },
@@ -99,7 +102,7 @@ export const ROSTERS: Record<Culture, Record<RosterUnit, RosterEntry>> = {
   },
   // Elite javelins, blades and riders; no line to hold behind them.
   thracian: {
-    militia: { 1: "Hill tribesmen" },
+    militia: MILITIA,
     spearmen: { 1: "Tribal spearmen" },
     swordsmen: { 2: "Falxmen", 3: "Chosen falxmen" },
     skirmishers: { 1: "Javelinmen", 2: "Peltasts", 3: "Royal peltasts" },
