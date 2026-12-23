@@ -219,7 +219,16 @@ export function brokenRules(state: GameState): string[] {
   if (victory.holding) {
     if (!state.factions.some((f) => f.id === victory.holding!.factionId)) broken.push(`${at}: ${victory.holding.factionId} holds the key cities but doesn't exist`);
     if (victory.holding.since > state.turn) broken.push(`${at}: key cities held since turn ${victory.holding.since}, in the future`);
-    if (victory.preset === "conquest") broken.push(`${at}: key cities counted in a conquest game`);
+    if (victory.preset !== "long") broken.push(`${at}: key cities counted outside a long campaign`);
+  }
+  if (victory.rivalsDown.length > 0 && victory.preset !== "short") broken.push(`${at}: rivals counted outside a short campaign`);
+  for (const id of victory.rivalsDown) {
+    const faction = state.factions.find((f) => f.id === id);
+    if (!faction) broken.push(`${at}: ${id}'s rivals have fallen but it doesn't exist`);
+    else if (faction.rivals.some((r) => state.factions.find((f) => f.id === r)?.alive)) broken.push(`${at}: ${id}'s rivals are marked fallen but one stands`);
+  }
+  for (const faction of state.factions) {
+    for (const r of faction.rivals) if (r === faction.id || !state.factions.some((f) => f.id === r)) broken.push(`${at}: ${faction.id} has no such rival as ${r}`);
   }
   if (victory.winner && !state.factions.find((f) => f.id === victory.winner!.factionId)?.alive) {
     broken.push(`${at}: ${victory.winner.factionId} won but has fallen`);

@@ -34,9 +34,9 @@ export function createGame(
   let state: GameState = {
     turn: 1,
     factions: [
-      ...factions.map(({ cities: _cities, general: _general, ...f }) => ({ ...f, alive: true, gold: ECONOMY.startingGold })),
+      ...factions.map(({ cities: _cities, general: _general, rivals, ...f }) => ({ ...f, rivals: [...rivals], alive: true, gold: ECONOMY.startingGold })),
       // The rebels hold no city at the start, and never take a turn.
-      { id: REBELS.id, name: REBELS.name, shortName: REBELS.shortName, color: REBELS.color, culture: REBELS.culture, controller: "ai", alive: false, gold: 0 },
+      { id: REBELS.id, name: REBELS.name, shortName: REBELS.shortName, color: REBELS.color, culture: REBELS.culture, controller: "ai", rivals: [], alive: false, gold: 0 },
     ],
     currentFactionIndex: 0,
     tiles: map.tiles,
@@ -69,7 +69,7 @@ export function createGame(
     mapSeed: scenario.seed,
     seed: scenario.seed,
     rngState: scenario.seed >>> 0,
-    victory: { preset: options.victory ?? VICTORY.defaultPreset, keyCities: [], holding: null, winner: null },
+    victory: { preset: options.victory ?? VICTORY.defaultPreset, keyCities: [], holding: null, rivalsDown: [], winner: null },
     history: [],
     chronicle: [],
   };

@@ -2208,6 +2208,42 @@ in detail, and `npm run levers` covers the economy.
   aren't selectable: a tower has no orders, so its tile is selected instead. The game
   needs a window of at least 1280 × 720, so the layout has one size range to fit.
 
+- **Campaign goals: a short campaign won over rivals, a long one over cities and key
+  cities (2026-12-23).** Key cities alone rarely ended a game (2 of 16 100-turn games) and
+  gave the player nobody in particular to beat. Three presets now: *Short* (the default):
+  a faction's two rivals have fallen, to anyone, and it holds 12 cities at the end of its
+  turn; *Long*: 20 cities and 4 of the 6 key cities for 5 turns; *Conquest*. Any faction
+  can win, the AI included. The user's calls: rivals over key cities for the short game,
+  cities plus key cities for the long one, Carthage and the Samnites for Rome, Short as
+  the default, two rivals for everyone.
+  - *Why a city count as well as rivals:* rivals fall to anyone, so in every one of 8
+    baseline games some faction's rivals were all gone by turns 18–37 while it was still
+    small.
+  - *Picked from games* (8 seeds × 150 turns, passive player, open / garrisoned, goals
+    off and each round's standing recorded, so one set of games gives every threshold):
+
+    | Short, cities | AI wins before turn 50 | ...by turn 150 | Median turn |
+    |---|---|---|---|
+    | 8 | 6 / 4 of 8 | 8 / 8 | 34.5 / 49 |
+    | 10 | 2 / 2 | 8 / 8 | 64 / 75.5 |
+    | **12** | 2 / 1 | 7 / 7 | 67 / 90 |
+    | 15 | 0 / 0 | 7 / 7 | 67 / 94 |
+
+    | Long | AI wins by turn 100 | ...by turn 150 | Median turn |
+    |---|---|---|---|
+    | 20 cities + 3 key cities | 1 / 1 of 8 | 3 / 5 | 103 / 123 |
+    | **20 + 4** | 0 / 1 | 2 / 4 | 111.5 / 136 |
+    | 25 + 4 | 0 / 1 | 2 / 3 | 111.5 / 130 |
+
+  - *Dropped: the AI finding a rival's city ×0.8 as hard to take.* With it an AI won a
+    12-city short campaign before turn 50 in 4 / 5 of 8 games (2 / 1 without). The AI
+    plays as it did; the goal only decides when the game is over.
+  - *Two rivals each.* Egypt and Numidia had one, and were the most frequent winners at
+    8 and 10 cities. Egypt gained the Greeks and Numidia Spain; recomputed from the same
+    games at 12 cities, an AI wins before turn 50 in 1 / 1 of 8 and by turn 150 in 7 / 6.
+  - Simulations, tests and `npm run compare` play a long campaign unless told otherwise
+    (`--victory`), so whole games run their length whatever the start screen's default.
+
 - **Victory: key cities, chosen on a start screen; no time limit.** Being the last
   faction standing needs some 14 factions to fall, at about 2 per 100 turns, so a game
   almost never ended. Two presets: *Conquest* (last standing, as before) and *Key cities*

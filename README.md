@@ -64,16 +64,38 @@ Every city can be reached from every other.
 
 **How to win** is chosen on the start screen:
 
-| Preset | Your faction wins when | It loses when |
+| Campaign | Your faction wins when | It loses when |
 |---|---|---|
+| **Short** (the default) | its rivals have fallen and it holds 12 cities at the end of its turn | it falls, or another faction meets its own goal |
+| **Long** | it holds 20 cities and 4 of the 6 key cities at the end of 5 of its turns in a row | it falls, or another faction meets the goal |
 | **Conquest** | it's the last faction standing | it loses its last city |
-| **Key cities** (the default) | it holds 4 of the 6 key cities at the end of 5 of its turns in a row, or it's the last standing | it falls, or another faction meets the key-city goal |
 
-The **key cities** are the six great capitals: Roma, Carthago, Pella,
-Corinthus, Antiochia and Alexandria, starred on the map. The Overview's Factions tab
-shows how many each faction holds. On the first turn a faction holds 4, everyone is
-told, and a strip over the bottom bar counts down to its win; losing any one of them
-starts the count again. Any faction can win this way, AI or not.
+Being the last faction standing wins any campaign.
+
+**Rivals.** Every faction has two rivals, shown with it on the start
+screen: the neighbours and old enemies it must see fall. It doesn't matter who
+takes a rival's last city. Any faction can win a short campaign this way, AI or
+not. The Overview's Factions tab lists each faction's rivals still standing
+(a star once none are). When a faction's last rival falls everyone is told,
+and a strip over the bottom bar shows how many cities it still needs.
+
+| Faction | Rivals | | Faction | Rivals |
+|---|---|---|---|---|
+| Rome | Carthage, Samnites | | Numidia | Carthage, Spain |
+| Samnites | Rome, Greeks | | Germania | Gauls, Dacia |
+| Carthage | Rome, Numidia | | Scythia | Dacia, Pontus |
+| Macedon | Greeks, Thrace | | Thrace | Macedon, Dacia |
+| Greeks | Macedon, Samnites | | Spain | Carthage, Gauls |
+| Seleucids | Egypt, Pontus | | Britannia | Gauls, Germania |
+| Egypt | Seleucids, Greeks | | Dacia | Thrace, Scythia |
+| Gauls | Rome, Germania | | Pontus | Seleucids, Scythia |
+
+The **key cities** of a long campaign are the six great capitals: Roma,
+Carthago, Pella, Corinthus, Antiochia and Alexandria, starred on the map. The
+Overview's Factions tab shows how many each faction holds. On the first turn
+a faction holds 4 of them and 20 cities, everyone is told, and a strip over
+the bottom bar counts down to its win; falling below either starts the count
+again. Any faction can win this way, AI or not.
 
 There's no time limit: a game goes on until someone wins.
 
@@ -128,7 +150,8 @@ to look at the map, but no more orders go through, or play again.
 - The bottom bar's right end shows your gold and its change per turn, and End turn
   with the year (or whose turn it is while the others play). **Overview** (or O)
   opens a window with tabs: Factions lists every faction
-  in turn order with its key cities, cities, people, soldiers and gold;
+  in turn order with its rivals still standing (or its key cities, in a long
+  campaign), cities, people, soldiers and gold;
   Treasury (also opened by clicking your gold) breaks down where your
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
@@ -136,8 +159,8 @@ to look at the map, but no more orders go through, or play again.
 - **Reports** (a stack of tokens at the bottom left): at the start of each turn, what
   happened since your last one arrives as notifications: battles, sieges,
   generals and cities involving you, your finished buildings and recruits,
-  and world news: key cities changing hands, factions falling, and the race
-  for the key cities. Other factions' battles, generals, revolts, capital
+  and world news: key cities changing hands, factions falling, and how near
+  anyone is to winning. Other factions' battles, generals, revolts, capital
   moves and ordinary cities changing hands aren't reported. What finished in
   your cities comes as two summaries after the rest: Construction (buildings
   completed) and Recruitment (regiments and scouts trained, regiments

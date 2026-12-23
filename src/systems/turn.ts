@@ -12,7 +12,7 @@ import { processSieges } from "@/systems/siege.js";
 import { processOrder } from "@/systems/order.js";
 import { processEvents, rebelTurn } from "@/systems/events.js";
 import { raiseRebelMilitia } from "@/systems/rebels.js";
-import { trackKeyCities } from "@/systems/victory.js";
+import { trackVictory } from "@/systems/victory.js";
 import { recordHistory } from "@/systems/chronicle.js";
 import { lapseOffers } from "@/systems/diplomacy.js";
 
@@ -68,7 +68,7 @@ function endFactionTurn(ctx: GameContext, state: GameState, factionId: FactionId
   // Generals in the capital may hold a triumph; then the disloyal may rebel.
   next = rebellions(ctx, holdTriumphs(next, factionId), factionId);
   // Offers made to it lapse unanswered: nothing ever holds up a turn.
-  return lapseOffers(trackKeyCities(payUpkeep(next, factionId), factionId), factionId);
+  return lapseOffers(trackVictory(payUpkeep(next, factionId), factionId), factionId);
 }
 
 /**

@@ -25,6 +25,8 @@ export interface ScenarioFaction {
   /** How its soldiers look on the map. */
   culture: Culture;
   controller: "human" | "ai";
+  /** The factions it must see fall to win a short campaign (data/gameSetup.ts, VICTORY): its neighbours and old enemies. */
+  rivals: readonly string[];
   /** Where this faction's cities start. They're the only cities it will ever found. */
   cities: readonly ScenarioCity[];
   /** The man who leads its first army, as history has him; none: a random general. */

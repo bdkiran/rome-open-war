@@ -17,7 +17,7 @@ export function chooseVictoryPreset(el: StartScreenElements, keyCities: readonly
   el.options.innerHTML = presets
     .map((preset) => {
       const { name, summary } = VICTORY_PRESETS[preset];
-      const title = preset === "conquest" ? summary : `${summary} Key cities: ${keyCities.join(", ")}.`;
+      const title = preset === "long" ? `${summary} Key cities: ${keyCities.join(", ")}.` : preset === "short" ? `${summary} Each faction's rivals are listed with it above.` : summary;
       return `
         <button type="button" class="start-option${preset === VICTORY.defaultPreset ? "" : " secondary"}" data-preset="${preset}" title="${escapeHtml(title)}">
           <span class="start-option-name">${escapeHtml(name)}</span>
@@ -47,6 +47,8 @@ export interface FactionChoice {
   color: string;
   culture: Culture;
   cities: number;
+  /** Its rivals' short names: who must fall for it to win a short campaign. */
+  rivals: readonly string[];
 }
 
 /** The faction list's entry that leaves the choice to the seed. */
@@ -54,22 +56,23 @@ export const RANDOM_FACTION = "random";
 
 /**
  * Fills the start screen's faction list: one entry per faction, its shield
- * (colour and emblem) with its city count and culture, then "Random". The first faction
+ * (colour and emblem) with its city count, culture and rivals, then "Random". The first faction
  * (the scenario's own player) is chosen until the player clicks another.
  * Returns the current choice: a faction id or RANDOM_FACTION.
  */
 export function showFactionPicker(list: HTMLElement, factions: readonly FactionChoice[]): () => string {
   let chosen = factions[0]?.id ?? RANDOM_FACTION;
-  const entry = (id: string, color: string, name: string, detail: string) => `
-    <button type="button" class="start-faction secondary" data-faction="${escapeHtml(id)}" aria-pressed="${id === chosen}" style="--faction: ${escapeHtml(color)}">
+  const entry = (id: string, color: string, name: string, detail: string, rivals: string) => `
+    <button type="button" class="start-faction secondary" data-faction="${escapeHtml(id)}" aria-pressed="${id === chosen}" style="--faction: ${escapeHtml(color)}"${rivals ? ` title="${escapeHtml(`Short campaign: ${rivals} must fall.`)}"` : ""}>
       <span class="start-faction-shield">${factionShieldSvg(id, color, id === RANDOM_FACTION ? "?" : name.charAt(0))}</span>
       <span class="start-faction-name">${escapeHtml(name)}</span>
       <span class="start-faction-detail">${escapeHtml(detail)}</span>
+      ${rivals ? `<span class="start-faction-detail">Rivals: ${escapeHtml(rivals)}</span>` : ""}
     </button>`;
   list.innerHTML =
     factions
-      .map((f) => entry(f.id, f.color, f.name, `${f.cities} ${f.cities === 1 ? "city" : "cities"} · ${CULTURE_NAMES[f.culture]}`))
-      .join("") + entry(RANDOM_FACTION, "#888888", "Random", "Any faction");
+      .map((f) => entry(f.id, f.color, f.name, `${f.cities} ${f.cities === 1 ? "city" : "cities"} · ${CULTURE_NAMES[f.culture]}`, f.rivals.join(", ")))
+      .join("") + entry(RANDOM_FACTION, "#888888", "Random", "Any faction", "");
   list.addEventListener("click", (e) => {
     const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("button[data-faction]") : null;
     if (!button) return;

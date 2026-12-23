@@ -26,6 +26,7 @@ export const ROMAN_WORLD: Scenario = {
   factions: [
     {
       id: "rome", name: "Roman Republic", shortName: "Rome", color: "#c0392b", culture: "roman", controller: "human",
+      rivals: ["carthage", "samnites"],
       general: { name: "Publius Cornelius Scipio", age: 50, command: 5, authority: 6, loyalty: 9, trait: "wary" },
       family: { kin: "of the Cornelii Scipiones", members: ["Publius Cornelius Scipio the Younger", "Lucius Cornelius Scipio", "Publius Cornelius Scipio Nasica", "Gnaeus Cornelius Scipio Hispallus"] },
       cities: [
@@ -45,6 +46,7 @@ export const ROMAN_WORLD: Scenario = {
       // order cities are placed in, and the shifted sites crowded Capua out
       // of room to reach level 3.
       id: "samnites", name: "Samnite League", shortName: "Samnites", color: "#a3b83a", culture: "roman", controller: "ai",
+      rivals: ["rome", "greeks"],
       cities: [
         { name: "Tarentum", lon: 18.37, lat: 40.15, capital: true, keepSite: true },
         { name: "Croton", lon: 16.73, lat: 38.91, keepSite: true },
@@ -53,6 +55,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "carthage", name: "Carthage", shortName: "Carthage", color: "#7d4fb3", culture: "punic", controller: "ai",
+      rivals: ["rome", "numidia"],
       general: { name: "Hannibal Barca", age: 29, command: 8, authority: 7, loyalty: 9, trait: "swift" },
       family: { kin: "of the Barcid house", members: ["Hasdrubal Barca", "Mago Barca", "Hanno son of Bomilcar"] },
       cities: [
@@ -67,6 +70,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "macedon", name: "Kingdom of Macedon", shortName: "Macedon", color: "#2e6fd1", culture: "hellenistic", controller: "ai",
+      rivals: ["greeks", "thrace"],
       general: { name: "Philip V", age: 20, command: 5, authority: 6, loyalty: 10, trait: "swift" },
       family: { kin: "of the Antigonid house", members: ["Perseus", "Demetrius", "Antigonus son of Echecrates"] },
       cities: [
@@ -76,6 +80,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "greeks", name: "Greek Leagues", shortName: "Greeks", color: "#6fc8e8", culture: "hellenistic", controller: "ai",
+      rivals: ["macedon", "samnites"],
       general: { name: "Aratus of Sicyon", age: 53, command: 3, authority: 7, loyalty: 8, trait: "wary" },
       family: { kin: "son of Aratus", members: ["Aratus the Younger"] },
       cities: [
@@ -86,6 +91,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "seleucid", name: "Seleucid Empire", shortName: "Seleucids", color: "#e08a2c", culture: "hellenistic", controller: "ai",
+      rivals: ["ptolemaic", "pontus"],
       general: { name: "Antiochus III", age: 23, command: 5, authority: 6, loyalty: 10, trait: "besieger" },
       family: { kin: "of the Seleucid house", members: ["Antiochus the Younger", "Seleucus", "Mithridates"] },
       cities: [
@@ -99,6 +105,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "ptolemaic", name: "Ptolemaic Egypt", shortName: "Egypt", color: "#f0ead8", culture: "hellenistic", controller: "ai",
+      rivals: ["seleucid", "greeks"],
       general: { name: "Ptolemy IV", age: 26, command: 3, authority: 5, loyalty: 10, trait: "wary" },
       family: { kin: "of the Ptolemaic house", members: ["Ptolemy the Younger"] },
       cities: [
@@ -109,6 +116,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "arverni", name: "Gallic Tribes", shortName: "Gauls", color: "#d6479b", culture: "celtic", controller: "ai",
+      rivals: ["rome", "germani"],
       cities: [
         { name: "Alesia", lon: 4.5, lat: 47.54, capital: true },
         { name: "Lemonum", lon: 0.34, lat: 46.58 },
@@ -120,6 +128,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "numidia", name: "Kingdom of Numidia", shortName: "Numidia", color: "#e8c547", culture: "punic", controller: "ai",
+      rivals: ["carthage", "celtiberians"],
       general: { name: "Syphax", age: 32, command: 5, authority: 5, loyalty: 10, trait: "swift" },
       family: { kin: "son of Syphax", members: ["Vermina"] },
       cities: [
@@ -132,6 +141,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "germani", name: "Germanic Tribes", shortName: "Germania", color: "#43b35a", culture: "celtic", controller: "ai",
+      rivals: ["arverni", "dacians"],
       cities: [
         { name: "Batavodurum", lon: 5.86, lat: 51.84, capital: true },
         // At the mouth of the Vistula, so the Germans reach east along the Baltic.
@@ -141,6 +151,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "scythians", name: "Scythian Kingdom", shortName: "Scythia", color: "#1fb5a8", culture: "thracian", controller: "ai",
+      rivals: ["dacians", "pontus"],
       cities: [
         { name: "Tanais", lon: 39.33, lat: 47.27, capital: true },
         { name: "Alania", lon: 40.3, lat: 45.3 },
@@ -151,6 +162,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "thrace", name: "Odrysian Thrace", shortName: "Thrace", color: "#b89be6", culture: "thracian", controller: "ai",
+      rivals: ["macedon", "dacians"],
       cities: [
         { name: "Tylis", lon: 27.0, lat: 42.7, capital: true },
         { name: "Getae", lon: 27.5, lat: 44.6 },
@@ -161,6 +173,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "celtiberians", name: "Iberian Tribes", shortName: "Spain", color: "#8e2a3c", culture: "celtic", controller: "ai",
+      rivals: ["carthage", "arverni"],
       cities: [
         { name: "Asturica", lon: -6.05, lat: 42.46, capital: true },
         { name: "Carthago Nova", lon: -0.98, lat: 37.6 },
@@ -169,6 +182,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "britons", name: "Britons", shortName: "Britannia", color: "#4a5fc1", culture: "celtic", controller: "ai",
+      rivals: ["arverni", "germani"],
       cities: [
         { name: "Londinium", lon: -0.13, lat: 51.51, capital: true },
         { name: "Eburacum", lon: -1.08, lat: 53.96 },
@@ -178,6 +192,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "dacians", name: "Dacian Kingdom", shortName: "Dacia", color: "#d98c3a", culture: "thracian", controller: "ai",
+      rivals: ["thrace", "scythians"],
       cities: [
         { name: "Porolissum", lon: 23.16, lat: 47.17, capital: true },
         { name: "Iazyges", lon: 20.2, lat: 46.6 },
@@ -187,6 +202,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "pontus", name: "Kingdom of Pontus", shortName: "Pontus", color: "#8d5a3b", culture: "hellenistic", controller: "ai",
+      rivals: ["seleucid", "scythians"],
       cities: [
         { name: "Amaseia", lon: 35.83, lat: 40.65, capital: true },
         { name: "Sinope", lon: 35.15, lat: 42.03 },

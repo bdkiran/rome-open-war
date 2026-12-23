@@ -27,6 +27,8 @@ export interface Faction {
   /** How its soldiers look on the map: helmet, shield and weapon. No effect on the rules. */
   culture: Culture;
   controller: "human" | "ai";
+  /** The factions it must see fall to win a short campaign (see systems/victory.ts). The rebels have none. */
+  rivals: FactionId[];
   alive: boolean;
   gold: number;
   /** The turn it last held a triumph (GENERALS.triumph): every city's order bonus fades from then. Absent: never. */
@@ -501,15 +503,18 @@ export interface GameState {
 }
 
 /** Why a faction won. */
-export type VictoryReason = "conquest" | "keyCities";
+/** How a game was won: the last standing, a short campaign's goal (rivals fallen, cities held) or a long one's (cities and key cities held). */
+export type VictoryReason = "conquest" | "rivals" | "long";
 
 export interface VictoryState {
   /** Chosen when the game starts. */
   preset: VictoryPreset;
   /** The scenario's key cities. */
   keyCities: CityId[];
-  /** The faction holding enough key cities, and the turn it first did (counted at the end of its turns). */
+  /** Long campaign: the faction holding enough cities and key cities, and the turn it first did (counted at the end of its turns). */
   holding: { factionId: FactionId; since: number } | null;
+  /** Short campaign: the factions whose rivals have all fallen, in the order they got there. Each wins once it holds enough cities. */
+  rivalsDown: FactionId[];
   /** Set once the game is won by key cities. Last faction standing needs no entry: it's plain to see. */
   winner: { factionId: FactionId; reason: VictoryReason; turn: number } | null;
 }

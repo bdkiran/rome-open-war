@@ -79,7 +79,14 @@ const factionChoice = showFactionPicker(
   byId<HTMLElement>("start-factions"),
   [...scenario.factions]
     .sort((a, b) => Number(b.controller === "human") - Number(a.controller === "human"))
-    .map((f) => ({ id: f.id, name: f.name, color: f.color, culture: f.culture, cities: f.cities.length })),
+    .map((f) => ({
+      id: f.id,
+      name: f.name,
+      color: f.color,
+      culture: f.culture,
+      cities: f.cities.length,
+      rivals: f.rivals.map((id) => scenario.factions.find((r) => r.id === id)?.shortName ?? id),
+    })),
 );
 const saveFile = byId<HTMLInputElement>("save-file");
 const startRoot = byId<HTMLElement>("start");

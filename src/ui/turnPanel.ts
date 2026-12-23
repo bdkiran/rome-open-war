@@ -1,5 +1,5 @@
 import type { GameContext } from "@/core/context.js";
-import { citiesOf, currentFaction, getFaction, type FactionId, type GameState } from "@/core/state.js";
+import { citiesOf, currentFaction, getFaction, type Faction, type FactionId, type GameState } from "@/core/state.js";
 import { formatNumber, formatYear } from "@/render/format.js";
 import { factionUpkeep } from "@/systems/armies.js";
 import { factionIncome } from "@/systems/cities.js";
@@ -8,7 +8,7 @@ import { VICTORY } from "@/data/gameSetup.js";
 import { keyCityWinTurn, outcomeFor } from "@/systems/victory.js";
 
 export interface TurnPanelElements {
-  /** The strip over the bar: a key-city countdown or how the game ended, hidden otherwise. */
+  /** The strip over the bar: how near someone is to the campaign's goal, or how the game ended; hidden otherwise. */
   turnStatus: HTMLElement;
   treasury: HTMLElement;
   endTurnButton: HTMLButtonElement;
@@ -41,15 +41,27 @@ export function updateTurnPanel(el: TurnPanelElements, ctx: GameContext, state: 
   el.endTurnButton.title = playerTurn ? "End turn (Enter)" : `Waiting for ${current.name}.`;
   const holding = state.victory.holding;
   const holder = holding ? getFaction(state, holding.factionId) : undefined;
+  // Short campaign: of the factions whose rivals have fallen, the one nearest its city count.
+  const nearest = state.victory.rivalsDown
+    .map((id) => getFaction(state, id))
+    .filter((f): f is Faction => Boolean(f?.alive))
+    .sort((a, b) => citiesOf(state, b.id).length - citiesOf(state, a.id).length)[0];
   if (outcome?.kind === "defeat") {
     el.turnStatus.textContent = outcome.winner && outcome.winner.reason !== "conquest" ? `Victory for ${outcome.winner.faction.name}.` : `${outcome.faction.name} fell.`;
   } else if (outcome?.kind === "victory") {
     el.turnStatus.textContent =
-      outcome.reason === "keyCities" ? "Victory. The key cities are yours." : "Victory. Every rival has fallen.";
+      outcome.reason === "long" ? "Victory. The key cities are yours." : outcome.reason === "rivals" ? "Victory. Your rivals have fallen." : "Victory. You're the last standing.";
   } else if (holding && holder) {
-    // Someone is counting down to a key-city win: say so every turn until it's over.
+    // Someone is counting down to a long campaign's win: say so every turn until it's over.
     const mine = holder.id === humanId;
-    el.turnStatus.textContent = `${mine ? "You win" : `Victory for ${holder.shortName}`} after ${mine ? "your" : "their"} turn in ${formatYear(keyCityWinTurn(holding.since))} unless ${mine ? "you fall" : "they fall"} below ${VICTORY.keyCitiesNeeded} key cities.`;
+    el.turnStatus.textContent = `${mine ? "You win" : `Victory for ${holder.shortName}`} after ${mine ? "your" : "their"} turn in ${formatYear(keyCityWinTurn(holding.since))} unless ${mine ? "you fall" : "they fall"} below ${VICTORY.longCities} cities or ${VICTORY.keyCitiesNeeded} key cities.`;
+  } else if (nearest) {
+    // Someone's rivals have fallen: only the city count stands between them and a short campaign's win.
+    const mine = nearest.id === humanId;
+    const held = citiesOf(state, nearest.id).length;
+    el.turnStatus.textContent = mine
+      ? `Your rivals have fallen: ${VICTORY.shortCities} cities wins. You hold ${held}.`
+      : `${nearest.shortName} wins at ${VICTORY.shortCities} cities: holds ${held}.`;
   } else el.turnStatus.textContent = "";
   el.turnStatus.hidden = el.turnStatus.textContent === "";
   el.endTurnButton.disabled = !playerTurn;
