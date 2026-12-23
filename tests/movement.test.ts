@@ -7,7 +7,7 @@ import { applyAction } from "@/core/actions.js";
 import { createGame } from "@/core/setup.js";
 import { armyAt, cityAt, type City, type GameState } from "@/core/state.js";
 import { COMBAT } from "@/data/combat.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { ROAD_MOVE_COST, TERRAIN, type TerrainType } from "@/data/terrain.js";
 import { regimentSize } from "@/data/units.js";
 import { cityTiles } from "@/systems/cities.js";

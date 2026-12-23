@@ -6,7 +6,7 @@ import { createGame } from "@/core/setup.js";
 import { armyAt, citiesOf, type Army, type City, type GameState } from "@/core/state.js";
 import { nextAction } from "@/ai/ai.js";
 import { bestTierUnits, trainAgainst } from "@/ai/assess.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { regimentSize, type UnitType } from "@/data/units.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();

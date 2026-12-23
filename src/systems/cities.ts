@@ -25,12 +25,13 @@ import { TRADE } from "@/data/trade.js";
 import { maxSupplies } from "@/systems/siege.js";
 import { cityOrder, type OrderAssumptions } from "@/systems/order.js";
 import { TERRAIN } from "@/data/terrain.js";
+import type { ScenarioCity } from "@/data/scenarios/types.js";
 import { cheapestPath } from "@/systems/pathfinding.js";
 import type { MapTopology, TileId } from "@/map/topology.js";
 
 // ---- Creation -----------------------------------------------------------
 
-/** Creates a city and claims its territory. Used by game setup. */
+/** Creates a city, with what the scenario says is already there, and claims its territory. Used by game setup. */
 export function createCity(
   ctx: GameContext,
   state: GameState,
@@ -38,26 +39,27 @@ export function createCity(
   tile: TileId,
   isCapital: boolean,
   name: string,
+  start: Pick<ScenarioCity, "people" | "built"> = {},
 ): GameState {
+  const government = start.built?.government ?? (isCapital ? 2 : 1);
   const id: CityId = `city${state.nextCityNumber}`;
   const city: City = {
     id,
     name,
     owner,
     tile,
-    population: isCapital ? GAME_SETUP.capitalPopulation : GAME_SETUP.cityPopulation,
+    population: start.people ?? (isCapital ? GAME_SETUP.capitalPopulation : GAME_SETUP.cityPopulation),
     foundedTurn: state.turn,
     isCapital,
-    supplies: maxSupplies({ buildings: { government: isCapital ? 2 : 1 } }),
+    supplies: maxSupplies({ buildings: { government } }),
     besiegedBy: null,
     besiegedSince: null,
     siegeWorks: 0,
     recruitQueue: [],
     mercenarySupply: MERCENARIES.supply,
     taxRate: "normal",
-    // Every city has a council hall; a capital starts with a forum (level 2). None can train more than militia yet.
+    // Every city has a council hall; a capital starts with a forum (level 2). The rest is up to the scenario.
     buildings: {
-      government: isCapital ? 2 : 1,
       barracks: 0,
       archeryRange: 0,
       stables: 0,
@@ -68,6 +70,8 @@ export function createCity(
       port: 0,
       roads: 0,
       temple: 0,
+      ...start.built,
+      government,
     },
     constructionQueue: [],
     unsettled: false,

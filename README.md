@@ -253,7 +253,8 @@ takes the tower too. There's no limit on how many you build.
 ## Cities and economy
 
 Each faction starts with its cities: a capital of 6,000 people and the rest
-of 3,000. No other cities are ever created. Each city claims the land within
+of 2,000 to 4,000, some already built up and some bare (see the table below).
+No other cities are ever created. Each city claims the land within
 3 tiles at the start, and its territory never changes. Cities are spread
 apart so their land doesn't overlap: a city closer than 7 tiles to another is
 moved up to 4 tiles from its real spot. Where even that isn't enough (in
@@ -310,8 +311,31 @@ but needs enough people first.
 | Senate       | 3          | 15,000 people  | all its land holds | 1,200 gold | 6     |
 
 Capitals start at level 2 with their Forum; other cities start at level 1.
-No city starts with a Barracks, Archery range or Stables: every city trains
-militia until it builds one.
+Some cities start with buildings and some with none, so a faction can train
+real soldiers in a few places from the first turn and has backwaters to
+build up. Each faction's buildings are worth about the same in gold
+(1,140 to 1,285), so one with few cities has them better developed:
+
+| Faction | What stands at the start (capital first) |
+|---|---|
+| Rome | **Roma** Barracks, Fields, Market square, Tracks; **Arretium** Quarry; **Ariminum** nothing; **Capua** Stables, Fields, Tracks |
+| Samnites | **Tarentum** Barracks, Palisade, Market square, Jetty; **Croton** Fields, Tracks; **Messana** Archery range, Jetty |
+| Carthage | **Carthago** Barracks, Palisade, Market square, Jetty; **Lilybaeum** Palisade, Jetty; **Thapsus** Fields; **Carales** nothing; **Corduba** Stables |
+| Macedon | **Pella** Drill ground, Stables, Fields, Tracks; **Bylazora** Palisade |
+| Greeks | **Corinthus** Barracks, Shrine, Market square, Jetty; **Syracusae** Archery range, Palisade, Jetty; **Pergamum** Market square |
+| Seleucids | **Antiochia** Barracks, Shrine, Market square, Tracks; **Seleucia** Archery range, Tracks; **Damascus** nothing; **Sardis** Stables; **Tarsus** nothing; **Sidon** Jetty |
+| Egypt | **Alexandria** Barracks, Shrine, Market square, Jetty; **Memphis** Archery range, Fields, Tracks; **Cyrene** Stables |
+| Gauls | **Alesia** Barracks, Palisade, Fields; **Lemonum** nothing; **Mediolanum** Barracks, Fields; **Patavium** nothing; **Narbo Martius** Market square, Jetty; **Numantia** Stables |
+| Numidia | **Cirta** Barracks, Stables, Palisade, Fields, Market square; **Tingis** Stables, Jetty; **Gaetulia** nothing |
+| Germania | **Batavodurum** Barracks, Palisade, Fields; **Gutones** Market square, Jetty; **Marcomannia** Barracks, Archery range, Fields |
+| Scythia | **Tanais** Archery range, Stables, Market square, Jetty; **Alania** Stables, Palisade, Fields; **Sarmatia** nothing |
+| Thrace | **Tylis** Barracks, Stables, Fields; **Getae** Archery range; **Byzantion** Palisade, Market square, Jetty |
+| Spain | **Asturica** Barracks, Palisade, Quarry; **Carthago Nova** Market square, Quarry, Jetty; **Osca** Archery range |
+| Britannia | **Londinium** Barracks, Stables, Fields, Jetty; **Eburacum** Fields; **Deva** Quarry; **Samarobriva** Archery range |
+| Dacia | **Porolissum** Barracks, Palisade, Fields, Quarry; **Iazyges** Stables, Fields; **Bastarnia** Archery range |
+| Pontus | **Amaseia** Barracks, Stables, Palisade; **Sinope** Market square, Jetty; **Trapezus** Archery range, Jetty |
+
+A city with no Barracks, Archery range or Stables trains only militia.
 
 | Building | Effect per level (1 / 2 / 3)                               | Cost (1 / 2 / 3)     | Turns     |
 |----------|------------------------------------------------------------|----------------------|-----------|

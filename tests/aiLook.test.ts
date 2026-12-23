@@ -11,7 +11,7 @@ import { applyAction } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { cityAt, currentFaction, type Army, type City, type GameState } from "@/core/state.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { AI } from "@/data/ai.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { regimentSize } from "@/data/units.js";

@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { armyAt, type City, type GameState } from "@/core/state.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { regimentSize, TIERS, UNITS } from "@/data/units.js";
 import { canMerge, mergeRegiments, regimentCost, upkeepFor, wholeGold } from "@/systems/armies.js";
 import { buildingAvailable } from "@/systems/buildings.js";
