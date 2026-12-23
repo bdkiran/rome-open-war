@@ -16,9 +16,8 @@
  * head start, as a stand-in for a strong human (versions before it ignore it,
  * so compare it between runs of the current code). --victory short|long|conquest
  * picks how the games can be won (a long campaign if left out), and --goals
- * 12,20,4,0.8 sets the goals' numbers for the current code's games: a short
- * campaign's cities, a long one's cities and key cities, and how much easier
- * the AI finds a rival's city.
+ * 12,20,4 sets the goals' numbers for the current code's games: a short
+ * campaign's cities, and a long one's cities and key cities.
  *
  * Each game runs in a worker process started with the register hook of the
  * version it plays, so the `@/` imports below the worker resolve to that
@@ -562,11 +561,10 @@ async function runWorker(): Promise<void> {
   };
   const diplomacy = { fought: new Set<string>(), fought10: 0, fought25: 0, atWar10: 0, atWar25: 0, wars: 0, peace: 0, warring: new Set<string>() };
   // Campaign goals: --victory picks the preset (versions before the presets ignore it); --goals
-  // shortCities,longCities,keyCities,rivalWeight sets their numbers for this game.
+  // shortCities,longCities,keyCities sets their numbers for this game.
   if (option("goals")) {
-    const [shortCities, longCities, keyCitiesNeeded, rivalTargetWeight] = option("goals")!.split(",").map(Number);
+    const [shortCities, longCities, keyCitiesNeeded] = option("goals")!.split(",").map(Number);
     Object.assign((await load("src/data/gameSetup.js")).VICTORY, { shortCities, longCities, keyCitiesNeeded });
-    Object.assign((await load("src/data/ai.js")).AI, { rivalTargetWeight });
   }
   // Each round's standing towards the campaign goals, and who won and how: in the worker's output for a script to read, not in the table.
   const track: [turn: number, faction: string, cities: number, keyCities: number, rivalsFallen: number][] = [];

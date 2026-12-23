@@ -48,7 +48,7 @@ describe("a short campaign", () => {
     assert.equal(s.victory.preset, "short");
     assert.deepEqual(s.factions.find((f) => f.id === "rome")!.rivals, ["carthage", "samnites"]);
     for (const f of s.factions.filter((x) => x.id !== "rebels")) {
-      assert.ok(f.rivals.length > 0, f.id);
+      assert.equal(f.rivals.length, 2, f.id);
       for (const r of f.rivals) assert.ok(r !== f.id && s.factions.some((x) => x.id === r), `${f.id}: ${r}`);
     }
   });
@@ -82,8 +82,8 @@ describe("a short campaign", () => {
   });
 
   it("counts rivals that fell to anyone, and an AI can win it", () => {
-    // Numidia's one rival is Carthage: whoever took Carthage's last city, Numidia needs only the cities.
-    let s = upTo(fallen(newGame(), "carthage"), "numidia", VICTORY.shortCities);
+    // Numidia's rivals are Carthage and Spain: whoever took their last cities, Numidia needs only its own.
+    let s = upTo(fallen(newGame(), "carthage", "celtiberians"), "numidia", VICTORY.shortCities);
     while (!winner(s)) s = round(s);
     assert.equal(winner(s)?.faction.id, "numidia");
     const rome = outcomeFor(s, "rome");

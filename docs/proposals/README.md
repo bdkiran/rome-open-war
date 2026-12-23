@@ -23,7 +23,6 @@ a priority.
 |---|---|---|
 | [Recruitment pools](recruitment-pools.md) | Proposed, **next** | Each unit in a city has a stock of men ready to train (2 regiments, one more every 6 turns), so no unit can be trained without end; people still leave the city when a regiment is trained |
 | [Culture rosters](culture-rosters.md) | Proposed, after pools | The same six units for everyone under each culture's own names and looks; each culture has plenty of two and few of two. Replaces culture traits |
-| [Campaign goals](campaign-goals.md) | Proposed | A short campaign won when your rivals have fallen and you hold 12 cities; a long one at 20 cities and 4 key cities; conquest stays |
 | [Diplomacy](diplomacy.md) | Built, except tribute | Tribute as an optional later step |
 | [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
 | [Sieges and battle feel](sieges-and-battle-feel.md) | Proposed (playtest first) | Whether storming stays near-hopeless, longer battles, a general's fall at 25% or 40% |

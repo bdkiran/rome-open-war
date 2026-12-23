@@ -72,7 +72,7 @@ Every city can be reached from every other.
 
 Being the last faction standing wins any campaign.
 
-**Rivals.** Every faction has one or two rivals, shown with it on the start
+**Rivals.** Every faction has two rivals, shown with it on the start
 screen: the neighbours and old enemies it must see fall. It doesn't matter who
 takes a rival's last city. Any faction can win a short campaign this way, AI or
 not. The Overview's Factions tab lists each faction's rivals still standing
@@ -81,13 +81,13 @@ and a strip over the bottom bar shows how many cities it still needs.
 
 | Faction | Rivals | | Faction | Rivals |
 |---|---|---|---|---|
-| Rome | Carthage, Samnites | | Numidia | Carthage |
+| Rome | Carthage, Samnites | | Numidia | Carthage, Spain |
 | Samnites | Rome, Greeks | | Germania | Gauls, Dacia |
 | Carthage | Rome, Numidia | | Scythia | Dacia, Pontus |
 | Macedon | Greeks, Thrace | | Thrace | Macedon, Dacia |
 | Greeks | Macedon, Samnites | | Spain | Carthage, Gauls |
 | Seleucids | Egypt, Pontus | | Britannia | Gauls, Germania |
-| Egypt | Seleucids | | Dacia | Thrace, Scythia |
+| Egypt | Seleucids, Greeks | | Dacia | Thrace, Scythia |
 | Gauls | Rome, Germania | | Pontus | Seleucids, Scythia |
 
 The **key cities** of a long campaign are the six great capitals: Roma,
@@ -1196,8 +1196,7 @@ to expect from them:
   that), retreat from stronger armies, gather armies that can reach
   each other into one, bring battered armies (under half strength) home to
   refill, and march on the enemy
-  city that's cheapest to take (in a short campaign a rival's city counts as
-  a fifth easier, so they go for the factions they must see fall). **They gang up on the leader:** the faction
+  city that's cheapest to take. **They gang up on the leader:** the faction
   holding the most cities (6 or more, strictly the most), you included,
   has its cities count as half as hard to take. They besiege it and wait for
   it to surrender or for good odds to storm it once their siege works allow,

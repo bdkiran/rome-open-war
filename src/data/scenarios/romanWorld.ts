@@ -105,7 +105,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "ptolemaic", name: "Ptolemaic Egypt", shortName: "Egypt", color: "#f0ead8", culture: "hellenistic", controller: "ai",
-      rivals: ["seleucid"],
+      rivals: ["seleucid", "greeks"],
       general: { name: "Ptolemy IV", age: 26, command: 3, authority: 5, loyalty: 10, trait: "wary" },
       family: { kin: "of the Ptolemaic house", members: ["Ptolemy the Younger"] },
       cities: [
@@ -128,7 +128,7 @@ export const ROMAN_WORLD: Scenario = {
     },
     {
       id: "numidia", name: "Kingdom of Numidia", shortName: "Numidia", color: "#e8c547", culture: "punic", controller: "ai",
-      rivals: ["carthage"],
+      rivals: ["carthage", "celtiberians"],
       general: { name: "Syphax", age: 32, command: 5, authority: 5, loyalty: 10, trait: "swift" },
       family: { kin: "son of Syphax", members: ["Vermina"] },
       cities: [
