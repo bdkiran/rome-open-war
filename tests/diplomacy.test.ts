@@ -9,7 +9,7 @@ import { nextAction } from "@/ai/ai.js";
 import { neighboursOf, warTargets } from "@/ai/assess.js";
 import { AI } from "@/data/ai.js";
 import { DIPLOMACY } from "@/data/diplomacy.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { regimentSize, type UnitType } from "@/data/units.js";
 import { zoneOfControl } from "@/systems/armies.js";
 import { battleSides } from "@/systems/combat.js";

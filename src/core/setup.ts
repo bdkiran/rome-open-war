@@ -129,7 +129,7 @@ function placeCities(ctx: GameContext, state: GameState, map: GameMap, factions:
         return;
       }
       const tile = city.keepSite ? real : spacedTile(ctx, next, real);
-      next = createCity(ctx, next, faction.id, tile, Boolean(city.capital), city.name);
+      next = createCity(ctx, next, faction.id, tile, Boolean(city.capital), city.name, city);
     });
   }
   return next;

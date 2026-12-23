@@ -5,7 +5,7 @@ import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { updateFaction, type City, type GameState } from "@/core/state.js";
 import { BUILDING_EFFECTS, LEVEL_POPULATION } from "@/data/buildings.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { buildingAvailable, canBuild } from "@/systems/buildings.js";
 import { cityStats, mineableTiles, plainsTiles, populationGrowth, seaShare } from "@/systems/cities.js";
 import { ECONOMY } from "@/data/economy.js";

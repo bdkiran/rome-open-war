@@ -1,3 +1,4 @@
+import type { BuildingType } from "@/data/buildings.js";
 import type { Culture } from "@/data/cultures.js";
 import type { FactionFamily, GeneralTrait } from "@/data/generals.js";
 import type { MapEngine } from "@/map/mapEngine.js";
@@ -14,6 +15,10 @@ export interface ScenarioCity {
    * close neighbour is across the sea, so their land can't overlap anyway.
    */
   keepSite?: boolean;
+  /** People living there. Defaults to GAME_SETUP.capitalPopulation or cityPopulation. */
+  people?: number;
+  /** What's already built there, by level. A capital has a Forum (level 2) besides; anything not listed isn't built. */
+  built?: Partial<Record<BuildingType, number>>;
 }
 
 export interface ScenarioFaction {

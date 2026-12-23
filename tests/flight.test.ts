@@ -10,7 +10,7 @@ import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { armyAt, cityAt, type Army, type GameState, type Regiment } from "@/core/state.js";
 import { COMBAT } from "@/data/combat.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { morale, regimentSize, type Tier, type UnitType } from "@/data/units.js";
 import { fleeTile, routLosses } from "@/systems/combat.js";

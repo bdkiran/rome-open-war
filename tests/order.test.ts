@@ -6,7 +6,7 @@ import { createGame } from "@/core/setup.js";
 import { armyAt, citiesOf, type City, type GameState, type Regiment } from "@/core/state.js";
 import { ORDER, orderBand } from "@/data/order.js";
 import { REBELS } from "@/data/rebels.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { regimentSize } from "@/data/units.js";
 import { captureCity, cityStats, setCapital } from "@/systems/cities.js";
 import { canTrain } from "@/systems/recruitment.js";

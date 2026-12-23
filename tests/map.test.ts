@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
-import { LEVEL_POPULATION, MAX_CITY_LEVEL } from "@/data/buildings.js";
+import { BUILDING_ORDER, BUILDINGS, LEVEL_POPULATION, MAX_CITY_LEVEL } from "@/data/buildings.js";
 import { GAME_SETUP } from "@/data/gameSetup.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { SEA_CROSSINGS } from "@/map/europe/europeMapEngine.js";
+import { buildingAvailable } from "@/systems/buildings.js";
 import { cityStats } from "@/systems/cities.js";
+import { trainableUnits } from "@/systems/recruitment.js";
 
 /**
  * Growth slows to nothing near a city's capacity, so a city whose land holds
@@ -138,4 +140,30 @@ it("links Sardinia to Africa by a sea crossing", () => {
     }
   }
   assert.ok(seen.has(cirta.tile), "Carales can reach Cirta");
+});
+
+/** Gold's worth of what's built in a faction's starting cities, beyond a capital's free Forum. */
+const startingWorth = (factionId: string) =>
+  Object.values(state.cities)
+    .filter((c) => c.owner === factionId)
+    .flatMap((c) => BUILDING_ORDER.map((b) => BUILDINGS[b].levels.slice(b === "government" && c.isCapital ? 2 : 0, c.buildings[b]).reduce((sum, l) => sum + l.cost, 0)))
+    .reduce((sum, cost) => sum + cost, 0);
+
+it("starts cities only with buildings they could have built", () => {
+  for (const city of Object.values(state.cities)) {
+    for (const building of BUILDING_ORDER) {
+      if (building === "government" || city.buildings[building] === 0) continue;
+      const before = { ...city, buildings: { ...city.buildings, [building]: city.buildings[building] - 1 } };
+      assert.ok(buildingAvailable({ ...state, cities: { ...state.cities, [city.id]: before } }, city.id, building), `${city.name}: ${building}`);
+    }
+  }
+});
+
+it("starts some cities developed and some bare, but every faction with about as much built", () => {
+  const worth = ROMAN_WORLD.factions.map((f) => startingWorth(f.id));
+  assert.ok(Math.max(...worth) <= Math.min(...worth) * 1.2, `from ${Math.min(...worth)} to ${Math.max(...worth)} gold`);
+  for (const f of ROMAN_WORLD.factions) {
+    const cities = Object.values(state.cities).filter((c) => c.owner === f.id);
+    assert.ok(cities.some((c) => c.isCapital && trainableUnits(c).length > 1), `${f.id}'s capital trains more than militia`);
+  }
 });

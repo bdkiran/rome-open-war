@@ -13,7 +13,7 @@ import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { cityAt, currentFaction, type Army, type City, type GameState } from "@/core/state.js";
 import { AI } from "@/data/ai.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, regimentSize } from "@/data/units.js";
 import { factionUpkeep, reachableTiles } from "@/systems/armies.js";

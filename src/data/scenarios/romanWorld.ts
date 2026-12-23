@@ -30,13 +30,13 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Publius Cornelius Scipio", age: 50, command: 5, authority: 6, loyalty: 9, trait: "wary" },
       family: { kin: "of the Cornelii Scipiones", members: ["Publius Cornelius Scipio the Younger", "Lucius Cornelius Scipio", "Publius Cornelius Scipio Nasica", "Gnaeus Cornelius Scipio Hispallus"] },
       cities: [
-        { name: "Roma", lon: 12.5, lat: 41.9, capital: true },
-        { name: "Arretium", lon: 11.88, lat: 43.46 },
-        { name: "Ariminum", lon: 13.32, lat: 44.56 }, // moved from its real site to give it room
+        { name: "Roma", lon: 12.5, lat: 41.9, capital: true, built: { barracks: 1, farms: 1, market: 1, roads: 1 } },
+        { name: "Arretium", lon: 11.88, lat: 43.46, people: 3500, built: { mine: 1 } },
+        { name: "Ariminum", lon: 13.32, lat: 44.56, people: 2000 }, // moved from its real site to give it room
         // Pinned 0.9° from its real site (14.25, 41.08): farther south it crowds
         // Tarentum and Croton, which since the split are placed first and win
         // the land between them.
-        { name: "Capua", lon: 15.09, lat: 41.8, keepSite: true },
+        { name: "Capua", lon: 15.09, lat: 41.8, keepSite: true, people: 3500, built: { stables: 1, farms: 1, roads: 1 } },
       ],
     },
     {
@@ -48,9 +48,9 @@ export const ROMAN_WORLD: Scenario = {
       id: "samnites", name: "Samnite League", shortName: "Samnites", color: "#a3b83a", culture: "roman", controller: "ai",
       rivals: ["rome", "greeks"],
       cities: [
-        { name: "Tarentum", lon: 18.37, lat: 40.15, capital: true, keepSite: true },
-        { name: "Croton", lon: 16.73, lat: 38.91, keepSite: true },
-        { name: "Messana", lon: 14.1, lat: 38.91, keepSite: true },
+        { name: "Tarentum", lon: 18.37, lat: 40.15, capital: true, keepSite: true, built: { barracks: 1, walls: 1, market: 1, port: 1 } },
+        { name: "Croton", lon: 16.73, lat: 38.91, keepSite: true, people: 2500, built: { farms: 1, roads: 1 } },
+        { name: "Messana", lon: 14.1, lat: 38.91, keepSite: true, people: 3500, built: { archeryRange: 1, port: 1 } },
       ],
     },
     {
@@ -59,13 +59,13 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Hannibal Barca", age: 29, command: 8, authority: 7, loyalty: 9, trait: "swift" },
       family: { kin: "of the Barcid house", members: ["Hasdrubal Barca", "Mago Barca", "Hanno son of Bomilcar"] },
       cities: [
-        { name: "Carthago", lon: 10.32, lat: 36.85, capital: true },
+        { name: "Carthago", lon: 10.32, lat: 36.85, capital: true, built: { barracks: 1, walls: 1, market: 1, port: 1 } },
         // Carthago is 4 tiles away across the strait: spacing pushed Lilybaeum to
         // the east of Sicily, and Messana, placed later, to the west.
-        { name: "Lilybaeum", lon: 12.44, lat: 37.8, keepSite: true },
-        { name: "Thapsus", lon: 11.05, lat: 35.62 },
-        { name: "Carales", lon: 9.11, lat: 39.22 },
-        { name: "Corduba", lon: -4.78, lat: 37.88 },
+        { name: "Lilybaeum", lon: 12.44, lat: 37.8, keepSite: true, people: 3500, built: { walls: 1, port: 1 } },
+        { name: "Thapsus", lon: 11.05, lat: 35.62, people: 3000, built: { farms: 1 } },
+        { name: "Carales", lon: 9.11, lat: 39.22, people: 2000 },
+        { name: "Corduba", lon: -4.78, lat: 37.88, people: 3500, built: { stables: 1 } },
       ],
     },
     {
@@ -74,8 +74,8 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Philip V", age: 20, command: 5, authority: 6, loyalty: 10, trait: "swift" },
       family: { kin: "of the Antigonid house", members: ["Perseus", "Demetrius", "Antigonus son of Echecrates"] },
       cities: [
-        { name: "Pella", lon: 22.52, lat: 40.76, capital: true },
-        { name: "Bylazora", lon: 19.35, lat: 42.22, keepSite: true }, // pinned: see the Samnites
+        { name: "Pella", lon: 22.52, lat: 40.76, capital: true, built: { barracks: 2, stables: 1, farms: 1, roads: 1 } },
+        { name: "Bylazora", lon: 19.35, lat: 42.22, keepSite: true, people: 3500, built: { walls: 1 } }, // pinned: see the Samnites
       ],
     },
     {
@@ -84,9 +84,9 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Aratus of Sicyon", age: 53, command: 3, authority: 7, loyalty: 8, trait: "wary" },
       family: { kin: "son of Aratus", members: ["Aratus the Younger"] },
       cities: [
-        { name: "Corinthus", lon: 22.88, lat: 37.91, capital: true },
-        { name: "Syracusae", lon: 15.41, lat: 37.26, keepSite: true }, // pinned: see the Samnites
-        { name: "Pergamum", lon: 27.18, lat: 39.12 },
+        { name: "Corinthus", lon: 22.88, lat: 37.91, capital: true, built: { barracks: 1, temple: 1, market: 1, port: 1 } },
+        { name: "Syracusae", lon: 15.41, lat: 37.26, keepSite: true, people: 4000, built: { archeryRange: 1, walls: 1, port: 1 } }, // pinned: see the Samnites
+        { name: "Pergamum", lon: 27.18, lat: 39.12, people: 3000, built: { market: 1 } },
       ],
     },
     {
@@ -95,12 +95,12 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Antiochus III", age: 23, command: 5, authority: 6, loyalty: 10, trait: "besieger" },
       family: { kin: "of the Seleucid house", members: ["Antiochus the Younger", "Seleucus", "Mithridates"] },
       cities: [
-        { name: "Antiochia", lon: 36.16, lat: 36.2, capital: true },
-        { name: "Seleucia", lon: 40.6, lat: 35.1 }, // moved from its real site to give it room
-        { name: "Damascus", lon: 36.29, lat: 33.51 },
-        { name: "Sardis", lon: 28.04, lat: 38.49 },
-        { name: "Tarsus", lon: 34.9, lat: 36.92 },
-        { name: "Sidon", lon: 35.12, lat: 33.31 }, // moved from its real site to give it room
+        { name: "Antiochia", lon: 36.16, lat: 36.2, capital: true, built: { barracks: 1, market: 1, roads: 1 } },
+        { name: "Seleucia", lon: 40.6, lat: 35.1, people: 3500, built: { archeryRange: 1, roads: 1 } }, // moved from its real site to give it room
+        { name: "Damascus", lon: 36.29, lat: 33.51, people: 3000, built: { barracks: 1 } },
+        { name: "Sardis", lon: 28.04, lat: 38.49, people: 3500, built: { stables: 1 } },
+        { name: "Tarsus", lon: 34.9, lat: 36.92, people: 2000 },
+        { name: "Sidon", lon: 35.12, lat: 33.31, people: 3500, built: { walls: 1 } }, // moved from its real site to give it room
       ],
     },
     {
@@ -109,21 +109,21 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Ptolemy IV", age: 26, command: 3, authority: 5, loyalty: 10, trait: "wary" },
       family: { kin: "of the Ptolemaic house", members: ["Ptolemy the Younger"] },
       cities: [
-        { name: "Alexandria", lon: 29.92, lat: 31.2, capital: true },
-        { name: "Memphis", lon: 30.75, lat: 30.85 }, // moved from its real site to give it room
-        { name: "Cyrene", lon: 21.86, lat: 32.82 },
+        { name: "Alexandria", lon: 29.92, lat: 31.2, capital: true, built: { barracks: 1, walls: 1, temple: 1, market: 1, port: 1 } },
+        { name: "Memphis", lon: 30.75, lat: 30.85, people: 4000, built: { archeryRange: 1, farms: 1, roads: 1 } }, // moved from its real site to give it room
+        { name: "Cyrene", lon: 21.86, lat: 32.82, people: 2000 },
       ],
     },
     {
       id: "arverni", name: "Gallic Tribes", shortName: "Gauls", color: "#d6479b", culture: "celtic", controller: "ai",
       rivals: ["rome", "germani"],
       cities: [
-        { name: "Alesia", lon: 4.5, lat: 47.54, capital: true },
-        { name: "Lemonum", lon: 0.34, lat: 46.58 },
-        { name: "Mediolanum", lon: 8.69, lat: 45.21 }, // moved from its real site to give it room
-        { name: "Patavium", lon: 11.88, lat: 45.41 },
-        { name: "Narbo Martius", lon: 3.0, lat: 43.18 },
-        { name: "Numantia", lon: -2.44, lat: 41.8 },
+        { name: "Alesia", lon: 4.5, lat: 47.54, capital: true, built: { barracks: 1, walls: 1, farms: 1 } },
+        { name: "Lemonum", lon: 0.34, lat: 46.58, people: 2000 },
+        { name: "Mediolanum", lon: 8.69, lat: 45.21, people: 3500, built: { barracks: 1, farms: 1 } }, // moved from its real site to give it room
+        { name: "Patavium", lon: 11.88, lat: 45.41, people: 2000 },
+        { name: "Narbo Martius", lon: 3.0, lat: 43.18, people: 3500, built: { market: 1, port: 1 } },
+        { name: "Numantia", lon: -2.44, lat: 41.8, people: 3000, built: { stables: 1 } },
       ],
     },
     {
@@ -132,81 +132,81 @@ export const ROMAN_WORLD: Scenario = {
       general: { name: "Syphax", age: 32, command: 5, authority: 5, loyalty: 10, trait: "swift" },
       family: { kin: "son of Syphax", members: ["Vermina"] },
       cities: [
-        { name: "Cirta", lon: 6.61, lat: 36.37, capital: true },
-        { name: "Tingis", lon: -5.81, lat: 35.78 },
+        { name: "Cirta", lon: 6.61, lat: 36.37, capital: true, built: { barracks: 1, stables: 1, walls: 1, farms: 1, market: 1 } },
+        { name: "Tingis", lon: -5.81, lat: 35.78, people: 3000, built: { stables: 1, port: 1 } },
         // The Gaetuli of the high plateaus, south of the Atlas: fills Numidia's
         // empty south (the coast between Tingis and Cirta is left to them).
-        { name: "Gaetulia", lon: 3.0, lat: 34.4 },
+        { name: "Gaetulia", lon: 3.0, lat: 34.4, people: 2000 },
       ],
     },
     {
       id: "germani", name: "Germanic Tribes", shortName: "Germania", color: "#43b35a", culture: "celtic", controller: "ai",
       rivals: ["arverni", "dacians"],
       cities: [
-        { name: "Batavodurum", lon: 5.86, lat: 51.84, capital: true },
+        { name: "Batavodurum", lon: 5.86, lat: 51.84, capital: true, built: { barracks: 1, walls: 1, farms: 1 } },
         // At the mouth of the Vistula, so the Germans reach east along the Baltic.
-        { name: "Gutones", lon: 18.7, lat: 54.1 },
-        { name: "Marcomannia", lon: 14.4, lat: 50.0 },
+        { name: "Gutones", lon: 18.7, lat: 54.1, people: 3000, built: { market: 1, port: 1 } },
+        { name: "Marcomannia", lon: 14.4, lat: 50.0, people: 3500, built: { barracks: 1, archeryRange: 1, farms: 1 } },
       ],
     },
     {
       id: "scythians", name: "Scythian Kingdom", shortName: "Scythia", color: "#1fb5a8", culture: "thracian", controller: "ai",
       rivals: ["dacians", "pontus"],
       cities: [
-        { name: "Tanais", lon: 39.33, lat: 47.27, capital: true },
-        { name: "Alania", lon: 40.3, lat: 45.3 },
+        { name: "Tanais", lon: 39.33, lat: 47.27, capital: true, built: { archeryRange: 1, stables: 1, market: 1, port: 1 } },
+        { name: "Alania", lon: 40.3, lat: 45.3, people: 3500, built: { stables: 1, walls: 1, farms: 1 } },
         // North into the forest-steppe, toward the empty east, rather than on
         // the steppe between Tanais and Dacia.
-        { name: "Sarmatia", lon: 34.0, lat: 50.0 },
+        { name: "Sarmatia", lon: 34.0, lat: 50.0, people: 2000 },
       ],
     },
     {
       id: "thrace", name: "Odrysian Thrace", shortName: "Thrace", color: "#b89be6", culture: "thracian", controller: "ai",
       rivals: ["macedon", "dacians"],
       cities: [
-        { name: "Tylis", lon: 27.0, lat: 42.7, capital: true },
-        { name: "Getae", lon: 27.5, lat: 44.6 },
+        { name: "Tylis", lon: 27.0, lat: 42.7, capital: true, built: { barracks: 1, stables: 1, farms: 1 } },
+        { name: "Getae", lon: 27.5, lat: 44.6, people: 2500, built: { archeryRange: 1 } },
         // On the European shore of the Propontis, west of its real site: spacing
         // from Tylis had pushed it across the strait into Asia.
-        { name: "Byzantion", lon: 27.55, lat: 40.98, keepSite: true },
+        { name: "Byzantion", lon: 27.55, lat: 40.98, keepSite: true, people: 4000, built: { walls: 1, market: 1, port: 1 } },
       ],
     },
     {
       id: "celtiberians", name: "Iberian Tribes", shortName: "Spain", color: "#8e2a3c", culture: "celtic", controller: "ai",
       rivals: ["carthage", "arverni"],
       cities: [
-        { name: "Asturica", lon: -6.05, lat: 42.46, capital: true },
-        { name: "Carthago Nova", lon: -0.98, lat: 37.6 },
-        { name: "Osca", lon: -0.41, lat: 42.14 },
+        { name: "Asturica", lon: -6.05, lat: 42.46, capital: true, built: { barracks: 1, walls: 1, mine: 1 } },
+        { name: "Carthago Nova", lon: -0.98, lat: 37.6, people: 4000, built: { market: 1, mine: 1, port: 1 } },
+        { name: "Osca", lon: -0.41, lat: 42.14, people: 2500, built: { archeryRange: 1 } },
       ],
     },
     {
       id: "britons", name: "Britons", shortName: "Britannia", color: "#4a5fc1", culture: "celtic", controller: "ai",
       rivals: ["arverni", "germani"],
       cities: [
-        { name: "Londinium", lon: -0.13, lat: 51.51, capital: true },
-        { name: "Eburacum", lon: -1.08, lat: 53.96 },
-        { name: "Deva", lon: -2.89, lat: 53.19 },
-        { name: "Samarobriva", lon: 2.3, lat: 49.9 },
+        { name: "Londinium", lon: -0.13, lat: 51.51, capital: true, built: { barracks: 1, stables: 1, farms: 1, port: 1 } },
+        { name: "Eburacum", lon: -1.08, lat: 53.96, people: 3000, built: { farms: 1 } },
+        { name: "Deva", lon: -2.89, lat: 53.19, people: 2500, built: { mine: 1 } },
+        { name: "Samarobriva", lon: 2.3, lat: 49.9, people: 3500, built: { archeryRange: 1 } },
       ],
     },
     {
       id: "dacians", name: "Dacian Kingdom", shortName: "Dacia", color: "#d98c3a", culture: "thracian", controller: "ai",
       rivals: ["thrace", "scythians"],
       cities: [
-        { name: "Porolissum", lon: 23.16, lat: 47.17, capital: true },
-        { name: "Iazyges", lon: 20.2, lat: 46.6 },
+        { name: "Porolissum", lon: 23.16, lat: 47.17, capital: true, built: { barracks: 1, walls: 1, farms: 1, mine: 1 } },
+        { name: "Iazyges", lon: 20.2, lat: 46.6, people: 3500, built: { stables: 1, farms: 1 } },
         // North-east of the Carpathians, toward the steppe.
-        { name: "Bastarnia", lon: 27.8, lat: 48.6 },
+        { name: "Bastarnia", lon: 27.8, lat: 48.6, people: 2500, built: { archeryRange: 1 } },
       ],
     },
     {
       id: "pontus", name: "Kingdom of Pontus", shortName: "Pontus", color: "#8d5a3b", culture: "hellenistic", controller: "ai",
       rivals: ["seleucid", "scythians"],
       cities: [
-        { name: "Amaseia", lon: 35.83, lat: 40.65, capital: true },
-        { name: "Sinope", lon: 35.15, lat: 42.03 },
-        { name: "Trapezus", lon: 39.72, lat: 41.0 },
+        { name: "Amaseia", lon: 35.83, lat: 40.65, capital: true, built: { barracks: 1, stables: 1, walls: 1 } },
+        { name: "Sinope", lon: 35.15, lat: 42.03, people: 4000, built: { market: 1, port: 1 } },
+        { name: "Trapezus", lon: 39.72, lat: 41.0, people: 3000, built: { archeryRange: 1, port: 1 } },
       ],
     },
   ],

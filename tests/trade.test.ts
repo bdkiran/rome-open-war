@@ -5,7 +5,7 @@ import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import type { City, CityId, GameState } from "@/core/state.js";
 import { BUILDING_EFFECTS, type BuildingType } from "@/data/buildings.js";
-import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { TRADE } from "@/data/trade.js";
 import { cityStats, processCities, roadsOf, tradeRoutes } from "@/systems/cities.js";
 import { everyoneAtWar } from "./war.js";
