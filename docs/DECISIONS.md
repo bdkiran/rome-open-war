@@ -1083,6 +1083,8 @@ so.
   - *Without recruitment pools.* The first design also gave each culture plenty of some
     units and few of others; pools were parked, so tiers alone carry the difference.
   - *Militia are the same for all*, by name too (the user's call).
+  - *Mercenaries have names and figures of their own* (the user's call), one set for every
+    land and employer, since hiring works the same everywhere.
   - *Every building level offered trains something new*, so nobody pays for one that does
     nothing. Stables hold only cavalry, so every culture has basic cavalry, and cultures
     differ in how far theirs go.

@@ -96,7 +96,8 @@ src/
                models, town (cities and walls), camera3d), cityPlate.ts
                (city name plates),
                mapView.ts (ViewState, MapCamera), input.ts, figures.ts (SVG
-               unit art for panels), portraits.ts (generals' faces), emblems.ts (each faction's emblem), colors.ts, format.ts
+               unit art for panels), unitKits.ts (each culture's own units), painter.ts
+               (what both draw with), portraits.ts (generals' faces), emblems.ts (each faction's emblem), colors.ts, format.ts
   ui/          panels as HTML strings: dock (the bottom bar: what's
                selected, Army / Town slots, order buttons, popups),
                infoPanel (the city screen and its tabs), turnPanel

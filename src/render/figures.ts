@@ -1,43 +1,21 @@
+import type { Culture } from "@/data/cultures.js";
 import type { Tier, UnitType } from "@/data/units.js";
+import { INK, SKIN, SKIN_SHADE, BRONZE, BRONZE_SHADE, IRON, WOOD, LEATHER, LEGS, BOOTS, SEA_LINE, HAIR, HORSE, HORSE_SHADE, MANE, STRING, SCOUT_CLOAK, ROBE, PARCHMENT, SHADOW, shade, svgOf, type Painter } from "@/render/painter.js";
+import { drawCultureUnit } from "@/render/unitKits.js";
+
+export { shade };
 
 /**
- * The unit figures shown in the panels (regiment boxes, recruitment). Each is
- * described as drawing calls on a 64 x 64 box (ground at y = 62) and turned
- * into an SVG string.
+ * The unit figures shown in the panels (regiment boxes, recruitment). A
+ * culture's own units are drawn in its kit (render/unitKits.ts); the plain
+ * figures here are for militia and any regiment outside its
+ * owner's roster.
  */
-interface Painter {
-  /** An SVG path in the figure's 64 x 64 box. */
-  path(d: string, fill: string | null, stroke?: string | null, width?: number): void;
-  circle(cx: number, cy: number, r: number, fill: string | null, stroke?: string | null, width?: number): void;
-  ellipse(cx: number, cy: number, rx: number, ry: number, fill: string, stroke?: string | null, width?: number): void;
-  line(x1: number, y1: number, x2: number, y2: number, stroke: string, width: number): void;
-}
-
-const INK = "#1b252b";
-const SKIN = "#e3c29b";
-const SKIN_SHADE = "#c9a47c";
-const BRONZE = "#c39a52";
-const BRONZE_SHADE = "#8f6c34";
-const IRON = "#c9ccd1";
-const WOOD = "#7d5530";
-const LEATHER = "#5a3e26";
-const LEGS = "#2f3a40";
-const BOOTS = "#3b2c1e";
-const SEA_LINE = "#5f8ea3";
-const HAIR = "#5b3b22";
-const HORSE = "#7a5232";
-const HORSE_SHADE = "#5e3d24";
-const MANE = "#2f2219";
-const STRING = "#efe6cf";
-const SCOUT_CLOAK = "#3f3529";
-const ROBE = "#ece4d2";
-const PARCHMENT = "#e8d9a8";
-const SHADOW = "rgba(0, 0, 0, 0.22)";
 
 /**
  * Draws a unit's figure. `color` is the faction's colour, worn as the tunic
  * (shaded darker on its far side), the shield, the crest or cap, and the
- * horse's saddle cloth. One set for every faction; only the colour changes.
+ * horse's saddle cloth. The plain set, alike for every faction.
  * Better-trained regiments are better equipped: a mail shirt at Advanced, a
  * bronze cuirass, a cloak and a taller crest at Elite.
  */
@@ -288,24 +266,18 @@ function drawRider(p: Painter, color: string, tier: Tier): void {
   p.circle(25, 26, 1.4, BRONZE, INK, 0.6);
 }
 
-/** Lightens (amount > 0) or darkens (amount < 0) a hex color. */
-export function shade(hex: string, amount: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const channel = (c: number) => Math.round(Math.min(255, Math.max(0, amount < 0 ? c * (1 + amount) : c + (255 - c) * amount)));
-  const r = channel((n >> 16) & 255);
-  const g = channel((n >> 8) & 255);
-  const b = channel(n & 255);
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
-}
-
 // ---- Drawing into SVG -----------------------------------------------------
 
-/** A figure as an inline SVG string, for the panels. */
-export function figureSvg(unit: UnitType, color: string, tier: Tier = 1, className = "figure"): string {
-  return svgOf((p) => drawFigure(p, unit, color, tier), className);
+/**
+ * A figure as an inline SVG string, for the panels: in its culture's kit or
+ * a mercenary's, or the plain figure for a unit the culture never trains.
+ */
+export function figureSvg(unit: UnitType, color: string, tier: Tier = 1, culture: Culture | "mercenary" | null = null, className = "figure"): string {
+  return svgOf((p) => {
+    if (!culture || !drawCultureUnit(p, culture, unit, tier, color)) drawFigure(p, unit, color, tier);
+  }, className);
 }
 
-/** A scout as an inline SVG string: a spy on foot in a long dark hooded cloak, unarmed. */
 /** A boat for the panels: a hull with oars and a sail in its faction's colour, and a pennant per tier above basic. */
 export function boatSvg(color: string, tier: 1 | 2 | 3 = 1, className = "figure"): string {
   return svgOf((p) => {
@@ -319,6 +291,7 @@ export function boatSvg(color: string, tier: 1 | 2 | 3 = 1, className = "figure"
   }, className);
 }
 
+/** A scout as an inline SVG string: a spy on foot in a long dark hooded cloak, unarmed. */
 export function scoutSvg(color: string, className = "figure"): string {
   return svgOf((p) => drawSpy(p, color), className);
 }
@@ -326,20 +299,4 @@ export function scoutSvg(color: string, className = "figure"): string {
 /** A diplomat as an inline SVG string: an envoy in a pale robe with a herald's staff and a scroll. */
 export function diplomatSvg(color: string, className = "figure"): string {
   return svgOf((p) => drawEnvoy(p, color), className);
-}
-
-function svgOf(draw: (painter: Painter) => void, className: string): string {
-  const parts: string[] = [];
-  const attrs = (fill: string | null, stroke?: string | null, width?: number) =>
-    `fill="${fill ?? "none"}"${stroke ? ` stroke="${stroke}" stroke-width="${width ?? 1}"` : ""} stroke-linecap="round" stroke-linejoin="round"`;
-  const painter: Painter = {
-    path: (d, fill, stroke, width) => parts.push(`<path d="${d}" ${attrs(fill, stroke, width)}/>`),
-    circle: (cx, cy, r, fill, stroke, width) => parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" ${attrs(fill, stroke, width)}/>`),
-    ellipse: (cx, cy, rx, ry, fill, stroke, width) =>
-      parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ${attrs(fill, stroke, width)}/>`),
-    line: (x1, y1, x2, y2, stroke, width) =>
-      parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${attrs(null, stroke, width)}/>`),
-  };
-  draw(painter);
-  return `<svg class="${className}" viewBox="0 -4 64 68" aria-hidden="true">${parts.join("")}</svg>`;
 }

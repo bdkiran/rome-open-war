@@ -111,6 +111,28 @@ export const ROSTERS: Record<Culture, Record<RosterUnit, RosterEntry>> = {
   },
 };
 
+/**
+ * What mercenaries of each unit are called: famous hired soldiers of the age,
+ * the same for whoever hires them and wherever.
+ */
+export const MERCENARY_NAMES: Record<Exclude<RosterUnit, "militia">, string> = {
+  spearmen: "Hoplites",
+  swordsmen: "Mamertines",
+  skirmishers: "Agrianians",
+  archers: "Syrian archers",
+  cavalry: "Tarentine horse",
+};
+
+/** What mercenaries of a unit are called, or its plain name for one that's never for hire. */
+export function mercenaryName(unit: UnitType): string {
+  return unit === "militia" || unit === "bodyguard" ? UNITS[unit].name : MERCENARY_NAMES[unit];
+}
+
+/** What a regiment is called: mercenaries by their own name, the rest by their owner's culture's. */
+export function regimentName(culture: Culture, regiment: { unit: UnitType; tier: Tier; mercenary?: boolean }): string {
+  return regiment.mercenary ? mercenaryName(regiment.unit) : unitName(culture, regiment.unit, regiment.tier);
+}
+
 /** What a culture calls a unit at a tier it trains, or undefined if it never trains it (a bodyguard never is). */
 function rosterName(culture: Culture, unit: UnitType, tier: Tier): string | undefined {
   return unit === "bodyguard" ? undefined : ROSTERS[culture][unit][tier];

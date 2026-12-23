@@ -22,6 +22,7 @@ a priority.
 | Proposal | Status | In short |
 |---|---|---|
 | [Recruitment pools](recruitment-pools.md) | Parked | Each unit in a city has a stock of men ready to train (2 regiments, one more every 6 turns), so no unit can be trained without end; people still leave the city when a regiment is trained |
+| [Mercenaries by land](mercenaries-by-land.md) | Proposed, wanted | Seven lands, each with three of the five units for hire under its own names, so where an army stands decides what it can hire |
 | [Diplomacy](diplomacy.md) | Built, except tribute | Tribute as an optional later step |
 | [Sea battles](sea-battles.md) | Proposed (concept) | Fleets fight fleets; boats and their tier are the strength, and sunk boats drown part of the army aboard |
 | [Sieges and battle feel](sieges-and-battle-feel.md) | Proposed (playtest first) | Whether storming stays near-hopeless, longer battles, a general's fall at 25% or 40% |

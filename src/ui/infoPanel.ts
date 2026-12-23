@@ -15,7 +15,7 @@ import {
 } from "@/core/state.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, LINE_UNITS, MERCENARIES, TIERS, UNIT_TYPES, UNITS, type UnitType, regimentSize } from "@/data/units.js";
-import { inRoster, plainUnitName, unitName, type Culture } from "@/data/cultures.js";
+import { inRoster, mercenaryName, plainUnitName, regimentName as nameOf, unitName, type Culture } from "@/data/cultures.js";
 import { TAX_ORDER, TAX_RATES, type TaxRate } from "@/data/economy.js";
 import {
   BUILDING_EFFECTS,
@@ -448,7 +448,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
       <button type="button" class="unit-box" data-train="${unit}" data-tier="${tier}" ${check.ok ? "" : "disabled"}
         title="${escapeHtml(`${info} ${check.ok ? "Click to queue a regiment." : check.reason}`)}">
         ${tierMark(tier)}
-        ${figureSvg(unit, color, tier)}
+        ${figureSvg(unit, color, tier, culture)}
         <span class="unit-name">${escapeHtml(name)}</span>
         <span class="unit-stat">${formatNumber(cost.gold)} gold</span>
       </button>`;
@@ -526,12 +526,12 @@ export function mercenarySection(input: InfoPanelInput, tile: TileId): string {
     const gold = mercenaryCost(unit);
     const upkeep = upkeepFor(unit, regimentSize(unit), 1, true);
     const check = canHire(state, humanId, tile, unit);
-    const name = UNITS[unit].name;
+    const name = mercenaryName(unit);
     return `
       <button type="button" class="unit-box" data-hire="${unit}" ${check.ok ? "" : "disabled"}
-        title="${escapeHtml(check.ok ? `Hire basic ${name.toLowerCase()} now: ${gold} gold, no people, upkeep ${formatUpkeep(upkeep)} a turn. They can't move until next turn.` : check.reason)}">
+        title="${escapeHtml(check.ok ? `Hire ${name} (basic ${UNITS[unit].name.toLowerCase()}) now: ${gold} gold, no people, upkeep ${formatUpkeep(upkeep)} a turn. They can't move until next turn.` : check.reason)}">
         <span class="merc-mark">&#9679;</span>
-        ${figureSvg(unit, color, 1)}
+        ${figureSvg(unit, color, 1, "mercenary")}
         <span class="unit-name">${escapeHtml(name)}</span>
         <span class="unit-stat">${regimentSize(unit)} soldiers</span>
         <span class="unit-stat">${formatNumber(gold)} gold</span>
@@ -567,7 +567,7 @@ function retrainingTab(input: InfoPanelInput, city: City): string {
   }
 
   const queued = new Set(city.recruitQueue.flatMap((o) => (o.kind === "retrain" ? [o.regimentId] : [])));
-  const regimentName = (r: Regiment) => (r.mercenary ? plainUnitName(r.unit, r.tier) : unitName(cityCulture(state, city), r.unit, r.tier));
+  const regimentName = (r: Regiment) => nameOf(cityCulture(state, city), r);
   const damaged = (r: Regiment) => r.soldiers < regimentSize(r.unit);
   const boxes = army.regiments
     .map((r) => {
@@ -577,7 +577,7 @@ function retrainingTab(input: InfoPanelInput, city: City): string {
         title: queued.has(r.id)
           ? `${regimentName(r)}: queued for retraining`
           : r.mercenary && damaged(r)
-            ? `Mercenaries: ${r.soldiers} of ${regimentSize(r.unit)}. Top them up from the army's panel, not here.`
+            ? `${regimentName(r)}: ${r.soldiers} of ${regimentSize(r.unit)}. Top them up from the army's panel, not here.`
             : queued.has(r.id)
           ? `${regimentName(r)}: queued for retraining`
           : damaged(r)
@@ -658,7 +658,7 @@ function recruitQueue(city: City, color: string, culture: Culture): string {
     const label = order.kind === "train" ? name : `+${order.soldiers} ${name}`;
     return `
       <div class="queue-entry" title="${escapeHtml(`${order.kind === "train" ? "Training" : "Retraining"} ${name}: ${formatNumber(order.cost)} gold. Cancel to refund it.`)}">
-        ${figureSvg(order.unit, color, order.kind === "train" ? order.tier : 1)}
+        ${figureSvg(order.unit, color, order.kind === "train" ? order.tier : 1, order.kind === "train" ? culture : null)}
         <span class="queue-entry-name">${escapeHtml(label)}</span>
         <span class="reg-status">${escapeHtml(when)}</span>
         <button type="button" class="queue-cancel" data-cancel-recruit="${index}" aria-label="Cancel ${escapeHtml(label)}">&times;</button>
