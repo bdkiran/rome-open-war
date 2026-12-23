@@ -15,6 +15,7 @@ import {
 } from "@/core/state.js";
 import { ARMY_RULES, LINE_UNITS, MERCENARIES, UNITS, regimentSize, type UnitType } from "@/data/units.js";
 import type { TileId } from "@/map/topology.js";
+import { mercenaryName } from "@/data/cultures.js";
 import { mercenaryCost, placeNewArmy } from "@/systems/armies.js";
 import { freshMovement, hasTrait } from "@/systems/generals.js";
 
@@ -58,7 +59,7 @@ export function canHire(state: GameState, factionId: FactionId, tile: TileId, un
   if (territory.mercenarySupply < size) {
     return {
       ok: false,
-      reason: `Only ${fmt(territory.mercenarySupply)} mercenaries for hire around ${territory.name}. A regiment of ${UNITS[unit].name.toLowerCase()} is ${size}.`,
+      reason: `Only ${fmt(territory.mercenarySupply)} mercenaries for hire around ${territory.name}. A regiment of ${mercenaryName(unit)} is ${size}.`,
     };
   }
   const queuedTraining = city?.owner === factionId ? city.recruitQueue.filter((o) => o.kind === "train").length : 0;
@@ -104,7 +105,7 @@ export function hire(state: GameState, factionId: FactionId, tile: TileId, unit:
   next = army
     ? { ...next, armies: { ...next.armies, [army.id]: { ...army, regiments: [...army.regiments, regiment] } } }
     : placeNewArmy(next, factionId, tile, [regiment]);
-  return addLog(next, `Hired a regiment of ${UNITS[unit].name.toLowerCase()} mercenaries around ${territory.name}.`, {
+  return addLog(next, `Hired a regiment of ${mercenaryName(unit)} around ${territory.name}.`, {
     kind: "recruitment",
     factions: [factionId],
   });

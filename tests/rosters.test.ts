@@ -5,7 +5,7 @@ import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { armyAt, type City, type GameState } from "@/core/state.js";
 import { BUILDINGS } from "@/data/buildings.js";
-import { CULTURES, ROSTERS, inRoster, unitName, type RosterUnit } from "@/data/cultures.js";
+import { CULTURES, ROSTERS, MERCENARY_NAMES, inRoster, regimentName, unitName, type RosterUnit } from "@/data/cultures.js";
 import { UNIT_TYPES, UNITS } from "@/data/units.js";
 import { buildingAvailable, canBuild } from "@/systems/buildings.js";
 import { captureCity } from "@/systems/cities.js";
@@ -47,6 +47,15 @@ describe("culture rosters", () => {
     for (const culture of CULTURES) {
       const names = Object.values(ROSTERS[culture]).flatMap((entry) => Object.values(entry));
       assert.equal(new Set(names).size, names.length, culture);
+    }
+  });
+
+  it("leave mercenaries their own names, whoever hires them, shared with no culture", () => {
+    const hired = { unit: "cavalry" as const, tier: 1 as const, mercenary: true };
+    for (const culture of CULTURES) {
+      assert.equal(regimentName(culture, hired), "Tarentine horse");
+      const names = Object.values(ROSTERS[culture]).flatMap((entry) => Object.values(entry));
+      for (const name of Object.values(MERCENARY_NAMES)) assert.ok(!names.includes(name), `${culture}: ${name}`);
     }
   });
 

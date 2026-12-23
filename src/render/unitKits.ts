@@ -9,13 +9,13 @@ import {
  * Each culture's own units for the panels, dressed from shared parts: a
  * helmet, a shield, a weapon, armour and legwear (KITS says who wears what).
  * Everyone wears his faction's colour somewhere large: tunic, shield, crest
- * or cloak. Militia look the same everywhere, so they aren't here.
+ * or cloak; mercenaries only on their shields and crests. Militia look the same everywhere, so they aren't here.
  */
 
 type Helmet =
   | "hair" | "fairHair" | "headband" | "feather" | "turban" | "wolfskin" | "feltHat" | "hunterCap" | "pointedCap" | "sinewCap"
   | "feathered" | "plumed" | "legion" | "phrygian" | "phrygianCrest" | "brimmed" | "attic" | "atticCrest" | "conical" | "conicalPlume"
-  | "celticHelmet" | "wingedHelmet";
+  | "celticHelmet" | "wingedHelmet" | "corinthian";
 type Shield =
   | "ovalScutum" | "tallScutum" | "roundSmall" | "roundBronze" | "sunburst" | "silver" | "thureos" | "crescentMoon" | "caetra" | "hide"
   | "celticLong" | "celticSwirl" | "pelta" | "buckler";
@@ -30,8 +30,8 @@ interface Kit {
   legs: Legs;
   shield?: Shield;
   cloak?: "plain" | "checked" | "patterned";
-  /** The tunic, if not in the faction's colour: white with a coloured border. */
-  tunic?: "white" | "pale";
+  /** The tunic, if not in the faction's colour: white with a coloured border, a paler shade, or a mercenary's undyed wool. */
+  tunic?: "white" | "pale" | "undyed";
 }
 
 interface RiderKit {
@@ -44,6 +44,8 @@ interface RiderKit {
   /** What the horse carries: a cloth in the faction's colour, a spotted hide, nothing, or its own scale armour. */
   tack: "cloth" | "hide" | "none" | "armoured";
   horse: "bay" | "grey" | "black" | "dun";
+  /** A mercenary's undyed tunic, instead of one in the faction's colour. */
+  undyed?: boolean;
 }
 
 type FootUnit = Exclude<RosterUnit, "militia" | "cavalry">;
@@ -151,6 +153,16 @@ const KITS: Record<Culture, { foot: Record<FootUnit, Partial<Record<Tier, Kit>>>
   },
 };
 
+/** Mercenaries: always basic, and dressed as they came, in undyed wool, with their employer's colour on shield and crest. */
+const MERCENARY_FOOT: Record<FootUnit, Kit> = {
+  spearmen: { helmet: "corinthian", weapon: "spear", armour: "linen", legs: "greaves", shield: "roundBronze", tunic: "undyed" },
+  swordsmen: { helmet: "attic", weapon: "shortSword", armour: "disc", legs: "greaves", shield: "ovalScutum", tunic: "undyed" },
+  skirmishers: { helmet: "brimmed", weapon: "javelin", armour: "none", legs: "bare", shield: "roundSmall", tunic: "undyed" },
+  archers: { helmet: "conicalPlume", weapon: "recurve", armour: "none", legs: "trousers", tunic: "undyed" },
+};
+const MERCENARY_RIDER: RiderKit = { helmet: "attic", weapon: "javelin", armour: "none", legs: "bare", shield: "round", tack: "cloth", horse: "grey", undyed: true };
+
+const UNDYED = "#a08d72";
 const FAIR = "#c08a3e";
 const LINEN = "#ebe3cf";
 const LINEN_SHADE = "#bfb395";
@@ -162,9 +174,15 @@ const SILVER = "#e3e8ec";
 const HIDE = "#a98658";
 const CLOTH = "#6d6a4f";
 
-/** Draws a unit in its culture's kit. False if the culture has none for it: militia, bodyguards, and tiers outside its roster. */
-export function drawCultureUnit(p: Painter, culture: Culture, unit: UnitType, tier: Tier, color: string): boolean {
-  if (unit === "militia" || unit === "bodyguard" || !inRoster(culture, unit, tier)) return false;
+/** Draws a unit in its culture's kit, or a mercenary's. False if there's none for it: militia, bodyguards, and tiers outside the culture's roster. */
+export function drawCultureUnit(p: Painter, culture: Culture | "mercenary", unit: UnitType, tier: Tier, color: string): boolean {
+  if (unit === "militia" || unit === "bodyguard") return false;
+  if (culture === "mercenary") {
+    if (unit === "cavalry") drawRider(p, MERCENARY_RIDER, color);
+    else drawFoot(p, MERCENARY_FOOT[unit], color);
+    return true;
+  }
+  if (!inRoster(culture, unit, tier)) return false;
   if (unit === "cavalry") {
     const kit = KITS[culture].cavalry[tier];
     if (!kit) return false;
@@ -246,7 +264,7 @@ function drawLegs(p: Painter, legs: Legs, color: string): void {
 
 function drawTorso(p: Painter, kit: Kit, color: string): void {
   const outline = "M21.5 27 Q32 22.5 42.5 27 L44.5 48 Q32 50.5 19.5 48 Z";
-  const cloth = kit.tunic === "white" ? LINEN : kit.tunic === "pale" ? shade(color, 0.35) : color;
+  const cloth = kit.tunic === "white" ? LINEN : kit.tunic === "pale" ? shade(color, 0.35) : kit.tunic === "undyed" ? UNDYED : color;
   p.path(outline, cloth, INK, 1.6);
   p.path("M33 24 Q38.5 24.6 42.5 27 L44.5 48 Q39 49.4 34 49.6 Z", shade(cloth, -0.18), null);
   if (kit.tunic === "white") p.path("M19.8 45 Q32 47.4 44.2 45 L44.5 48 Q32 50.5 19.5 48 Z", color, null);
@@ -396,6 +414,12 @@ function drawHelmet(p: Painter, kind: Helmet, color: string): void {
       bowl(BRONZE);
       p.path("M31 13.4 Q36 8.6 39.6 12.6", null, BRONZE_SHADE, 1.3);
       cheek(BRONZE);
+      break;
+    case "corinthian":
+      // Closed over the face, with a slit for the eyes
+      p.path("M23.4 13.5 Q22.4 -1 33.4 -1.8 Q41 -1.4 40.8 5.4 Q37 3.8 32 6 Q26.4 7 23.4 13.5 Z", color, INK, 1.1);
+      p.path("M25 18 Q24 7.6 32 7.4 Q40 7.6 39.8 16 L39.4 23 L35.6 24.6 L34.8 19.6 L32.4 22.4 L27 21.6 Z", BRONZE, INK, 1.2);
+      p.path("M33.4 15.4 Q36.4 13.8 39.4 15.4 L38.8 17.4 Q36.4 16.6 34 17.6 Z", INK, null);
       break;
     case "conical":
     case "conicalPlume":
@@ -656,8 +680,9 @@ function drawRider(p: Painter, kit: RiderKit, color: string): void {
   if (kit.legs === "greaves") p.path("M29.7 38.4 L33.4 38.4 L32.8 44 L29.4 44 Z", BRONZE, INK, 0.8);
   p.path("M29.5 43 L33.5 43 L34 46 L28.5 46 Z", BOOTS, INK, 0.9);
   // His body
-  p.path("M26.5 17.5 Q32 15 37.5 17.5 L39 33 L26 33 Z", color, INK, 1.4);
-  p.path("M32.5 16 Q36 16 37.5 17.5 L39 33 L33 33 Z", shade(color, -0.2), null);
+  const cloth = kit.undyed ? UNDYED : color;
+  p.path("M26.5 17.5 Q32 15 37.5 17.5 L39 33 L26 33 Z", cloth, INK, 1.4);
+  p.path("M32.5 16 Q36 16 37.5 17.5 L39 33 L33 33 Z", shade(cloth, -0.2), null);
   p.path("M26.5 17.5 Q32 15 37.5 17.5 L39 33 L26 33 Z", null, INK, 1.4);
   drawArmour(p, kit.armour, 32.5, 16.2, 11, 13, color);
   // His head

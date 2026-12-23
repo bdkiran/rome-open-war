@@ -8,7 +8,7 @@ export { shade };
 /**
  * The unit figures shown in the panels (regiment boxes, recruitment). A
  * culture's own units are drawn in its kit (render/unitKits.ts); the plain
- * figures here are for militia, mercenaries and any regiment outside its
+ * figures here are for militia and any regiment outside its
  * owner's roster.
  */
 
@@ -269,11 +269,10 @@ function drawRider(p: Painter, color: string, tier: Tier): void {
 // ---- Drawing into SVG -----------------------------------------------------
 
 /**
- * A figure as an inline SVG string, for the panels: in its culture's kit, or
- * the plain figure with no culture given (mercenaries) or for a unit the
- * culture never trains.
+ * A figure as an inline SVG string, for the panels: in its culture's kit or
+ * a mercenary's, or the plain figure for a unit the culture never trains.
  */
-export function figureSvg(unit: UnitType, color: string, tier: Tier = 1, culture: Culture | null = null, className = "figure"): string {
+export function figureSvg(unit: UnitType, color: string, tier: Tier = 1, culture: Culture | "mercenary" | null = null, className = "figure"): string {
   return svgOf((p) => {
     if (!culture || !drawCultureUnit(p, culture, unit, tier, color)) drawFigure(p, unit, color, tier);
   }, className);

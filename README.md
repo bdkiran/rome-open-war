@@ -227,8 +227,9 @@ march out.
 
 In the panels, regiments are shown as boxes with their unit's figure and a
 strength bar. Each culture's units have their own figure, better equipped at
-each tier (Roman Hastati, Principes and Veteran legionaries, say); militia,
-mercenaries and regiments outside their owner's roster wear a plain one. The
+each tier (Roman Hastati, Principes and Veteran legionaries, say); mercenaries
+have theirs too. Militia and regiments outside their owner's roster wear a
+plain one. The
 boxes are in the bottom bar's Army tab (click a box to include or leave
 out that regiment) and in a city's Recruitment and Retraining tabs.
 
@@ -594,7 +595,10 @@ A city trains its owner's roster, whoever founded it. A level of a Barracks,
 Archery range or Stables that would add nothing to train isn't offered (a
 second level of Stables, for Rome). A regiment outside its owner's roster,
 such as Rome's starting spearmen, fights on under its plain name but can't be
-retrained. Mercenaries are the same everywhere, and always basic.
+retrained. Mercenaries are the same everywhere, always
+basic, and have names of their own: Hoplites (spearmen), Mamertines
+(swordsmen), Agrianians (skirmishers), Syrian archers and Tarentine horse
+(cavalry).
 
 Every faction starts with 1,000 gold, a **general** (see Generals) leading
 two regiments of Militia and one each of Archers and Cavalry in its capital,
