@@ -2,7 +2,7 @@ import { armyAt, armySoldiers, atWar, cityAt, getFaction, relationOf, type Army,
 import { BRIBE, DIPLOMAT } from "@/data/diplomacy.js";
 import { bribeChance, bribePrice, canBribe } from "@/systems/bribes.js";
 import { diplomatAt } from "@/systems/diplomats.js";
-import { BUILDING_ORDER, BUILDINGS, CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
+import { BUILDING_ORDER, BUILDINGS, CONSTRUCTION_QUEUE_SIZE, type BuildingType } from "@/data/buildings.js";
 import { experienceLevel, MAX_EXPERIENCE_LEVEL } from "@/data/experience.js";
 import { TRAIT_INFO } from "@/data/generals.js";
 import { BOAT } from "@/data/boats.js";
@@ -35,10 +35,10 @@ import { generalTitle, statLine, traitEffects } from "@/ui/generalCard.js";
 import { isDisloyal } from "@/systems/loyalty.js";
 import { escapeHtml } from "@/ui/html.js";
 import {
+  incomeSummary,
   mercenarySection,
   orderFact,
   siegeStatus,
-  suppliesText,
   unrestWarning,
   type InfoPanelInput,
 } from "@/ui/infoPanel.js";
@@ -71,7 +71,8 @@ export function dockTabs(input: InfoPanelInput, tile: TileId | null): DockTab[] 
  * what's selected on the left, its regiments or buildings in the middle,
  * and the orders it can take on the right. Every selection keeps the same
  * four order slots; orders that don't apply right now are disabled, and
- * slots with nothing to offer stay empty.
+ * slots with nothing to offer stay empty. A part with nothing in it is left
+ * out, so the map shows there; with nothing selected, that's all of it.
  */
 export function renderDock(input: InfoPanelInput, tab: DockTab): string {
   const tile = input.tile;
@@ -86,21 +87,18 @@ export function renderDock(input: InfoPanelInput, tab: DockTab): string {
   let selection: string;
   let middle: string;
   let orders: string;
-  if (!tile) {
-    selection = `<p class="dock-hint">Select a city, army or tile.</p>`;
-    middle = "";
-    orders = emptySlots(4);
-  } else if (scout && (shown === "agents" || tabs.length === 0)) {
+  if (!tile) return ""; // Nothing selected: the map has the room.
+  if (scout && (shown === "agents" || tabs.length === 0)) {
     selection = scoutFacts(input, scout);
     middle = tabs.length > 0 || diplomatAt(input.state, tile, scout.owner)
       ? tabbed(input, tabs, "agents", agentSlots(input, tile))
-      : `<p class="dock-note">${scout.movementLeft > 0 ? "Right-click a highlighted tile to move the scout." : "No moves left this turn."}</p>`;
+      : "";
     orders = scoutOrders(input, scout);
   } else if (diplomat && (shown === "agents" || tabs.length === 0)) {
     selection = diplomatFacts(input, diplomat);
     middle = tabs.length > 0 || scoutAt(input.state, tile, diplomat.owner)
       ? tabbed(input, tabs, "agents", agentSlots(input, tile))
-      : `<p class="dock-note">${diplomat.movementLeft > 0 ? "Right-click a highlighted tile to move the diplomat. In another faction's land, he can offer it a treaty; next to an army led by a general, a bribe." : "No moves left this turn."}</p>`;
+      : "";
     orders = diplomatOrders(input, diplomat);
   } else if (city) {
     selection = cityFacts(input, city);
@@ -113,7 +111,7 @@ export function renderDock(input: InfoPanelInput, tab: DockTab): string {
   } else if (fleet) {
     selection = fleetFacts(input, fleet);
     middle = fleetSlots(input, fleet);
-    orders = emptySlots(4);
+    orders = "";
   } else {
     selection = tileFacts(input, tile);
     middle = "";
@@ -121,8 +119,8 @@ export function renderDock(input: InfoPanelInput, tab: DockTab): string {
   }
   return `
     <div class="dock-selection">${selection}</div>
-    <div class="dock-middle">${middle}</div>
-    <div class="dock-orders">${orders}</div>`;
+    ${middle ? `<div class="dock-middle">${middle}</div>` : ""}
+    ${orders ? `<div class="dock-orders">${orders}</div>` : ""}`;
 }
 
 /** The panel an order button opened over the bar: mercenaries for hire, or which city to besiege. */
@@ -177,7 +175,7 @@ function cityFacts(input: InfoPanelInput, city: City): string {
   const gold = city.besiegedBy || rebel ? "None" : `+${stats.gold}`;
   const rows: string[] = [
     `<dt>People</dt><dd>${formatNumber(city.population)}</dd>`,
-    `<dt>Gold</dt><dd>${gold}</dd>`,
+    `<dt>Gold</dt><dd${rebel ? "" : ` title="${escapeHtml(incomeSummary(stats, Boolean(city.besiegedBy)))}"`}>${gold}</dd>`,
     // The bar has room for the band only ("Content"); the percentage and its make-up are in the tooltip.
     mine ? orderFact(input, city).replace(/>\d+% · /, ">") : `<dt>Defense</dt><dd>+${Math.round(cityDefense(city) * 100)}%</dd>`,
     `<dt>Supply</dt><dd>${city.supplies}/${maxSupplies(city)}</dd>`,
@@ -233,7 +231,7 @@ function armyStatus(input: InfoPanelInput, army: Army): string {
   else if (ticked.some((r) => r.pinned)) line = "Held by an enemy's zone of control.";
   const sieges = besiegeTargets(input.ctx, state, army)
     .filter((c) => c.besiegedBy === input.humanId)
-    .map((c) => `Besieging ${escapeHtml(c.name)}: ${suppliesText(c)}.`);
+    .map((c) => `Besieging ${escapeHtml(c.name)}: ${c.supplies} turn${c.supplies === 1 ? "" : "s"} left.`);
   return [line ? escapeHtml(line) : "", ...sieges].filter(Boolean).map((l) => `<p class="dock-status">${l}</p>`).join("");
 }
 
@@ -241,7 +239,7 @@ function armyStatus(input: InfoPanelInput, army: Army): string {
 function scoutFacts(input: InfoPanelInput, scout: Scout): string {
   const owner = getFaction(input.state, scout.owner);
   return `
-    <div class="dock-heading"><h2>Scout</h2></div>
+    <div class="dock-heading" title="Right-click a highlighted tile to move it."><h2>Scout</h2></div>
     ${ownerChip(owner, placeName(input.state, scout.tile))}
     ${facts([
       ["Moves", `${scout.movementLeft}/${SCOUT.movement}`],
@@ -261,7 +259,7 @@ function diplomatFacts(input: InfoPanelInput, diplomat: Diplomat): string {
   ];
   if (host && host.id !== diplomat.owner) rows.push(["In", `${host.shortName}: ${standing(state, diplomat.owner, host.id)}`]);
   return `
-    <div class="dock-heading"><h2>Diplomat</h2></div>
+    <div class="dock-heading" title="Right-click a highlighted tile to move him. In another faction's land, he can offer it a treaty; next to an army led by a general, a bribe."><h2>Diplomat</h2></div>
     ${ownerChip(owner, placeName(state, diplomat.tile))}
     ${facts(rows)}`;
 }
@@ -287,16 +285,13 @@ function fleetFacts(input: InfoPanelInput, fleet: Fleet): string {
     rows.unshift(["Moves", `${fleet.movementLeft}/${fleetSpeed(fleet.boats)}`]);
     rows.push(["Upkeep", `−${fleet.boats.reduce((n, b) => n + BOAT.upkeep(b.tier), 0)}`]);
   }
-  const hint = !mine
-    ? ""
-    : cargo
-      ? cargo.regiments.some((r) => r.movementLeft <= 0) ? "Boarded this turn: it lands next turn." : "Right-click a highlighted shore to land (it takes the army's turn)."
-      : "Right-click a highlighted sea tile to sail. An army boards from the shore next to it.";
+  const boarded = mine && cargo?.regiments.some((r) => r.movementLeft <= 0);
+  const how = !mine ? "" : cargo ? "Right-click a highlighted shore to land (it takes the army's turn)." : "Right-click a highlighted sea tile to sail. An army boards from the shore next to it.";
   return `
-    <div class="dock-heading"><h2>Fleet</h2></div>
+    <div class="dock-heading" title="${escapeHtml(how)}"><h2>Fleet</h2></div>
     ${ownerChip(owner, `${fleet.boats.length} boat${fleet.boats.length === 1 ? "" : "s"}, at sea`)}
     <div${soldiers}>${facts(rows)}</div>
-    ${hint ? `<p class="dock-status">${escapeHtml(hint)}</p>` : ""}`;
+    ${boarded ? `<p class="dock-status">Boarded this turn: it lands next turn.</p>` : ""}`;
 }
 
 /** A fleet's boats as boxes in the middle's slots. */
@@ -347,16 +342,18 @@ function tileFacts(input: InfoPanelInput, tile: TileId): string {
 
 /**
  * The tabs over the middle's slots (ten for an army's regiments, one per
- * building line in Town), with the army's own orders (Merge, Disband, Cancel march)
+ * building in Town), with the army's own orders (Merge, Disband, Cancel march)
  * on the right of the tab row.
  */
 function tabbed(input: InfoPanelInput, tabs: DockTab[], shown: DockTab, slots: string): string {
-  const names: Record<DockTab, string> = { army: "Army", town: "Town", agents: "Agents" };
+  const army = input.tile ? armyAt(input.state, input.tile) : undefined;
+  // Empty slots aren't drawn, so the tab says how full the army is.
+  const names: Record<DockTab, string> = { army: army ? `Army ${army.regiments.length}/${ARMY_RULES.maxRegiments}` : "Army", town: "Town", agents: "Agents" };
   const tabButton = (id: DockTab) =>
     `<button type="button" role="tab" class="dock-tab" data-bar-tab="${id}" aria-selected="${shown === id}">${names[id]}</button>`;
   return `
     <div class="dock-tabs" role="tablist">${tabs.map(tabButton).join("")}<span class="dock-tab-actions">${tabActions(input, shown)}</span></div>
-    <div class="dock-slots" role="tabpanel"${shown === "town" ? ` style="--slots: ${BUILDING_ORDER.length}"` : ""}>${slots}</div>`;
+    <div class="dock-slots${shown === "town" ? " town" : ""}" role="tabpanel"${shown === "town" ? ` style="--slots: ${Math.max(TOWN_COLUMNS, input.tile ? builtIn(cityAt(input.state, input.tile)).length : 0)}"` : ""}>${slots}</div>`;
 }
 
 function tabActions(input: InfoPanelInput, shown: DockTab): string {
@@ -442,9 +439,16 @@ function armySlots(input: InfoPanelInput, army: Army | undefined, city: City | u
   return fill(cards, ARMY_RULES.maxRegiments);
 }
 
+/** The Town tab's narrowest row: with fewer buildings, their cards don't stretch. */
+const TOWN_COLUMNS = 8;
+
+function builtIn(city: City | undefined): BuildingType[] {
+  return city ? BUILDING_ORDER.filter((b) => city.buildings[b] > 0) : [];
+}
+
 /** A card for each building the city has built, at its current level, in a slot each. */
 function townSlots(city: City): string {
-  const cards = BUILDING_ORDER.filter((b) => city.buildings[b] > 0).map((building) => {
+  return builtIn(city).map((building) => {
     const def = BUILDINGS[building];
     const built = city.buildings[building];
     const level = def.levels[built - 1];
@@ -454,8 +458,7 @@ function townSlots(city: City): string {
         <span class="town-card-name">${escapeHtml(level.name)}</span>
         ${levelPips(built)}
       </div>`;
-  });
-  return fill(cards, BUILDING_ORDER.length);
+  }).join("");
 }
 
 /** The player's scout and diplomat on the tile as boxes, in the Agents tab: the ticked one takes the orders. */
@@ -502,15 +505,20 @@ function diplomatSlot(input: InfoPanelInput, diplomat: Diplomat): string {
 
 // ---- The right: orders ------------------------------------------------------
 
+/**
+ * The orders' pictures, filled shapes in the buildings' colours: wood (w),
+ * metal (m), red (a), stone (s), parchment (p) and gold (g).
+ */
 const ICONS = {
-  build: `<path d="M4 20l9-9"></path><path d="M13 4l7 7-3 3-7-7z"></path>`,
-  recruit: `<circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"></path><path d="M19 7v6M16 10h6"></path>`,
-  retrain: `<path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v5h-5"></path>`,
-  hire: `<ellipse cx="12" cy="7" rx="7" ry="3"></ellipse><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"></path><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"></path>`,
-  tower: `<path d="M8 21V9h8v12"></path><path d="M6 9V4h2v2h3V4h2v2h3V4h2v5z"></path><path d="M11 21v-4h2v4"></path>`,
-  siege: `<path d="M4 20h16"></path><path d="M6 20V10l3-2 3 2 3-2 3 2v10"></path><path d="M10 20v-4h4v4"></path>`,
-  cancel: `<circle cx="12" cy="12" r="8"></circle><path d="M9 9l6 6M15 9l-6 6"></path>`,
-  treaty: `<path d="M6 4h10a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2z"></path><path d="M9 9h6M9 12h6M9 15h4"></path>`,
+  build: `<path class="w" d="M10 9.5l4 4-8 8L2.5 18z"/><path class="m" d="M9.5 5L14 2.5l7.5 7.5-2 2-1.8-.3-3 3L8 8.2z"/>`,
+  recruit: `<path class="a" d="M3 4.5h11v8c0 4-2.6 6.6-5.5 8.5C5.6 19.1 3 16.5 3 12.5z"/><circle class="m" cx="8.5" cy="11" r="2.3"/><path class="w" d="M17.8 9h1.8v12.5h-1.8z"/><path class="m" d="M18.7 1.5l1.9 5-1 3h-1.8l-1-3z"/>`,
+  retrain: `<path class="s" d="M2.5 16.5h19l-2 5h-15z"/><path class="m" d="M21.5 2l-1 3.5-9.3 9.5-2.5-2.5L18 3z"/><path class="w" d="M6.2 10.2l1.5-1.5 7.2 7.2-1.5 1.5-2.5-2.5-2.3 2.1-1.8-1.8 2-2.3z"/>`,
+  hire: `<path class="w" d="M9 8.5h6c3.2 2.4 5.5 5.3 5.5 8 0 3.6-3.2 5-8.5 5s-8.5-1.4-8.5-5c0-2.7 2.3-5.6 5.5-8z"/><path class="w" d="M7.5 2.5L10 3.8l2-1.3 2 1.3 2.5-1.3-1.5 4H9z"/><path class="a" d="M8 6.3h8v2.2H8z"/><circle class="g" cx="12" cy="15" r="3.6"/>`,
+  tower: `<path class="w" d="M8.8 10.5h6.4l1.3 11h-9z"/><path class="s" d="M6 7.8h12v3H6z"/><path class="a" d="M12 1.5l7.5 6.3h-15z"/>`,
+  siege: `<path class="a" d="M2 10.5L10 4l8 6.5z"/><path class="w" d="M3 12h14v4H3z"/><path class="m" d="M17 11l5.5 3-5.5 3z"/><circle class="s" cx="6.5" cy="19" r="2.5"/><circle class="s" cx="13.5" cy="19" r="2.5"/>`,
+  cancel: `<path class="a" d="M5.5 3L12 9.5 18.5 3 21 5.5 14.5 12l6.5 6.5-2.5 2.5-6.5-6.5L5.5 21 3 18.5 9.5 12 3 5.5z"/>`,
+  keep: `<path class="m" d="M4 3h16v9c0 5-4 8-8 10-4-2-8-5-8-10z"/><path class="a" d="M6 5h12v7c0 3.8-3 6.2-6 7.8-3-1.6-6-4-6-7.8z"/>`,
+  treaty: `<path class="p" d="M6 4h12v15.5H6z"/><path class="w" d="M4 2.5h16v3H4zM4 18.5h16v3H4z"/><path class="s" d="M8.5 8h7v1.2h-7zM8.5 11h7v1.2h-7z"/><circle class="a" cx="14.8" cy="15" r="2.4"/>`,
 };
 
 /** One order slot: an icon, a label and a short line under it. Disabled with the reason as its tooltip. */
@@ -595,7 +603,7 @@ function scoutOrders(input: InfoPanelInput, scout: Scout): string {
   if (input.confirmDismiss) {
     return (
       orderButton({ icon: "cancel", label: "Dismiss", sub: "For good", attr: `data-dismiss-scout="${scout.id}"`, title: "Dismiss this scout for good. No refund.", enabled: true, pressed: true }) +
-      orderButton({ icon: "retrain", label: "Keep", sub: "Keep it", attr: "data-keep-scout", title: "Keep the scout", enabled: true }) +
+      orderButton({ icon: "keep", label: "Keep", sub: "Keep it", attr: "data-keep-scout", title: "Keep the scout", enabled: true }) +
       emptySlots(2)
     );
   }
@@ -615,7 +623,7 @@ function diplomatOrders(input: InfoPanelInput, diplomat: Diplomat): string {
   if (input.confirmDismiss && input.playerTurn) {
     return (
       orderButton({ icon: "cancel", label: "Dismiss", sub: "For good", attr: `data-dismiss-diplomat="${diplomat.id}"`, title: "Dismiss this diplomat for good. No refund.", enabled: true, pressed: true }) +
-      orderButton({ icon: "retrain", label: "Keep", sub: "Keep him", attr: "data-keep-scout", title: "Keep the diplomat", enabled: true }) +
+      orderButton({ icon: "keep", label: "Keep", sub: "Keep him", attr: "data-keep-scout", title: "Keep the diplomat", enabled: true }) +
       emptySlots(2)
     );
   }
@@ -660,6 +668,6 @@ function bribePopup(input: InfoPanelInput, diplomat: Diplomat): string {
 function tileOrders(input: InfoPanelInput, tile: TileId): string {
   const { state, humanId } = input;
   const offer = humanId !== null && towerOwner(state, tile) === humanId && !cityAt(state, tile) && !state.watchtowers[tile];
-  return offer ? watchtowerButton(input, tile, blocked(input, true, "tile")) + emptySlots(3) : emptySlots(4);
+  return offer ? watchtowerButton(input, tile, blocked(input, true, "tile")) + emptySlots(3) : "";
 }
 

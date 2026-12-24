@@ -38,20 +38,17 @@ export function showSettlement(el: SettlementElements, ctx: GameContext, state: 
     const soldiers = soldiersForOrder(ctx, settled, settled.cities[city.id], ORDER.bands.content);
     const hold = soldiers > 0 ? `Content with ${formatNumber(soldiers)} soldiers in it` : "Content with no garrison";
     return `
-      <button type="button" class="settle-card settle-${choice}" data-settle="${choice}">
+      <button type="button" class="settle-card settle-${choice}" data-settle="${choice}" title="${escapeHtml(def.description)}">
         <strong class="settle-name">${def.name}</strong>
         <span class="settle-gold">+${formatNumber(outcome.gold)} gold</span>
         <span class="settle-people">${people}</span>
         <span class="settle-hold" title="Order of ${ORDER.bands.content}% or more after the conquest, on normal taxes. The conquest malus fades over ${ORDER.conquestFadeTurns} turns.">${hold}</span>
-        <span class="settle-text">${escapeHtml(def.description)}</span>
       </button>`;
   }).join("");
 
   el.body.innerHTML = `
-    <p class="settle-intro">Your troops hold ${escapeHtml(city.name)}, a level ${cityLevel(city)} city of
-      ${formatNumber(city.population)} people. What becomes of it?</p>
-    <div class="settle-cards">${cards}</div>
-    <p class="hint">Plunder depends on the city's size and level, so a city that's already been sacked yields much less.</p>`;
+    <p class="settle-intro">Level ${cityLevel(city)}, ${formatNumber(city.population)} people</p>
+    <div class="settle-cards">${cards}</div>`;
   el.root.hidden = false;
   (el.body.querySelector("[data-settle='occupy']") as HTMLButtonElement | null)?.focus();
 }

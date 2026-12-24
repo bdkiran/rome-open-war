@@ -116,14 +116,17 @@ to look at the map, but no more orders go through, or play again.
   the middle, **Army** (an army's regiments: a city's garrison or a field
   army) and **Town** (the buildings a city has built) in ten slots; on the
   right, four order buttons; and in the corner ◀ Cities ▶ and **End turn**.
+  With nothing selected only the corner shows.
   Orders that don't apply right now stay in place, disabled, with the reason
   in their tooltip (another faction's city or army shows them all disabled)
 - With one of your cities selected, **Build**, **Recruit** and **Retrain**
   open the **city screen** on that tab: a compact window over the map with its
-  details two to a row (hover Income for how it's made up), what its next level
-  needs, the tax rate (the arrows lower or raise it) and the Construction
-  (what it can build next), Recruitment and Retraining tabs as small tiles
-  (hover one for what it does, costs and needs). Tab, Shift+Tab
+  order, growth, the people it holds, its walls and what its next level needs in
+  one line, the tax rate (the arrows lower or raise it), and three tabs.
+  Construction lists what it can build next, a row each: what the next level
+  adds, its price and its turns. Recruitment and Retraining are small tiles
+  (hover one for what it does, costs and needs). Hover the bar's Gold for how
+  the city's income is made up. Tab, Shift+Tab
   or its ◀ ▶ buttons step through your cities without closing it (so does
   clicking another of your cities on the map); Escape, × or a click elsewhere
   on the map goes back to the map. **Hire** opens the
@@ -150,8 +153,11 @@ to look at the map, but no more orders go through, or play again.
 - The bottom bar's right end shows your gold and its change per turn, and End turn
   with the year (or whose turn it is while the others play). **Overview** (or O)
   opens a window with tabs: Factions lists every faction
-  in turn order with its rivals still standing (or its key cities, in a long
-  campaign), cities, people, soldiers and gold;
+  in turn order with where you stand with it, its rivals still standing (or its
+  key cities, in a long campaign), cities, people, soldiers and gold;
+  Cities lists yours with their level, people, growth, order, gold, what each is
+  building and training, and its garrison, those building nothing first (click a
+  heading to sort by it, a row to open the city);
   Treasury (also opened by clicking your gold) breaks down where your
   money comes from (each city's base, people, mine, farm and fishing gold and
   its trade times its market, all times its taxes and its order) and where it goes (each
@@ -176,8 +182,8 @@ to look at the map, but no more orders go through, or play again.
   some regiments unticked to split the army; move onto a friendly army to
   merge
 - End turn with the button in the bar's corner or Enter. Each turn is a
-  season, two a year (summer, then winter), from 218 BC: the top-left panel, the
-  report screen and battle results show the year (the turn number is in its tooltip)
+  season, two a year (summer, then winter), from 218 BC: the End turn
+  button, the report screen and battle results show the year (the turn number is in its tooltip)
 - **Saving.** The game saves itself at the start of each of your turns
   (the autosave); **Continue** on the start screen picks it up. The Overview's
   **Game** tab saves to one of 3 slots (on your turn), loads the
@@ -1040,10 +1046,10 @@ Rebels never withdraw, and their attacks are always fought, Steady.
 
 When you attack an army, the defender answers first: if it withdraws, you're
 told so and there's no battle. If it stands, the **battle panel** shows the
-three stances, who would fight, each side's strength, the defender's
-bonuses, your chance of victory for the stance picked as a range over their
-hidden replies (estimated by fighting the battle out 200 times for each),
-the likely losses either way and whether the loser could flee. Pick a
+three stances, each with your chance of victory as a range over their hidden
+replies (estimated by fighting the battle out 200 times for each), who would
+fight, each side's strength, the defender's bonuses, and what each side would
+likely lose if you win and if you lose, and whether the loser could flee. Pick a
 stance, then Fight or Cancel: cancelling calls the attack off with nothing
 lost. Attacking a faction you're at peace with opens the panel before they
 answer, with the war it starts; your stance is then set before they
@@ -1055,8 +1061,9 @@ what each side lost.
 
 Right-click an enemy city with an army selected, and the army marches up to
 it and lays siege (declaring the siege uses no movement). The siege screen
-shows the city's supplies, its garrison, your forces around it and the odds
-of storming the walls now:
+shows when the city surrenders, your siege works, when you can storm, the odds
+at full works, its garrison and your forces around it. Once you can storm, it
+leads with the odds of doing so now:
 
 - **Continue the siege** keeps the siege going.
 - **Storm the city** opens the battle panel. A walled city with a garrison

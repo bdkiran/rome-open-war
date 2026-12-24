@@ -172,7 +172,7 @@ export const ROMAN_WORLD: Scenario = {
       ],
     },
     {
-      id: "celtiberians", name: "Iberian Tribes", shortName: "Spain", color: "#8e2a3c", culture: "celtic", controller: "ai",
+      id: "celtiberians", name: "Iberian Tribes", shortName: "Spain", color: "#f0907c", culture: "celtic", controller: "ai",
       rivals: ["carthage", "arverni"],
       cities: [
         { name: "Asturica", lon: -6.05, lat: 42.46, capital: true, built: { barracks: 1, walls: 1, mine: 1 } },
@@ -181,7 +181,7 @@ export const ROMAN_WORLD: Scenario = {
       ],
     },
     {
-      id: "britons", name: "Britons", shortName: "Britannia", color: "#4a5fc1", culture: "celtic", controller: "ai",
+      id: "britons", name: "Britons", shortName: "Britannia", color: "#3a35b8", culture: "celtic", controller: "ai",
       rivals: ["arverni", "germani"],
       cities: [
         { name: "Londinium", lon: -0.13, lat: 51.51, capital: true, built: { barracks: 1, stables: 1, farms: 1, port: 1 } },
@@ -191,7 +191,7 @@ export const ROMAN_WORLD: Scenario = {
       ],
     },
     {
-      id: "dacians", name: "Dacian Kingdom", shortName: "Dacia", color: "#d98c3a", culture: "thracian", controller: "ai",
+      id: "dacians", name: "Dacian Kingdom", shortName: "Dacia", color: "#7d1f4e", culture: "thracian", controller: "ai",
       rivals: ["thrace", "scythians"],
       cities: [
         { name: "Porolissum", lon: 23.16, lat: 47.17, capital: true, built: { barracks: 1, walls: 1, farms: 1, mine: 1 } },

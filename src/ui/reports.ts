@@ -113,6 +113,8 @@ export function renderReportScreen(state: GameState, unread: readonly Report[], 
   const next = unread[at + 1];
   // A treaty offered to the player, still waiting: answered here. Unanswered, it lapses when the turn ends.
   const offer = !summary && playerId ? state.offers.find((o) => o.logId === entry.id && o.to === playerId) : undefined;
+  const from = offer && state.factions.find((f) => f.id === offer.from);
+  const title = from ? `Offer from ${escapeHtml(from.shortName)}` : TITLES[entry.kind];
   const answer = offer
     ? `<div class="report-answer">
         <button type="button" class="action" data-answer-offer="${offer.id}" data-accept="true" data-then-dismiss="${report.id}">Accept</button>
@@ -122,7 +124,7 @@ export function renderReportScreen(state: GameState, unread: readonly Report[], 
   return `
     <div class="report-card report-${entry.kind}" role="dialog" aria-labelledby="report-title">
       <header class="report-header">
-        <h2 id="report-title">${TITLES[entry.kind]}</h2>
+        <h2 id="report-title">${title}</h2>
         <span class="report-date" title="${formatYear(entry.turn)}">${formatYearOnly(entry.turn)}</span>
         <button type="button" class="city-screen-close" data-report-close aria-label="Close">&times;</button>
       </header>
@@ -191,7 +193,7 @@ const PICTURES = mapKinds((mark) => {
       <g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
         <g stroke-width="1" opacity="0.18">${faint}</g>
         <g stroke-width="1.4" opacity="0.5">${key(6, 1)}${key(126, -1)}</g>
-        <circle cx="300" cy="66" r="40" fill="rgba(13,22,27,0.82)" stroke-width="2"/>
+        <circle cx="300" cy="66" r="40" fill="rgba(20,15,10,0.82)" stroke-width="2"/>
         <circle cx="300" cy="66" r="34" stroke-width="1" opacity="0.5"/>
         <g transform="translate(282 48) scale(2.25)" stroke-width="1.5">${mark}</g>
       </g>

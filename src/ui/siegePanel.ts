@@ -1,7 +1,6 @@
 import { armyAt, getFaction, type City, type GameState, type Regiment } from "@/core/state.js";
 import { SIEGE } from "@/data/siege.js";
 import type { BattlePreview } from "@/systems/combat.js";
-import { maxSupplies } from "@/systems/siege.js";
 import { forceSummary } from "@/ui/battlePanel.js";
 import { escapeHtml } from "@/ui/html.js";
 
@@ -41,16 +40,9 @@ export interface SiegePanelInput {
 export function showSiegePanel(el: SiegePanelElements, input: SiegePanelInput): void {
   const { state, city, storm } = input;
   const owner = getFaction(state, city.owner);
-  const besieger = city.besiegedBy ? getFaction(state, city.besiegedBy) : undefined;
   const garrison = armyAt(state, city.tile);
 
   el.title.textContent = `Siege of ${city.name}`;
-
-  const turns = `${city.supplies} turn${city.supplies === 1 ? "" : "s"}`;
-  const status = `Supplies: ${city.supplies} of ${maxSupplies(city)} turns, then it surrenders.`;
-  const besiegedBy = besieger
-    ? `Besieged by ${escapeHtml(besieger.name)}.`
-    : "Not under siege.";
 
   const theirs = !input.garrisonKnown
     ? `<section class="side"><h3>The garrison</h3><p class="owner">${escapeHtml(owner?.name ?? "")}</p>
@@ -63,26 +55,19 @@ export function showSiegePanel(el: SiegePanelElements, input: SiegePanelInput): 
       : `<section class="side"><h3>The garrison</h3><p class="owner">${escapeHtml(owner?.name ?? "")}</p>
            <p class="side-note">The city is undefended.</p></section>`;
 
-  const worksLine = worksSummary(city, input.worksPerTurn);
-  const fullOdds = input.atFullWorks && city.siegeWorks < SIEGE.maxWorks
-    ? `<div class="odds odds-${verdict(input.atFullWorks.winChance)}" title="With full siege works the walls add nothing."><strong>${Math.round(input.atFullWorks.winChance * 100)}%</strong><span>with full siege works</span></div>`
-    : "";
-
   const you = getFaction(state, city.besiegedBy ?? "");
   const yours = forceSummary("Your besieging forces", you, input.besiegers,
     storm?.strength.attacker ?? null, []);
 
-  const odds = storm
+  // The big figure is for storming today, so it shows only when that can be ordered.
+  const odds = storm && !input.stormBlocked
     ? `<div class="odds odds-${verdict(storm.winChance)}"><strong>${Math.round(storm.winChance * 100)}%</strong><span>chance to storm the walls now</span></div>`
     : "";
 
   el.body.innerHTML = `
-    <p class="siege-plan">${besiegedBy} ${status}</p>
-    ${worksLine}
     ${odds}
-    ${fullOdds}
-    <div class="sides">${yours}${theirs}</div>
-    ${input.stormBlocked ? `<p class="battle-outcome">${escapeHtml(input.stormBlocked)}</p>` : ""}`;
+    <dl class="siege-facts">${siegeFacts(input)}</dl>
+    <div class="sides">${yours}${theirs}</div>`;
 
   el.storm.disabled = Boolean(input.stormBlocked);
   el.continueSiege.disabled = city.besiegedBy === null;
@@ -94,13 +79,26 @@ export function hideSiegePanel(el: SiegePanelElements): void {
   el.root.hidden = true;
 }
 
-/** The state of the siege works around a walled city, or nothing for a city with no walls. */
-function worksSummary(city: City, perTurn: number): string {
-  if (city.buildings.walls === 0 || !city.besiegedBy) return "";
-  const step = SIEGE.worksSteps[Math.floor(city.siegeWorks)];
-  const pace = city.siegeWorks < SIEGE.maxWorks ? `, +${perTurn.toFixed(1)} a turn` : "";
-  const title = `Storming needs ${city.buildings.walls} of ${SIEGE.maxWorks}. Each point takes ${Math.round(SIEGE.wallWeakeningPerWork * 100)}% off the walls. Lost if the siege ends.`;
-  return `<p class="siege-plan" title="${escapeHtml(title)}">Siege works: ${escapeHtml(step)} (${city.siegeWorks.toFixed(1)} of ${SIEGE.maxWorks}${pace}).</p>`;
+/**
+ * The siege at a glance, a fact to a row: when the city surrenders, the works
+ * around its walls, whether it can be stormed now (or why not), and the odds
+ * once the works are finished.
+ */
+function siegeFacts(input: SiegePanelInput): string {
+  const { city } = input;
+  const turns = `${city.supplies} turn${city.supplies === 1 ? "" : "s"}`;
+  const rows = [city.besiegedBy ? `<dt>Surrenders in</dt><dd>${turns}</dd>` : `<dt>Supplies</dt><dd>${turns}</dd>`];
+  if (city.buildings.walls > 0 && city.besiegedBy) {
+    const step = SIEGE.worksSteps[Math.floor(city.siegeWorks)];
+    const pace = city.siegeWorks < SIEGE.maxWorks ? ` <span class="muted">+${input.worksPerTurn.toFixed(1)} a turn</span>` : "";
+    const title = `Now: ${step}. Storming needs ${city.buildings.walls} of ${SIEGE.maxWorks}. Each point takes ${Math.round(SIEGE.wallWeakeningPerWork * 100)}% off the walls. Lost if the siege ends.`;
+    rows.push(`<dt>Siege works</dt><dd title="${escapeHtml(title)}">${city.siegeWorks.toFixed(1)} / ${SIEGE.maxWorks}${pace}</dd>`);
+  }
+  if (input.stormBlocked) rows.push(`<dt>Storm</dt><dd>${escapeHtml(input.stormBlocked)}</dd>`);
+  if (input.atFullWorks && city.siegeWorks < SIEGE.maxWorks) {
+    rows.push(`<dt title="With full siege works the walls add nothing.">Odds, full works</dt><dd>${Math.round(input.atFullWorks.winChance * 100)}%</dd>`);
+  }
+  return rows.join("");
 }
 
 function verdict(chance: number): string {

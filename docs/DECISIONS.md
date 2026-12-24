@@ -2352,7 +2352,7 @@ in detail, and `npm run levers` covers the economy.
 
 - **One bar along the bottom instead of a side panel and a floating bar.** The selected
   city, army, scout or tile is described on its left; Army / Town tabs over ten fixed
-  slots in the middle (empty slots drawn, so nothing floats); four order buttons on the
+  slots in the middle; four order buttons on the
   right; ◀ Cities ▶ and End turn in the corner. Orders that don't apply are disabled with
   the reason, not hidden, so the buttons don't move about. Building, recruiting and
   retraining stay in the city screen, which the bar's Build / Recruit / Retrain open;
@@ -2539,8 +2539,8 @@ in detail, and `npm run levers` covers the economy.
   faction id, so a faction without one shows its initial and saves are untouched.
 - **A compact city screen, in one column.** The large two-column window left
   most of itself empty. Now ~720 px wide: name between the city arrows,
-  details two to a row, the next level's need, ◀ tax rate ▶ (Make capital
-  beside it), then the tabs as small tiles (art, name, pips, price) with
+  details in one line with the next level's need, ◀ tax rate ▶ (Make capital
+  beside it), then the tabs (Construction as rows, the others as small tiles) with
   everything else in tooltips (income's make-up, land gold, unit stats, why
   something's blocked). The owner and Taxes rows went: it's always the
   player's city, and the selector shows the rate. No governor yet. No
@@ -2548,6 +2548,25 @@ in detail, and `npm run levers` covers the economy.
   screen.
 - **The bottom bar's ends stand taller than its middle**, and its slot cards
   keep a fixed size, centred, instead of stretching across wide screens.
+- **Ledgers, not cards, and one accent for one meaning.** A review of every screen
+  found the same bordered box around everything, gold used for headings, borders,
+  buttons and money alike, and the figures a decision needs in tooltips.
+  - Comparing calls for a table: the Overview's **Cities** tab (idle cities first, as
+    they're the ones that need the player), Construction as rows with what the next
+    level *adds* (`ui/buildingGains.ts`, worked out from the data so it can't go
+    stale), and the battle's losses as win / lose by you / them.
+  - Each stance button carries its own odds, so choosing one needs no clicking through.
+    The siege screen shows the big percentage only when storming is possible.
+  - Gold is for money only; bronze for borders and what's picked; orange for a warning;
+    red and green for bad and good. Panels are walnut brown instead of blue-black.
+    Headings are in Alegreya (`fonts/`, SIL Open Font License), served from the repo so
+    every machine shows the same face. No text under 12 px.
+  - With nothing selected the bar's left, middle and buttons are gone and the map shows
+    there. This replaces "empty slots drawn": rows of empty boxes said nothing. With
+    something selected, orders that don't apply still stay in place, disabled.
+  - Spain, Britannia and Dacia changed colour: Spain was a dark red beside Rome's, Britannia close
+    to Macedon's blue and Dacia to the Seleucids' orange. Colours are stored in the
+    game, so an older save keeps its own.
 
 - **Diplomacy: everyone starts at peace; war starts with an attack.** Until now every
   faction was at war with every other from turn 1, so there was no choosing whom to

@@ -477,6 +477,9 @@ export function buildCity(
  */
 export const WATCHTOWER_SPOT = { x: 0, z: 0, radius: 8 };
 
+/** A tower's size: small enough that cities and armies stand out from it. */
+const WATCHTOWER_SCALE = 0.65;
+
 /**
  * A watchtower: a timber tower on a stone footing with a lookout platform,
  * a roof, and a pennant in its owner's colours, in the middle of its tile.
@@ -498,6 +501,7 @@ export function buildWatchtower(color: string): THREE.Object3D {
   const pennant = box(5, 3, 0.4, mat(color));
   pennant.position.set(2.5, 34, 0);
   g.add(footing, shaft, platform, roof, pole, pennant);
+  g.scale.setScalar(WATCHTOWER_SCALE);
   g.position.set(WATCHTOWER_SPOT.x, 0, WATCHTOWER_SPOT.z);
   return g;
 }

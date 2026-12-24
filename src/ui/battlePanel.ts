@@ -42,14 +42,38 @@ function rangeLabel(low: number, high: number): string {
 }
 
 /** The three stance buttons, each with its chance as a range over the enemy's replies. */
-function stanceButtons(ranges: readonly { low: number; high: number }[], selected: Stance): string {
+function stanceButtons(ranges: readonly { low: number; high: number }[], selected: Stance, of: string): string {
   const buttons = STANCES.map((stance, i) => {
     const r = ranges[i];
     return `<button type="button" class="stance${stance === selected ? " stance-selected" : ""}" data-stance="${stance}" aria-pressed="${stance === selected}" title="${escapeHtml(STANCE_TIPS[stance])}">
-      <span class="stance-name">${STANCE_NAMES[stance]}</span><span class="stance-odds">${rangeLabel(r.low, r.high)}</span>
+      <span class="stance-name">${STANCE_NAMES[stance]}</span><span class="stance-odds odds-${verdictOf((r.low + r.high) / 2)}">${rangeLabel(r.low, r.high)}</span>
     </button>`;
   }).join("");
-  return `<div class="stances" role="group" aria-label="Stance" title="Their stance is hidden until the battle: each range runs from their best reply to their worst.">${buttons}</div>`;
+  return `<div class="stances" role="group" aria-label="Stance" title="${of}, estimated by fighting it out ${COMBAT.previewBattles} times. Their stance is hidden until the battle: each range runs from their best reply to their worst.">${buttons}</div>`;
+}
+
+/** The chance on its own, for a preview with no stances to pick from. */
+function plainOdds(chance: number, of: string): string {
+  return `<div class="odds odds-${verdictOf(chance)}"><strong>${Math.round(chance * 100)}%</strong><span>${of.toLowerCase()}</span></div>`;
+}
+
+/** How good a chance is, for its colour. */
+function verdictOf(chance: number): "good" | "even" | "poor" {
+  return chance >= 0.65 ? "good" : chance >= 0.35 ? "even" : "poor";
+}
+
+/** Likely losses either way, a row for each outcome: what you lose, and what they lose. */
+function outcomeTable(rows: readonly { outcome: string; you: string; they: string }[]): string {
+  return `
+    <table class="outcomes">
+      <thead><tr><td></td><th scope="col">You lose</th><th scope="col">They lose</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${r.outcome}</th><td>${escapeHtml(r.you)}</td><td>${escapeHtml(r.they)}</td></tr>`).join("")}</tbody>
+    </table>`;
+}
+
+/** A beaten side's losses: how many fall as it flees, or all of it if it has nowhere to go. */
+function beatenLosses(canFlee: boolean, losses: number, total: number): string {
+  return canFlee ? `${formatNumber(losses)}, flee` : `All ${formatNumber(total)}`;
 }
 
 /**
@@ -70,10 +94,6 @@ export function showBattlePanel(
   const rows = preview.byStance;
   const odds: BattleOdds = rows ? averageOdds(rows[STANCES.indexOf(stance)]) : preview;
   const ranges = rows ? rows.map((row) => oddsRange(row.map((o) => o.winChance))) : null;
-  const chosen = ranges ? ranges[STANCES.indexOf(stance)] : { low: preview.winChance, high: preview.winChance };
-  const chance = Math.round(odds.winChance * 100);
-  const verdict = chance >= 65 ? "good" : chance >= 35 ? "even" : "poor";
-
   el.title.textContent = preview.cityAtStake ? `Storming ${preview.cityAtStake}` : `Battle ${preview.place}`;
 
   const yourNotes = [
@@ -86,34 +106,30 @@ export function showBattlePanel(
     preview.cityBonus > 0 ? `City walls +${Math.round(preview.cityBonus * 100)}%` : "",
   ].filter(Boolean);
 
-  const theirs = regimentTotal(preview.defenders);
-  const outcome = preview.cityAtStake
-    ? `take ${escapeHtml(preview.cityAtStake)}`
-    : preview.defendersCanFlee
-      ? `they flee, losing about ${formatNumber(odds.defenderLossesIfBeaten)} of ${formatNumber(theirs)}`
-      : "destroy their army: with nowhere to flee, they fight to the last";
-  const win = `If you win, you'll likely lose about ${formatNumber(odds.lossesIfWin)} soldiers and ${outcome}.`;
-  const lose = preview.attackersCanFlee
-    ? `If you lose, your army flees, losing about ${formatNumber(odds.lossesIfBeaten)} of ${formatNumber(regimentTotal(preview.attackers))}; they lose about ${formatNumber(odds.defenderLossesIfHold)}.`
-    : `If you lose, all ${formatNumber(regimentTotal(preview.attackers))} of your attacking soldiers fall: with nowhere to flee, they fight to the last. They lose about ${formatNumber(odds.defenderLossesIfHold)}.`;
+  const outcomes = outcomeTable([
+    {
+      outcome: "Win",
+      you: formatNumber(odds.lossesIfWin),
+      they: preview.cityAtStake ? "The city" : beatenLosses(preview.defendersCanFlee, odds.defenderLossesIfBeaten, regimentTotal(preview.defenders)),
+    },
+    {
+      outcome: "Lose",
+      you: beatenLosses(preview.attackersCanFlee, odds.lossesIfBeaten, regimentTotal(preview.attackers)),
+      they: formatNumber(odds.defenderLossesIfHold),
+    },
+  ]);
 
-  const mayWithdraw = options.stood
-    ? `<p class="battle-outcome">They stand and fight. Pick your stance: theirs is hidden until the battle.</p>`
-    : preview.defendersMayWithdraw
+  const mayWithdraw = !options.stood && preview.defendersMayWithdraw
       ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn, which it starts with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left you can follow.">They may withdraw.</p>`
       : "";
 
   el.body.innerHTML = `
-    ${ranges ? stanceButtons(ranges, stance) : ""}
-    <div class="odds odds-${verdict}">
-      <strong>${rangeLabel(chosen.low, chosen.high)}</strong>
-      <span title="Estimated by fighting the battle out ${COMBAT.previewBattles} times for each of their replies">estimated chance of victory</span>
-    </div>
+    ${ranges ? stanceButtons(ranges, stance, "Chance of victory") : plainOdds(preview.winChance, "Chance of victory")}
     <div class="sides">
       ${forceSummary("Your forces", attacker, preview.attackers, preview.strength.attacker, yourNotes)}
       ${forceSummary(preview.cityAtStake ? "The garrison" : "Their forces", defender, preview.defenders, preview.strength.defender, theirNotes)}
     </div>
-    <p class="battle-outcome">${win} ${lose}</p>
+    ${outcomes}
     ${mayWithdraw}
     ${warWarning(state, ownerOfAttack(state, preview), preview.defender.owner)}`;
 
@@ -162,36 +178,27 @@ export function showDefencePanel(
   const column = (j: number) => rows!.map((row) => row[j]);
   const odds: BattleOdds = rows ? averageOdds(column(STANCES.indexOf(stance))) : preview;
   const ranges = rows ? STANCES.map((_, j) => oddsRange(column(j).map((o) => 1 - o.winChance))) : null;
-  const chosen = ranges ? ranges[STANCES.indexOf(stance)] : { low: 1 - preview.winChance, high: 1 - preview.winChance };
-  const chance = Math.round((1 - odds.winChance) * 100);
-  const verdict = chance >= 65 ? "good" : chance >= 35 ? "even" : "poor";
-
   el.title.textContent = `Attack by ${attacker?.shortName ?? "the enemy"} ${preview.place}`;
   const theirNotes = [preview.armies > 1 ? `${preview.armies} armies attacking together` : ""].filter(Boolean);
   const yourNotes = [
     preview.defendingArmies > 1 ? `${preview.defendingArmies} armies defending together` : "",
     preview.terrainBonus > 0 ? `Terrain +${Math.round(preview.terrainBonus * 100)}%` : "",
   ].filter(Boolean);
-  const yours = regimentTotal(preview.defenders);
-  const hold = `If you hold, you'll likely lose about ${formatNumber(odds.defenderLossesIfHold)} soldiers.`;
-  const lose = preview.defendersCanFlee
-    ? `If you're beaten, your army flees, losing about ${formatNumber(odds.defenderLossesIfBeaten)} of ${formatNumber(yours)}.`
-    : `If you're beaten, all ${formatNumber(yours)} fall: with nowhere to flee, they fight to the last.`;
+  const outcomes = outcomeTable([
+    { outcome: "Hold", you: formatNumber(odds.defenderLossesIfHold), they: beatenLosses(preview.attackersCanFlee, odds.lossesIfBeaten, regimentTotal(preview.attackers)) },
+    { outcome: "Beaten", you: beatenLosses(preview.defendersCanFlee, odds.defenderLossesIfBeaten, regimentTotal(preview.defenders)), they: formatNumber(odds.lossesIfWin) },
+  ]);
   const withdraw = fallBack !== null
-    ? `<p class="battle-outcome" title="Once until your next turn. With movement left, they can follow and force a battle.">Withdraw: fall back ${escapeHtml(fallBack)}, losing nothing. They may follow. Next turn: ${Math.round(COMBAT.withdrawMovement * 100)}% movement.</p>`
+    ? `<p class="battle-outcome" title="Once until your next turn. With movement left, they can follow and force a battle.">Withdraw: ${escapeHtml(fallBack)}, no losses, ${Math.round(COMBAT.withdrawMovement * 100)}% movement next turn.</p>`
     : "";
 
   el.body.innerHTML = `
-    ${ranges ? stanceButtons(ranges, stance) : ""}
-    <div class="odds odds-${verdict}">
-      <strong>${rangeLabel(chosen.low, chosen.high)}</strong>
-      <span title="Estimated by fighting the battle out ${COMBAT.previewBattles} times for each of their stances">estimated chance of holding</span>
-    </div>
+    ${ranges ? stanceButtons(ranges, stance, "Chance of holding") : plainOdds(1 - preview.winChance, "Chance of holding")}
     <div class="sides">
       ${forceSummary("The attackers", attacker, preview.attackers, preview.strength.attacker, theirNotes)}
       ${forceSummary("Your forces", defender, preview.defenders, preview.strength.defender, yourNotes)}
     </div>
-    <p class="battle-outcome">${hold} ${lose}</p>
+    ${outcomes}
     ${withdraw}`;
 
   el.root.hidden = false;

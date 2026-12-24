@@ -23,33 +23,37 @@ import { placeName } from "@/systems/combat.js";
 import { scoutsOf } from "@/systems/scouts.js";
 import { keyCitiesCount, keyCitiesHeld, rivalsCount, rivalsStanding } from "@/systems/victory.js";
 import { alliesOf, tradePartnersOf, warsOf } from "@/systems/diplomacy.js";
+import { factionShieldSvg } from "@/render/emblems.js";
+import { citiesTable, DEFAULT_CITY_SORT, type CitySort } from "@/ui/citiesTable.js";
 import { standing } from "@/ui/dock.js";
 import { escapeHtml, signed } from "@/ui/html.js";
 
-/** The Overview window's tabs: every faction side by side, the player's own money, and the game itself (saves, settings). */
-export type OverviewTab = "factions" | "treasury" | "game";
+/** The Overview window's tabs: every faction side by side, the player's own cities and money, and the game itself (saves, settings). */
+export type OverviewTab = "factions" | "cities" | "treasury" | "game";
 
 const TABS: { id: OverviewTab; label: string }[] = [
   { id: "factions", label: "Factions" },
+  { id: "cities", label: "Cities" },
   { id: "treasury", label: "Treasury" },
   { id: "game", label: "Game" },
 ];
 
 /**
  * The Overview window, opened from the bottom bar (or with O): a header with
- * its tabs and a close button, over the chosen tab. The Treasury tab is
+ * its tabs and a close button, over the chosen tab. The Cities and Treasury tabs are
  * offered only while the player has a faction to count. The Game tab's body
  * (`gameTab`, from `ui/saveMenu.ts`) is drawn by the caller, which keeps it
  * from re-reading every save on each step of an AI turn.
  */
-export function renderOverview(ctx: GameContext, state: GameState, humanId: FactionId | null, tab: OverviewTab, gameTab: string): string {
-  const tabs = TABS.filter((t) => t.id !== "treasury" || humanId !== null);
+export function renderOverview(ctx: GameContext, state: GameState, humanId: FactionId | null, tab: OverviewTab, gameTab: string, citySort: CitySort = DEFAULT_CITY_SORT): string {
+  const tabs = TABS.filter((t) => (t.id !== "treasury" && t.id !== "cities") || humanId !== null);
   const shown = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
   const tabButtons = tabs
     .map((t) => `<button type="button" role="tab" class="city-tab" data-overview-tab="${t.id}" aria-selected="${t.id === shown}">${t.label}</button>`)
     .join("");
   const body =
     shown === "game" ? `<div class="game-tab">${gameTab}</div>`
+    : shown === "cities" && humanId ? citiesTable(ctx, state, humanId, citySort)
     : shown === "treasury" && humanId ? moneyBreakdown(ctx, state, humanId)
     : factionTable(state, humanId);
   return `
@@ -75,11 +79,13 @@ function relationsOf(state: GameState, factionId: FactionId): string {
   return lines.length > 0 ? lines.join(" ") : "At peace with all.";
 }
 
-/** A short campaign's cell for a faction: its rivals still standing, or a mark once all have fallen. */
+/** A short campaign's cell for a faction: the shields of its rivals still standing, or a mark once all have fallen. */
 function goalCell(state: GameState, faction: Faction): string {
   if (!faction.alive) return "";
   const standingRivals = rivalsStanding(state, faction.id);
-  return standingRivals.length === 0 ? "★" : escapeHtml(standingRivals.map((f) => f.shortName).join(", "));
+  return standingRivals.length === 0
+    ? "★"
+    : standingRivals.map((f) => `<span class="rival" role="img" aria-label="${escapeHtml(f.shortName)}" title="${escapeHtml(f.shortName)}">${factionShieldSvg(f.id, f.color, f.shortName.charAt(0))}</span>`).join("");
 }
 
 /**
@@ -97,18 +103,19 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
     const alive = faction.alive;
     const held = alive && keysInPlay ? keyCitiesHeld(state, faction.id) : 0;
     const soldiers = allArmiesOf(state, faction.id).reduce((sum, a) => sum + armySoldiers(a), 0);
+    const stance = alive && humanId && faction.id !== humanId ? standing(state, humanId, faction.id) : "";
     const classes = [faction.id === current.id ? "current" : "", alive ? "" : "defeated"].filter(Boolean).join(" ");
     return `
       <tr${classes ? ` class="${classes}"` : ""}${faction.id === current.id ? ' aria-current="true"' : ""}>
         <th scope="row" title="${escapeHtml(faction.name)}">
           <span class="swatch" style="background: ${escapeHtml(faction.color)}"></span>${escapeHtml(faction.shortName)}${faction.id === humanId ? ' <span class="you">(you)</span>' : ""}
         </th>
+        <td class="relation${stance.startsWith("War") ? " war" : stance.startsWith("Ally") ? " ally" : ""}" title="${escapeHtml(alive ? relationsOf(state, faction.id) : "")}">${escapeHtml(stance)}</td>
         <td class="keys">${rivalsInPlay ? goalCell(state, faction) : held > 0 ? `★${held}` : ""}</td>
         <td>${alive ? citiesOf(state, faction.id).length : ""}</td>
         <td>${alive ? formatCompact(factionPopulation(state, faction.id)) : ""}</td>
         <td>${alive ? formatCompact(soldiers) : ""}</td>
         <td class="gold">${alive ? formatCompact(faction.gold) : ""}</td>
-        <td class="relation" title="${escapeHtml(alive ? relationsOf(state, faction.id) : "")}">${alive && humanId && faction.id !== humanId ? escapeHtml(standing(state, humanId, faction.id)) : ""}</td>
       </tr>`;
   }).join("");
   const keysTitle = rivalsInPlay
@@ -119,12 +126,12 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
       <thead>
         <tr>
           <th scope="col">Faction</th>
+          <th scope="col" class="relation" title="Where each faction stands with you. Hover a row for its wars and pacts.">You</th>
           <th scope="col" title="${escapeHtml(keysTitle)}">${rivalsInPlay ? "Rivals" : "Key"}</th>
           <th scope="col">Cities</th>
           <th scope="col" title="Total population">People</th>
           <th scope="col" title="Soldiers under arms">Soldiers</th>
           <th scope="col" title="Treasury (gold)">Gold</th>
-          <th scope="col" title="Where each faction stands with you. Hover a row for its wars and pacts.">You</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
