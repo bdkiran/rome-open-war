@@ -2273,9 +2273,14 @@ in detail, and `npm run levers` covers the economy.
   - *Not solved:* the late hoard is smaller, not gone, and the AI fields more militia early.
     A regiment's lost taxes doubled, but so did its price, so militia are as good a deal as
     before.
-  - *The strongest lever measured* (8 games a variant, citizens' gold at 8): level-2 / 3 buildings at
-    ×3 / ×6 of the old costs, with level 1 and training at the old price and upkeep ×1.5,
-    left 4,024 at turn 150, with militia 27% of soldiers at turn 50 and as many attacks.
+  - *Turned down: much dearer upgrades.* On top of the ×2, level 1 / 2 / 3 of every building
+    at ×1 / ×3 / ×6 of the old costs left 4,009 at turn 150 (16 games), but half as many
+    level-3 cities at turn 100 (22, from 40): too stark, and it only delays the hoard.
+  - *Why the hoard forms* (12 games on the ×2): cities run out of levels. By turn 150, 97%
+    are level 3, and AIs with more gold than everything left to build in their cities would
+    cost hold 84% of all AI gold. Level 3 also has no people limit but the land, so income
+    triples from turn 100 to 150. More city levels, with a limit on level 3, is the idea to
+    try; the player chose to ship the ×2 alone for now.
   - *Shortening the level-3 port's range* (40 to 20) barely cut trade: big cities still have
     enough partners in reach. With dear buildings trade needed no cut, since level-3 ports
     come later.
