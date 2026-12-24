@@ -50,12 +50,20 @@ export const ORDER = {
    * starts at `start` people (at levels 1 and 2, what the next level needs)
    * and grows evenly to `worst` at `worstAt` (the level's limit), no further.
    * Raising the government clears it until the city fills its new level.
-   * Level 3 has no limit, so its own numbers: −1 per 1,500 people past 30,000.
+   * Level 3 has no limit, so its own numbers: −1 per 1,000 people past 20,000.
+   * It costs people as well as order. Never enough to take a city below `start`,
+   * so it can't lose the people its next level needs.
    */
   squalor: {
-    start: [0, LEVEL_POPULATION[2], LEVEL_POPULATION[3], 30000],
-    worstAt: [0, LEVEL_POPULATION_LIMIT[1], LEVEL_POPULATION_LIMIT[2], 60000],
+    start: [0, LEVEL_POPULATION[2], LEVEL_POPULATION[3], 20000],
+    worstAt: [0, LEVEL_POPULATION_LIMIT[1], LEVEL_POPULATION_LIMIT[2], 40000],
     worst: [0, -10, -15, -20],
+    /**
+     * Share of a city's people lost each turn at its worst squalor, by tax rate,
+     * from none where squalor starts. Set against growth: a crowded city levels
+     * off where the two meet, and shrinks to a lower size when it's taxed high.
+     */
+    peopleLost: { low: 0.01, normal: 0.02, high: 0.04 } as Record<TaxRate, number>,
   },
   /** A revolt the garrison put down cows the city: so many points, fading evenly over so many turns. */
   cowed: { points: 20, fadeTurns: 10 },

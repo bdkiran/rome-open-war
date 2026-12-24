@@ -439,7 +439,7 @@ panel. It trades gold for growth:
 | Normal   | ×1          | ×1                |
 | High     | ×1.5        | ×0.5              |
 
-High taxes slow a city's growth but never make it shrink, and they cost so
+High taxes slow a city's growth, make a crowded one shrink (see Squalor), and cost so
 much public order that on their own they put a city in Unrest: it must be
 held by a garrison or a temple, and a big city by both. A captured city goes
 back to normal taxes.
@@ -469,9 +469,14 @@ that turn, the conquest's −30 among them.
 the people for its next level and worsens evenly to its worst at the level's
 limit: from 6,000 to 8,000 people at level 1 (down to −10), from 15,000 to
 20,000 at level 2 (−15). Raising the government clears it until the city fills
-its new level. Level 3 has no limit: −1 per 1,500 people beyond 30,000, at
-most −20. A **temple** is the other answer: paid for once, where a garrison
-costs upkeep every turn.
+its new level. Level 3 has no limit: −1 per 1,000 people beyond 20,000, down
+to −20 at 40,000.
+
+Squalor also costs the city people each turn, from none where it starts to 2% of
+them at its worst: 1% under low taxes, 4% under high. A crowded city levels off
+where that meets its growth, and shrinks if it's taxed high, but never below
+the people its next level needs. A **temple** answers the lost order, not the
+lost people: paid for once, where a garrison costs upkeep every turn.
 
 | Order | Band | Effect |
 |---|---|---|

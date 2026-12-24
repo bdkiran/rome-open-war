@@ -19,11 +19,11 @@ import { BUILDING_EFFECTS, LEVEL_POPULATION_LIMIT } from "@/data/buildings.js";
 import { ECONOMY, TAX_RATES } from "@/data/economy.js";
 import { GAME_SETUP } from "@/data/gameSetup.js";
 import { MERCENARIES } from "@/data/units.js";
-import { orderBand, orderBandEffect } from "@/data/order.js";
+import { ORDER, orderBand, orderBandEffect } from "@/data/order.js";
 import { isRebels } from "@/data/rebels.js";
 import { TRADE } from "@/data/trade.js";
 import { maxSupplies } from "@/systems/siege.js";
-import { cityOrder, type OrderAssumptions } from "@/systems/order.js";
+import { cityOrder, squalorShare, type OrderAssumptions } from "@/systems/order.js";
 import { TERRAIN } from "@/data/terrain.js";
 import type { ScenarioCity } from "@/data/scenarios/types.js";
 import { cheapestPath } from "@/systems/pathfinding.js";
@@ -233,7 +233,9 @@ export interface CityStats {
   baseGrowthRate: number;
   /** The base rate after the city's tax rate. */
   growthRate: number;
-  /** People gained (or lost, if over capacity) next turn. */
+  /** Share of its people squalor costs it each turn, more under high taxes. */
+  squalorLoss: number;
+  /** People gained next turn, or lost, if over capacity or to squalor. */
   growth: number;
   /** Gold added to the owner's treasury each turn (before any siege stops it). */
   gold: number;
@@ -292,9 +294,10 @@ export function cityStats(ctx: GameContext, state: GameState, city: City, assume
   const farms = BUILDING_EFFECTS.farmsGrowth[city.buildings.farms];
   const port = BUILDING_EFFECTS.portGrowth[city.buildings.port] * seaShare(state, city);
   const orderEffect = orderBandEffect(orderBand(cityOrder(ctx, state, city, assume).total));
-  const growthRate = baseGrowthRate * tax.growth * orderEffect.growth * (1 + farms + port);
   const levelLimit = LEVEL_POPULATION_LIMIT[city.buildings.government];
   const fedCapacity = Math.min(capacity, levelLimit);
+  const growthRate = baseGrowthRate * tax.growth * orderEffect.growth * (1 + farms + port);
+  const squalorLoss = ORDER.squalor.peopleLost[city.taxRate] * squalorShare(city.buildings.government, city.population);
   const base = ECONOMY.cityBaseGold;
   const people = Math.round((city.population / 1000) * ECONOMY.goldPer1000People);
   const mine = mineable * BUILDING_EFFECTS.mineGoldPerTile[city.buildings.mine];
@@ -311,7 +314,8 @@ export function cityStats(ctx: GameContext, state: GameState, city: City, assume
     limitedByLevel: levelLimit < capacity,
     baseGrowthRate,
     growthRate,
-    growth: populationGrowth(city.population, fedCapacity, growthRate),
+    squalorLoss,
+    growth: populationGrowth(city.population, fedCapacity, growthRate) - Math.round(city.population * squalorLoss),
     gold: total,
     income: { base, people, mine, farms: farmGold, port: portGold, subtotal, trade, taxes: tax.gold, tradeMarket, order: orderEffect.gold, total },
   };

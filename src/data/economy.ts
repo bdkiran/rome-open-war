@@ -29,7 +29,8 @@ export type TaxRate = "low" | "normal" | "high";
 /**
  * Each city's tax rate trades gold for growth. `gold` scales everything the
  * city pays into the treasury; `growth` scales its population growth rate
- * (so high taxes slow a city down, but never make it shrink).
+ * (so high taxes slow a city down; they make it shrink only through squalor,
+ * see ORDER.squalor).
  */
 export const TAX_RATES: Record<TaxRate, { name: string; gold: number; growth: number }> = {
   low: { name: "Low", gold: 0.6, growth: 1.5 },
