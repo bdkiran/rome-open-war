@@ -956,13 +956,14 @@ export function governmentToSave(state: GameState, factionId: FactionId): City |
 }
 
 function constructionAction(ctx: GameContext, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
-  if (plan.relief) return null; // at war for a city: every coin goes to the army
   const gold = getFaction(state, factionId)?.gold ?? 0;
+  // At war for a city, the army's gold comes first, and only the rest is built with.
+  const reserve = plan.relief ? AI.siegeReserve : AI.buildReserve;
 
   const saving = governmentToSave(state, factionId);
   if (saving) {
     const cost = nextLevel(saving, "government")!.def.cost;
-    const affordable = gold >= cost + AI.buildReserve && canBuild(state, factionId, saving.id, "government").ok;
+    const affordable = gold >= cost + reserve && canBuild(state, factionId, saving.id, "government").ok;
     return affordable ? { type: "build", cityId: saving.id, building: "government" } : null;
   }
 
@@ -971,7 +972,7 @@ function constructionAction(ctx: GameContext, state: GameState, factionId: Facti
     const threatened = enemyRegimentsNear(ctx, state, factionId, city.tile) > 0;
     for (const building of aiBuildOrder(ctx, state, city.id, threatened)) {
       const next = nextLevel(city, building);
-      if (!next || gold < next.def.cost + AI.buildReserve) continue;
+      if (!next || gold < next.def.cost + reserve) continue;
       if (canBuild(state, factionId, city.id, building).ok) return { type: "build", cityId: city.id, building };
     }
   }

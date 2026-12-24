@@ -6,6 +6,7 @@ import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { citiesOf, currentFaction, type Army, type GameState, type Regiment } from "@/core/state.js";
 import { governmentToSave, nextAction } from "@/ai/ai.js";
+import { AI } from "@/data/ai.js";
 import { BUILDINGS, LEVEL_POPULATION } from "@/data/buildings.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { regimentSize } from "@/data/units.js";
@@ -102,5 +103,34 @@ describe("saving for a government building", () => {
     assert.equal(governmentToSave(small, CARTHAGE), null);
     const queued = { ...state, cities: { ...state.cities, [cityId]: { ...city, constructionQueue: [{ building: "government" as const, level: 2, turnsLeft: 4, cost: FORUM }] } } };
     assert.equal(governmentToSave(queued, CARTHAGE), null);
+  });
+});
+
+describe("building while one of its cities is besieged", () => {
+  /** Carthage with this much gold, a full garrison everywhere, and one city besieged. */
+  function besieged(gold: number): { state: GameState; cityId: string } {
+    const state = garrisoned(ready(gold).state, 10);
+    const city = citiesOf(state, CARTHAGE).find((c) => !c.isCapital)!;
+    const tile = ctx.topology.neighbors(city.tile).find((t) => state.tiles[t].terrain !== "water" && !Object.values(state.armies).some((a) => a.tile === t))!;
+    const besieger: Army = {
+      id: "besieger", owner: "numidia", tile, destination: null,
+      regiments: Array.from({ length: 10 }, (_, i) => ({ id: `b${i}`, unit: "spearmen", tier: 1, soldiers: regimentSize("spearmen"), experience: 0, movementLeft: 0, pinned: false })),
+    };
+    const cities = { ...state.cities, [city.id]: { ...city, besiegedBy: besieger.id } };
+    return { state: { ...state, cities, armies: { ...state.armies, besieger } }, cityId: city.id };
+  }
+  const built = (gold: number) => {
+    const { state, cityId } = besieged(gold);
+    return playTurn(state).flatMap((a) => (a.type === "build" ? [a.cityId === cityId ? "besieged" : "other"] : []));
+  };
+
+  it("builds in its other cities with what's above the army's reserve", () => {
+    const cities = built(AI.siegeReserve * 5);
+    assert.ok(cities.includes("other"));
+    assert.ok(!cities.includes("besieged"));
+  });
+
+  it("keeps the reserve for the army", () => {
+    assert.deepEqual(built(AI.siegeReserve), []);
   });
 });

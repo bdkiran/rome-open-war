@@ -924,8 +924,8 @@ A battle is fought in **rounds**:
    so a battle without missile troops starts in melee. Arrows and javelins
    ignore armor, which is why archers beat armored swordsmen. Horsemen close
    fast: only the first round reaches them, at half effect. **Shields** block
-   their share of missiles: skirmishers' block 80%. Spearmen raise theirs
-   only in Skirmish (33%), so archers wear them down otherwise.
+   their share of missiles: skirmishers' block 72%. Spearmen raise theirs
+   only in Skirmish (23%), so archers wear them down otherwise.
 2. **Melee.** Then every regiment fights each round, killing soldiers by its
    attack over the target's armor. A unit adds its bonus against **mounted**
    units (spearmen) or units on **foot** (cavalry). The **armor-piercing**
@@ -975,7 +975,7 @@ from its own city falls back inside its walls.
 The defender gets its terrain's defense bonus (forest +7.5%, hills +11.25%,
 mountains +18.75%), plus 10% in a city and its walls (+15%, +30% or +50%).
 They're all added, so a hill city with stone walls defends at
-15% + 10% + 30% = +55%. The defenders deal that much more and take that much
+11.25% + 10% + 30% = +51.25%. The defenders deal that much more and take that much
 less, so +50% makes a garrison fight like one half as big again.
 
 **Joint battles.** Every army on a tile next to the attacker or the
