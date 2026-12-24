@@ -174,7 +174,7 @@ function cityDetails(input: InfoPanelInput, city: City): string {
     ? "None"
     : besieged
       ? "None while besieged"
-      : `${formatPercent(stats.growthRate)} <span class="muted">(${signed(stats.growth)})</span>`;
+      : `${formatPercent(stats.growth / Math.max(1, city.population))} <span class="muted">(${signed(stats.growth)})</span>`;
 
   // What it takes to advance the city.
   const nextGov = nextLevel(city, "government");
