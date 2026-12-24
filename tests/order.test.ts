@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { armyAt, citiesOf, type City, type GameState, type Regiment } from "@/core/state.js";
+import type { TaxRate } from "@/data/economy.js";
 import { ORDER, orderBand } from "@/data/order.js";
 import { REBELS } from "@/data/rebels.js";
 import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
@@ -181,7 +182,7 @@ describe("squalor", () => {
       assert.equal(squalorMalus(level, limit), worst, "its worst at the limit");
     }
     assert.equal(squalorMalus(3, ORDER.squalor.start[3]), 0);
-    assert.equal(squalorMalus(3, ORDER.squalor.start[3] + 1500), -1, "−1 per 1,500 people at level 3");
+    assert.equal(squalorMalus(3, ORDER.squalor.start[3] + 1000), -1, "−1 per 1,000 people at level 3");
     assert.equal(squalorMalus(3, 200_000), ORDER.squalor.worst[3], "and no worse than its cap");
   });
 
@@ -217,6 +218,44 @@ describe("squalor", () => {
     assert.equal(orderBand(cityOrder(ctx, templed, templed.cities[capua.id]).total), "unrest", "a temple alone");
     const held = withCity(garrisoned(templed, capua, 7), capua, {});
     assert.equal(orderBand(cityOrder(ctx, held, held.cities[capua.id]).total), "uneasy", "a temple and 7 regiments");
+  });
+});
+
+describe("squalor and people", () => {
+  const { ctx, state: start } = newGame();
+  /** The city whose land feeds the most people, so its land isn't what stops it. */
+  const land = (c: City) => cityStats(ctx, start, c).landCapacity;
+  const city = Object.values(start.cities).reduce((best, c) => (land(c) > land(best) ? c : best));
+  const RATES = ["low", "normal", "high"] as const;
+  const stats = (level: number, population: number, taxRate: TaxRate) => {
+    const buildings = { ...city.buildings, government: level, temple: 3 };
+    const state = withCity(start, city, { population, taxRate, conqueredOn: null, buildings });
+    return cityStats(ctx, state, state.cities[city.id]);
+  };
+
+  it("costs a city that has outgrown its level people, at every level, and more the higher its taxes", () => {
+    for (const level of [1, 2, 3]) {
+      const from = ORDER.squalor.start[level];
+      const worst = ORDER.squalor.worstAt[level];
+      for (const rate of RATES) {
+        assert.equal(stats(level, from, rate).squalorLoss, 0);
+        assert.equal(stats(level, (from + worst) / 2, rate).squalorLoss, ORDER.squalor.peopleLost[rate] / 2);
+        assert.equal(stats(level, worst * 2, rate).squalorLoss, ORDER.squalor.peopleLost[rate], "no worse than its worst");
+      }
+      const [low, normal, high] = RATES.map((rate) => stats(level, worst, rate).growth);
+      assert.ok(low > normal && normal > high, `level ${level}`);
+      assert.ok(high < 0, `a level-${level} city at its worst shrinks under high taxes`);
+    }
+  });
+
+  it("never takes a city below the people its next level needs, and clears when it's raised", () => {
+    for (const level of [1, 2]) {
+      assert.equal(ORDER.squalor.start[level], LEVEL_POPULATION[level + 1]);
+      let population: number = LEVEL_POPULATION_LIMIT[level];
+      for (let i = 0; i < 200; i++) population += stats(level, population, "high").growth;
+      assert.ok(population >= LEVEL_POPULATION[level + 1], `level ${level} settles at ${population}`);
+      assert.equal(stats(level + 1, LEVEL_POPULATION[level + 1], "high").squalorLoss, 0);
+    }
   });
 });
 
