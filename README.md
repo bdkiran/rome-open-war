@@ -1268,13 +1268,15 @@ to expect from them:
   refill, and march on the enemy
   city that's cheapest to take. **They gang up on the leader:** the faction
   holding the most cities (6 or more, strictly the most), you included,
-  has its cities count as half as hard to take. They besiege it and wait for
-  it to surrender or for good odds to storm it once their siege works allow,
+  has its cities count as half as hard to take. A faction campaigns against
+  one more city for every 4 it holds, each army marching on the nearest.
+  They besiege it and wait for it to surrender or for good odds to storm it once their siege works allow,
   and once they're camped outside a city they stick with it.
 - **They defend their cities hard.** When one is besieged, they raise taxes,
   train a relief force suited to the besiegers (hiring mercenaries when the
   muster city can't train), and march every field
-  army to it. The garrison sallies at even odds, attacks at poor odds once
+  army within 12 tiles to it, while the others carry on with their campaigns.
+  The garrison sallies at even odds, attacks at poor odds once
   surrender is two turns away, and makes a **last stand** at any odds on its
   final turn of supplies.
 - **Their generals don't die with a city that can't hold.** When an enemy army

@@ -174,6 +174,17 @@ export const AI = {
   /** ...and only while upkeep is under this share of income. */
   extraMusterUpkeepShare: 0.3,
   /**
+   * A faction campaigns against its cheapest target city, and one more for every
+   * this many cities it holds: with a single target, an empire of 20 cities sent
+   * all its armies at one city, like a faction of three. Swept in docs/DECISIONS.md.
+   */
+  citiesPerFront: 4,
+  /**
+   * When one of its cities is besieged, the armies within this many tiles come to
+   * its relief. The others carry on: one siege used to call back every army.
+   */
+  reliefRadius: 12,
+  /**
    * Watchtowers the AI builds in the region of each city that borders
    * another faction's land. Its own limit: the game has none.
    */

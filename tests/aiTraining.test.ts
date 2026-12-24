@@ -67,7 +67,7 @@ describe("the cities a rich AI raises more armies in", () => {
     const state = { ...start, armies: {}, cities: all, factions: start.factions.map((f) => (f.id === "arverni" ? { ...f, gold } : f)) };
     return { state, target, muster: all[own[0].id] };
   }
-  const extra = ({ state, target, muster }: ReturnType<typeof gauls>) => extraMusters(ctx, state, "arverni", target, muster);
+  const extra = ({ state, target, muster }: ReturnType<typeof gauls>) => extraMusters(ctx, state, "arverni", [target], muster);
 
   it("are one for every few it holds, the nearest to the target first, besides the muster city", () => {
     const world = gauls(AI.extraMusterGold);

@@ -13,6 +13,7 @@ import {
   type GameState,
 } from "@/core/state.js";
 import { AI } from "@/data/ai.js";
+import type { TileId } from "@/map/topology.js";
 import { isRebels } from "@/data/rebels.js";
 import { ARMY_RULES, LINE_UNITS, regimentSize, UNIT_TYPES, type UnitType, UNITS } from "@/data/units.js";
 import { sideStrength, type Troops } from "@/systems/combat.js";
@@ -29,6 +30,8 @@ export interface Assessment {
   garrisonNeed: Map<CityId, number>;
   /** The enemy city we're campaigning against, if any. */
   target: City | null;
+  /** Every city it campaigns against at once, the target first. */
+  fronts: City[];
   /** Where field armies gather: our city nearest the target with a unit building and the people to train, or simply the nearest. */
   muster: City | null;
   /**
@@ -93,6 +96,7 @@ export function assess(
   return {
     garrisonNeed,
     target: chosen.target,
+    fronts: chosen.fronts,
     muster: chosen.muster ?? prospected?.muster ?? null,
     relief: findRelief(ctx, state, factionId),
     foes,
@@ -259,18 +263,21 @@ export function enemyRegimentsNear(ctx: GameContext, state: GameState, factionId
  * field armies are already standing next to, comes before any other. Without
  * this, the garrison it sees on arrival (hidden by fog until then) made some
  * other city look cheaper, and its armies wandered off before laying siege.
+ *
+ * The fronts are the target and the next in the same order: one more for every
+ * AI.citiesPerFront cities held.
  */
 function chooseTarget(
   ctx: GameContext,
   state: GameState,
   factionId: FactionId,
   foes: ReadonlySet<FactionId>,
-): { target: City | null; muster: City | null } {
+): { target: City | null; muster: City | null; fronts: City[] } {
   const own = citiesOf(state, factionId);
   const land = landmasses(ctx, state.tiles);
   const committed = committedTargets(ctx, state, factionId, foes);
   const leader = leaderOf(state);
-  let best: { target: City; muster: City; score: number; committed: boolean } | null = null;
+  const all: { target: City; muster: City; score: number; committed: boolean }[] = [];
 
   for (const city of Object.values(state.cities)) {
     if (!foes.has(city.owner)) continue;
@@ -304,10 +311,12 @@ function chooseTarget(
 
     const isCommitted = committed.has(city.id);
     const score = targetCost(state, city, distance, leader);
-    const better = !best || (isCommitted && !best.committed) || (isCommitted === best.committed && score < best.score);
-    if (better) best = { target: city, muster, score, committed: isCommitted };
+    all.push({ target: city, muster, score, committed: isCommitted });
   }
-  return { target: best?.target ?? null, muster: best?.muster ?? null };
+  // Cities it's already at first, then the cheapest. The sort is stable, so ties keep the cities' order.
+  all.sort((a, b) => Number(b.committed) - Number(a.committed) || a.score - b.score);
+  const count = 1 + Math.floor(own.length / AI.citiesPerFront);
+  return { target: all[0]?.target ?? null, muster: all[0]?.muster ?? null, fronts: all.slice(0, count).map((t) => t.target) };
 }
 
 /**
@@ -433,6 +442,31 @@ export function counterToNearestEnemy(ctx: GameContext, state: GameState, city: 
   const options = bestTierUnits(culture, city);
   const index = Number(city.id.replace(/\D/g, "")) || 0;
   return options[index % options.length];
+}
+
+/** The front an army on this tile campaigns on: the nearest of the faction's targets on its landmass, or the main one. */
+export function frontFor(ctx: GameContext, state: GameState, plan: Assessment, tile: TileId): City | null {
+  if (plan.fronts.length < 2) return plan.target;
+  const land = landmasses(ctx, state.tiles);
+  let best = plan.target;
+  let nearest = Infinity;
+  for (const city of plan.fronts) {
+    if (land.get(city.tile) !== land.get(tile)) continue;
+    const distance = ctx.topology.distance(city.tile, tile);
+    if (distance < nearest) {
+      best = city;
+      nearest = distance;
+    }
+  }
+  return best;
+}
+
+/**
+ * Whether a tile is close enough to our besieged city (AI.reliefRadius) for an
+ * army there to go to its relief; farther off, it carries on with its campaign.
+ */
+export function nearRelief(ctx: GameContext, plan: Assessment, tile: TileId): boolean {
+  return plan.relief !== null && ctx.topology.distance(tile, plan.relief.city.tile) <= AI.reliefRadius;
 }
 
 /** Whether every regiment in the army can still move this turn (a stack moves at its slowest pace). */

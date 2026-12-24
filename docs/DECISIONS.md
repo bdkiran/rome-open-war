@@ -2360,6 +2360,34 @@ in detail, and `npm run levers` covers the economy.
 
   Picked for spending the hoard on the most soldiers. It doesn't make games faster or the
   AIs harder to beat: how they use their armies is the next thing to look at.
+- **An AI attacks several cities at once, and a siege calls back only the armies near it
+  (2026-12-24).** Two limits held big empires back: every army marched on one target
+  however many cities the empire had, and one besieged city recalled every field army on
+  the map. Now it campaigns against one more city for every `AI.citiesPerFront` (4) it
+  holds, each army on the nearest, and only armies within `AI.reliefRadius` (12) tiles go
+  to a siege. Picked from 1,004 games of 150 turns over three rounds: 18 single changes,
+  11 combinations, then 6 finalists on fresh seeds. The last two rounds, 32 games between
+  AIs and 40 against the strong stand-in (Rome's AI with a head start and the old rules):
+
+  | Mean | Before | **4 cities / 12 tiles** |
+  |---|---|---|
+  | Factions fallen by turn 100 / 150 | 6.4 / 9.5 | **8.1 / 11.2** |
+  | Biggest AI's cities at turn 150 | 22.0 | **32.0** |
+  | An AI reaches 30 cities | 4 of 32 | **21 of 32** |
+  | The stand-in's cities, turn 100 / 150 | 18.5 / 24.7 | **14.9 / 17.3** |
+  | The stand-in is conquered by turn 100 / 150 | 1 / 4 of 40 | **6 / 17 of 40** |
+
+  The gain is speed. The stand-in's losses came mostly from one of the two rounds
+  (23.4 to 11.4 cities at turn 150, then 25.6 to 21.2 in the last), so how much harder
+  it makes the AIs is uncertain. No invalid orders or stuck turns, and no AI in debt
+  for more than 7 rounds.
+  - *Tried and left out*, each alone and within luck: preferring bigger cities, waiting
+    near the target for a second army, bigger armies when rich, other weights for
+    distance and for the leader's cities, setting out at even odds, finishing off
+    factions with 1 or 2 cities.
+  - *Left as a proposal*: more ready war on the leader, which adds most of the
+    difficulty and keeps the biggest AI in check
+    (`docs/proposals/war-on-the-leader.md`).
 
 ## Game structure
 
