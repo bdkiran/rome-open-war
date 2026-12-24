@@ -79,40 +79,40 @@ export interface UnitDef {
 }
 
 export const UNITS: Record<UnitType, UnitDef> = {
-  // A basic regiment costs 99 / 180 / 189 / 160 / 216 / 216 gold and about 2.8 / 4.6 / 4.2 / 4.8 / 4.8 / 5.1 gold a turn in upkeep.
+  // A basic regiment costs 198 / 360 / 378 / 320 / 432 / 432 gold and about 5.6 / 9.2 / 8.4 / 9.6 / 9.6 / 10.2 gold a turn in upkeep.
   militia: {
     name: "Militia", movement: 12, attack: 8.5, armor: 8, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0, mounted: false,
-    goldPerSoldier: 0.45, upkeep: 0.01275, regimentSize: 220, morale: 0.3, building: null,
+    goldPerSoldier: 0.9, upkeep: 0.0255, regimentSize: 220, morale: 0.3, building: null,
   },
   // Cheap counter to horsemen: a long two-handed spear line, shields slung (raised only in open order,
   // so arrows hurt them); poor at everything else.
   spearmen: {
     name: "Spearmen", movement: 12, attack: 21, armor: 23.5, armorPiercing: 0, bonusVsMounted: 89, bonusVsInfantry: 0, charge: 0, missiles: 0, range: 0, shield: 0.08, mounted: false,
-    goldPerSoldier: 1, upkeep: 0.0255, regimentSize: 180, morale: 0.7, building: "barracks",
+    goldPerSoldier: 2, upkeep: 0.051, regimentSize: 180, morale: 0.7, building: "barracks",
   },
   // Power unit, assault infantry: short swords get inside armor and break the cheap lines; no shields, so arrows hurt.
   swordsmen: {
     name: "Swordsmen", movement: 12, attack: 34, armor: 29.5, armorPiercing: 0.36, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0,
     missiles: 0, range: 0, shield: 0, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.0298828125, regimentSize: 140, morale: 0.7, building: "barracks",
+    goldPerSoldier: 2.7, upkeep: 0.059765625, regimentSize: 140, morale: 0.7, building: "barracks",
   },
   // Cheap counter to archers: big shields turn arrows, one throw of javelins
   // hits shooters hard; poor at everything else.
   skirmishers: {
     name: "Skirmishers", movement: 12, attack: 12, armor: 18.5, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0,
     missiles: 37, range: 1, shield: 0.72, mounted: false,
-    goldPerSoldier: 1, upkeep: 0.0298828125, regimentSize: 160, morale: 0.7, building: "archeryRange",
+    goldPerSoldier: 2, upkeep: 0.059765625, regimentSize: 160, morale: 0.7, building: "archeryRange",
   },
   // Power unit, shooters: two rounds of arrows wear down infantry before contact; helpless once caught.
   archers: {
     name: "Archers", movement: 12, attack: 12, armor: 12, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 0, charge: 0, missiles: 69.5, range: 2, shield: 0, mounted: false,
-    goldPerSoldier: 1.35, upkeep: 0.0298828125, regimentSize: 160, morale: 0.7, building: "archeryRange",
+    goldPerSoldier: 2.7, upkeep: 0.059765625, regimentSize: 160, morale: 0.7, building: "archeryRange",
   },
   // Power unit, shock and speed: a charge and a bonus against men on foot run down shooters; spears stop them.
   cavalry: {
     name: "Cavalry", movement: 16, attack: 57, armor: 20.5, armorPiercing: 0, bonusVsMounted: 0, bonusVsInfantry: 35.5, charge: 30,
     missiles: 0, range: 0, shield: 0, mounted: true,
-    goldPerSoldier: 1.8, upkeep: 1.275 / 30, regimentSize: 120, morale: 0.7, building: "stables",
+    goldPerSoldier: 3.6, upkeep: 2.55 / 30, regimentSize: 120, morale: 0.7, building: "stables",
   },
   // A general's own riders (see data/generals.ts): never trained or hired, and
   // paid as a flat wage (GENERALS.wages) rather than per soldier.

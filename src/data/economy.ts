@@ -1,11 +1,11 @@
 /** Economy numbers. Tune the game's pace here. */
 export const ECONOMY = {
   /** Gold each faction starts with. */
-  startingGold: 1000,
+  startingGold: 2000,
   /** Flat gold every city adds to its owner's treasury each turn. */
   cityBaseGold: 5,
-  /** Extra gold per turn per 1,000 people in a city, paid for every person: 2,500 people pay 10. */
-  goldPer1000People: 4,
+  /** Extra gold per turn per 1,000 people in a city, paid for every person: 2,500 people pay 20. */
+  goldPer1000People: 8,
   /**
    * A city grows at least as fast as if it had this many people, so one
    * sacked or drained down to a few hundred recovers instead of crawling
