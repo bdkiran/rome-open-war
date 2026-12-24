@@ -25,6 +25,8 @@ import type { TileId } from "@/map/topology.js";
 import {
   assess,
   counterToNearestEnemy,
+  frontFor,
+  nearRelief,
   regimentStrengthAgainst,
   bestTierUnits,
   trainAgainst,
@@ -88,14 +90,15 @@ import { costToTarget, landmasses } from "@/systems/pathfinding.js";
  *   3. Send surplus regiments from the muster city toward the target once
  *      they're big enough to survive a sally by its defenders. Spare
  *      regiments too few to launch march, city by city, to the muster city.
- *   4. March field armies toward the target and besiege it when they arrive,
+ *   4. March each field army toward the nearest of its targets (one more for
+ *      every AI.citiesPerFront cities it holds) and besiege it when they arrive,
  *      or bring them home when there's no target.
  *
  * When one of its own cities is besieged, relieving it comes first: armies
  * besieging it are attacked at even odds, the garrison sallies (at any odds
  * once the city is about to surrender), a relief force is trained (or, when
  * training can't, hired) and sent from the nearest free city, and every
- * field army marches to the city.
+ * field army within AI.reliefRadius marches to the city.
  *   5. Defend: replenish battered garrisons (topping up mercenaries from the
  *      land they stand in) and train garrisons for its cities (hiring
  *      mercenaries for an empty or threatened city that can't train).
@@ -569,9 +572,12 @@ function nearestCityWithRoom(ctx: GameContext, state: GameState, factionId: Fact
 // ---- 3. Launch ----------------------------------------------------------
 
 function launchAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
-  if (plan.relief) return launchRelief(ctx, real, state, factionId, plan);
-  const { target, muster } = plan;
-  if (!target || !muster) return null;
+  if (plan.relief) {
+    const order = launchRelief(ctx, real, state, factionId, plan);
+    if (order) return order;
+  }
+  const { muster } = plan;
+  if (!plan.target || !muster) return null;
 
   // The muster city first, then any other with enough to spare, or regiments
   // left behind when the target changes would sit there for the rest of the game.
@@ -579,6 +585,9 @@ function launchAction(ctx: GameContext, real: GameState, state: GameState, facti
   for (const city of [muster, ...others]) {
     const army = armyAt(state, city.tile);
     if (!army || army.owner !== factionId) continue;
+    // Near a siege of ours, its regiments are for the relief.
+    if (city.besiegedBy || nearRelief(ctx, plan, city.tile)) continue;
+    const target = frontFor(ctx, state, plan, city.tile) ?? plan.target;
 
     const keep = plan.garrisonNeed.get(city.id) ?? 0;
     const surplus = army.regiments.length - keep;
@@ -629,7 +638,7 @@ function reinforceAction(ctx: GameContext, real: GameState, state: GameState, fa
   const room = ARMY_RULES.maxRegiments - (armyAt(state, muster.tile)?.regiments.length ?? 0);
   // A city raising an army of its own keeps its regiments until they launch.
   const target = plan.target ?? plan.prospect;
-  const raising = new Set(target ? extraMusters(ctx, state, factionId, target, muster).map((c) => c.id) : []);
+  const raising = new Set(target ? extraMusters(ctx, state, factionId, plan.fronts.length > 0 ? plan.fronts : [target], muster).map((c) => c.id) : []);
   for (const city of citiesOf(state, factionId)) {
     if (city.id === muster.id || raising.has(city.id) || city.besiegedBy) continue;
     const army = armyAt(state, city.tile);
@@ -692,24 +701,25 @@ function joinAction(ctx: GameContext, real: GameState, state: GameState, faction
 // ---- 4. Advance ---------------------------------------------------------
 
 /**
- * Moves field armies: all to a besieged city of ours; otherwise armies too
- * small to launch regroup in the muster city, the rest besiege or march on
- * the target, or come home if there's none.
+ * Moves field armies: those near a besieged city of ours (AI.reliefRadius) go
+ * to it. Of the others, armies too small to launch regroup in the muster city,
+ * the rest besiege or march on the nearest target, or come home if there's none.
  */
 function advanceAction(ctx: GameContext, real: GameState, state: GameState, factionId: FactionId, plan: Assessment): Action | null {
   if (plan.relief) {
-    // Every field army marches to the besieged city; attacks on the besiegers come from attackAction.
+    // Field armies near the besieged city march to it; attacks on the besiegers come from attackAction.
     const goal = plan.relief.city.tile;
     for (const army of fieldArmies(state, factionId)) {
-      if (!stackCanMove(army) || ctx.topology.distance(army.tile, goal) <= 1) continue;
+      if (!nearRelief(ctx, plan, army.tile) || !stackCanMove(army) || ctx.topology.distance(army.tile, goal) <= 1) continue;
       const regimentIds = army.regiments.map((r) => r.id);
       const step = stepToward(ctx, real, state, army, regimentIds, goal);
       if (step) return { type: "moveArmy", armyId: army.id, regimentIds, to: step };
     }
-    return null;
   }
 
   for (const army of fieldArmies(state, factionId)) {
+    if (nearRelief(ctx, plan, army.tile)) continue;
+    const front = frontFor(ctx, state, plan, army.tile);
     // Too small to campaign alone (spares on their way, or what's left of a
     // beaten army): it regroups in the muster city and goes out with the next
     // launch, rather than trickle at the target. A siege it holds, it keeps.
@@ -721,13 +731,13 @@ function advanceAction(ctx: GameContext, real: GameState, state: GameState, fact
       continue;
     }
     // Declaring a siege doesn't need movement, so check that first.
-    if (plan.target && canBesiege(ctx, real, factionId, army.id, plan.target.tile).ok) {
-      return { type: "besiege", armyId: army.id, target: plan.target.tile };
+    if (front && canBesiege(ctx, real, factionId, army.id, front.tile).ok) {
+      return { type: "besiege", armyId: army.id, target: front.tile };
     }
     if (!stackCanMove(army) || waitsForFleet(ctx, state, army, plan)) continue;
     const regimentIds = army.regiments.map((r) => r.id);
 
-    if (!plan.target) {
+    if (!front) {
       // Nothing worth attacking: come home and help defend.
       const home = nearestCityWithRoom(ctx, state, factionId, army);
       const step = home ? stepToward(ctx, real, state, army, regimentIds, home) : null;
@@ -736,8 +746,8 @@ function advanceAction(ctx: GameContext, real: GameState, state: GameState, fact
     }
 
     // Already next to the target (and besieging it): wait for it to surrender or for the odds to turn.
-    if (ctx.topology.neighbors(army.tile).includes(plan.target.tile)) continue;
-    const step = stepToward(ctx, real, state, army, regimentIds, plan.target.tile);
+    if (ctx.topology.neighbors(army.tile).includes(front.tile)) continue;
+    const step = stepToward(ctx, real, state, army, regimentIds, front.tile);
     if (step) return { type: "moveArmy", armyId: army.id, regimentIds, to: step };
   }
   return null;
@@ -781,19 +791,19 @@ function stepToward(
 /**
  * The cities besides the muster city where a faction with gold to spare raises
  * field regiments: one for every AI.citiesPerExtraMuster it holds, of those with
- * a unit building and the people, the nearest to the target first (a better
+ * a unit building and the people, the nearest to a target first (a better
  * unit building is worth a longer march, as for the muster city).
  */
-export function extraMusters(ctx: GameContext, state: GameState, factionId: FactionId, target: City, muster: City): City[] {
+export function extraMusters(ctx: GameContext, state: GameState, factionId: FactionId, targets: readonly City[], muster: City): City[] {
   const cities = citiesOf(state, factionId);
   const count = Math.floor(cities.length / AI.citiesPerExtraMuster);
   if (count < 1 || (getFaction(state, factionId)?.gold ?? 0) < AI.extraMusterGold) return [];
   if (factionUpkeep(state, factionId) >= factionIncome(ctx, state, factionId) * AI.extraMusterUpkeepShare) return [];
   const land = landmasses(ctx, state.tiles);
   const yard = (c: City) => Math.max(c.buildings.barracks, c.buildings.archeryRange, c.buildings.stables);
-  const march = (c: City) => ctx.topology.distance(c.tile, target.tile) - (yard(c) - 1) * AI.musterTilesPerTier;
+  const march = (c: City) => Math.min(...targets.map((t) => ctx.topology.distance(c.tile, t.tile))) - (yard(c) - 1) * AI.musterTilesPerTier;
   return cities
-    .filter((c) => c.id !== muster.id && !c.besiegedBy && land.get(c.tile) === land.get(target.tile) && yard(c) > 0 && c.population >= AI.minRecruitPopulation)
+    .filter((c) => c.id !== muster.id && !c.besiegedBy && land.get(c.tile) === land.get(targets[0].tile) && yard(c) > 0 && c.population >= AI.minRecruitPopulation)
     .sort((a, b) => march(a) - march(b))
     .slice(0, count);
 }
@@ -895,7 +905,7 @@ function trainingAction(
 
   // A rich empire raises more armies in other cities, which march out on their own.
   if (target && muster) {
-    for (const city of extraMusters(ctx, state, factionId, target, muster)) {
+    for (const city of extraMusters(ctx, state, factionId, plan.fronts.length > 0 ? plan.fronts : [target], muster)) {
       if (regimentsAt(city.tile) >= ARMY_RULES.maxRegiments) continue;
       const unit = trainAgainst(cityCulture(state, city), city, armyAt(state, target.tile)) ?? leastRepresented(state, city, armyAt(state, city.tile));
       const tier = affordableTier(ctx, state, factionId, city.id, unit, spareIncome);

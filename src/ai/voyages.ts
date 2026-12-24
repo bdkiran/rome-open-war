@@ -6,7 +6,7 @@ import { BOAT } from "@/data/boats.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { UNITS, type Tier } from "@/data/units.js";
 import type { TileId } from "@/map/topology.js";
-import type { Assessment } from "@/ai/assess.js";
+import { frontFor, type Assessment } from "@/ai/assess.js";
 import { factionUpkeep } from "@/systems/armies.js";
 import { canBoard, canLand, canMoveFleet, fleetAt, fleetSpeed, fleetsOf, landingTiles, reachableSeaTiles } from "@/systems/boats.js";
 import { factionIncome } from "@/systems/cities.js";
@@ -175,6 +175,7 @@ export function voyageAction(ctx: GameContext, real: GameState, seen: GameState,
   if (!target) return null;
   for (const army of Object.values(seen.armies)) {
     if (army.owner !== factionId || !campaigner(army) || cityAt(seen, army.tile)?.besiegedBy) continue;
+    if (frontFor(ctx, seen, plan, army.tile) !== target) continue;
     const embark = wantedEmbarkation(ctx, seen, army, target);
     if (!embark) continue;
     // A fleet of ours already next to it: board.
@@ -203,7 +204,7 @@ export function voyageAction(ctx: GameContext, real: GameState, seen: GameState,
  * fetch it within AI.fleetWaitTurns.
  */
 export function waitsForFleet(ctx: GameContext, seen: GameState, army: Army, plan: Assessment): boolean {
-  if (plan.relief || !plan.target || !campaigner(army)) return false;
+  if (plan.relief || !plan.target || !campaigner(army) || frontFor(ctx, seen, plan, army.tile) !== plan.target) return false;
   const embark = wantedEmbarkation(ctx, seen, army, plan.target);
   if (!embark) return false;
   const fleet = nearestEmptyFleet(ctx, seen, army.owner, embark.sea);
@@ -224,7 +225,7 @@ export function boatTrainingAction(ctx: GameContext, seen: GameState, factionId:
   const faction = getFaction(seen, factionId)!;
   const spare = factionIncome(ctx, seen, factionId) * (1 - AI.upkeepHeadroom) - factionUpkeep(seen, factionId);
   for (const army of Object.values(seen.armies)) {
-    if (army.owner !== factionId || !campaigner(army)) continue;
+    if (army.owner !== factionId || !campaigner(army) || frontFor(ctx, seen, plan, army.tile) !== plan.target) continue;
     const embark = wantedEmbarkation(ctx, seen, army, plan.target);
     if (!embark) continue;
     const ports = own
