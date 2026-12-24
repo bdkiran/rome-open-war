@@ -1135,6 +1135,26 @@ so.
   - *The Seleucids* fell first in the first layout (alive at turn 50 in 7 of 16 games):
     six cities spread thin beside a strong Egypt. Soldiers in Damascus and walls at
     Sidon, and a bare Cyrene, brought them to 9 and Egypt from 16 to 13.
+  - *More military, less economy (2026-12-24).* Doubling prices put militia back up (32 to
+    38% of AI soldiers at turn 50). Cheaper level-1 military buildings were one answer; the
+    player chose to change what stands at the start instead. Every faction got one more city
+    with a unit building, or a second one in Iazyges (35 to 50 cities of 57 have one), for
+    Fields, Markets, Tracks, a Jetty or a Quarry, worth 2,290 to 2,590 gold a faction at the
+    doubled prices. No city starts with Tracks now. 16 games each (8 seeds, open and
+    garrisoned, 150 turns), with squalor costing people, medians:
+
+    | | Before | One more each | Nearly every city |
+    |---|---|---|---|
+    | Militia, % of regiments trained, turns 1–25 | 42 | **36** | 34 |
+    | Militia, % of AI soldiers, turn 50 / 100 | 37 / 21 | **33 / 18** | 31 / 13 |
+    | All AIs' income, turn 25 | 4,009 | **3,865** | 3,738 |
+    | AI treasury, turn 150 | 18,981 | **4,094** | 10,344 |
+    | Attacks | 333 | **368** | 350 |
+    | Samnites / Seleucids alive at turn 50, games of 16 | 16 / 14 | **15 / 15** | 10 / 10 |
+
+    A unit building in nearly every city (56 of 57) was rejected: two factions often fell
+    early, and cities lost their contrast. *Watch:* the Samnites end with 2 cities on
+    average, from 7.5.
   - Tests of rules use `tests/bareWorld.ts`, so tuning a city never breaks them.
 
 - **Militia and the Barracks.** Level-1 cities train only militia: 220 to a
