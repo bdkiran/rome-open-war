@@ -1116,7 +1116,7 @@ so.
   them: in 97% of those orders the city had no unit building, and at turn 25 fewer than
   one city in ten had one. Recruitment pools were built to limit militia and parked:
   they treated the symptom. Now each city's people and buildings are written out by hand
-  in `romanWorld.ts`, worth 1,140 to 1,335 gold a faction, so small factions are
+  in `romanWorld.ts`, worth 1,140 to 1,335 gold a faction (twice that since building costs doubled), so small factions are
   better developed per city. No new rule. 8 seeds × 150 turns, open / garrisoned, medians:
 
   | | Bare cities | Now |
@@ -2250,6 +2250,40 @@ in detail, and `npm run levers` covers the economy.
   measured (spare regiments sent to sit on a rival's trading road): even with a 12-tile
   reach, a rival road was in range 5 times in 121 chances, and none was ever occupied.
   The player chose to ship without it, so cutting roads is a tool for the player.
+
+- **Prices and citizens' gold doubled.** AIs were left with a hoard late in the game, and
+  the people a militia regiment takes cost a city little. The player chose a flat ×2 as a
+  first step, to tune from: building costs, training, upkeep, and gold per 1,000 people
+  (4 to 8). Mercenaries follow training. Starting gold (1,000 to 2,000) and plunder (5 / 15
+  / 30 to 10 / 30 / 60 per 1,000) doubled with them: with plunder left alone, exterminating
+  stopped being the best quick gold (`tests/balance.test.ts`). Trade, mines, farms, fishing,
+  wages, scouts, diplomats, boats and watchtowers kept their numbers, so they count for half
+  as much. 16 games each (8 seeds, open and garrisoned, 150 turns), medians:
+
+  | | Before | ×2 |
+  |---|---|---|
+  | AI treasury, turn 100 / 150 | 1,310 / 95,026 | 1,501 / 57,344 |
+  | Trade, share of AI city gold, turn 150 | 56% | 34% |
+  | Militia, share of soldiers, turn 25 / 50 / 100 | 42 / 32 / 20% | 48 / 38 / 21% |
+  | Regiments trained | 672 | 591 |
+  | Attacks | 400 | 391 |
+  | Cities not with their first owner, turn 150 | 42 | 40 |
+  | Factions fallen | 10 | 9 |
+
+  - *Not solved:* the late hoard is smaller, not gone, and the AI fields more militia early.
+    A regiment's lost taxes doubled, but so did its price, so militia are as good a deal as
+    before.
+  - *Turned down: much dearer upgrades.* On top of the ×2, level 1 / 2 / 3 of every building
+    at ×1 / ×3 / ×6 of the old costs left 4,009 at turn 150 (16 games), but half as many
+    level-3 cities at turn 100 (22, from 40): too stark, and it only delays the hoard.
+  - *Why the hoard forms* (12 games on the ×2): cities run out of levels. By turn 150, 97%
+    are level 3, and AIs with more gold than everything left to build in their cities would
+    cost hold 84% of all AI gold. Level 3 also has no people limit but the land, so income
+    triples from turn 100 to 150. More city levels, with a limit on level 3, is the idea to
+    try; the player chose to ship the ×2 alone for now.
+  - *Shortening the level-3 port's range* (40 to 20) barely cut trade: big cities still have
+    enough partners in reach. With dear buildings trade needed no cut, since level-3 ports
+    come later.
 
 ## Game structure
 

@@ -181,8 +181,10 @@ describe("an AI faction in debt whose upkeep is above its income", () => {
       assert.ok(result.ok, result.ok ? "" : result.reason);
       if (action.type === "disbandRegiments") {
         const from = state.armies[action.armyId];
-        const city = Object.values(state.cities).find((c) => c.tile === from.tile)!;
-        disbanded.push(from.regiments.length - (assess(ctx, state, "carthage").garrisonNeed.get(city.id) ?? 0));
+        // An army in the field guards no city, so all of it is spare.
+        const city = Object.values(state.cities).find((c) => c.tile === from.tile);
+        const need = city ? assess(ctx, state, "carthage").garrisonNeed.get(city.id) ?? 0 : 0;
+        disbanded.push(from.regiments.length - need);
       }
       state = result.state;
     }

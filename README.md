@@ -320,7 +320,7 @@ near capacity: at half full they still grow at 58% of their rate, at three
 quarters full 30%. A city over capacity shrinks. A city drained below 1,000 people
 (by sacking or recruiting) still grows as if it had 1,000, so it recovers.
 
-Each city adds a flat 5 gold per turn, plus 4 gold per 1,000 people (every person counts), plus
+Each city adds a flat 5 gold per turn, plus 8 gold per 1,000 people (every person counts), plus
 whatever its mine, farms and port bring in, plus its **trade** (see below). The land
 itself pays nothing until a city builds on it: hills and mountains need a mine,
 plains need farms and the fishing grounds a port.
@@ -333,14 +333,14 @@ but needs enough people first.
 | Government   | City level | Needs          | Holds up to        | Cost       | Turns |
 |--------------|------------|----------------|--------------------|------------|-------|
 | Council hall | 1          | (every city)   | 8,000 people       |            |       |
-| Forum        | 2          | 6,000 people   | 20,000 people      | 500 gold   | 4     |
-| Senate       | 3          | 15,000 people  | all its land holds | 1,200 gold | 6     |
+| Forum        | 2          | 6,000 people   | 20,000 people      | 1,000 gold | 4     |
+| Senate       | 3          | 15,000 people  | all its land holds | 2,400 gold | 6     |
 
 Capitals start at level 2 with their Forum; other cities start at level 1.
 Some cities start with buildings and some with none, so a faction can train
 real soldiers in a few places from the first turn and has backwaters to
 build up. Each faction's buildings are worth about the same in gold
-(1,140 to 1,335), so one with few cities has them better developed:
+(2,280 to 2,670), so one with few cities has them better developed:
 
 | Faction | What stands at the start (capital first) |
 |---|---|
@@ -365,16 +365,16 @@ A city with no Barracks, Archery range or Stables trains only militia.
 
 | Building | Effect per level (1 / 2 / 3)                               | Cost (1 / 2 / 3)     | Turns     |
 |----------|------------------------------------------------------------|----------------------|-----------|
-| Barracks      | Trains basic / advanced / elite spearmen and swordsmen | 180 / 350 / 550 gold | 2 / 3 / 4 |
-| Archery range | Trains basic / advanced / elite archers and skirmishers | 180 / 350 / 550 gold | 2 / 3 / 4 |
-| Stables       | Trains basic / advanced / elite cavalry  | 225 / 400 / 650 gold | 2 / 3 / 4 |
-| Walls    | +15% / +30% / +50% defense, on top of the city's 10%       | 180 / 400 / 700 gold | 2 / 3 / 4 |
-| Temple   | +5 / +10 / +15 order (Shrine / Temple / Great temple), no upkeep | 150 / 350 / 600 gold | 2 / 3 / 4 |
-| Farms    | +25% / +50% / +75% population growth, and +0.5 / +1 / +1.5 gold per plains tile in its land | 130 / 300 / 550 gold | 2 / 3 / 4 |
-| Market   | +100% / +200% / +300% trade gold (nothing else); lets the city train scouts | 130 / 300 / 500 gold | 2 / 3 / 4 |
-| Mine     | +1 / +2 / +3 gold per hills or mountain tile in its land   | 170 / 400 / 700 gold | 2 / 3 / 4 |
-| Port     | boats (see Boats: basic at a Jetty, advanced at a Harbour, elite at a Great harbour), trade by sea with your other ports (cities whose land touches the sea), +0.2 / +0.4 / +0.6 gold per fishing ground, and +30% / +60% / +90% growth, times the city's share of sea | 130 / 250 / 450 gold | 2 / 3 / 4 |
-| Roads    | Builds the city's half of its roads: faster movement on them for every army (see Movement), and trade by land with your cities at the other end | 130 / 300 / 500 gold | 2 / 3 / 4 |
+| Barracks      | Trains basic / advanced / elite spearmen and swordsmen | 360 / 700 / 1,100 gold | 2 / 3 / 4 |
+| Archery range | Trains basic / advanced / elite archers and skirmishers | 360 / 700 / 1,100 gold | 2 / 3 / 4 |
+| Stables       | Trains basic / advanced / elite cavalry  | 450 / 800 / 1,300 gold | 2 / 3 / 4 |
+| Walls    | +15% / +30% / +50% defense, on top of the city's 10%       | 360 / 800 / 1,400 gold | 2 / 3 / 4 |
+| Temple   | +5 / +10 / +15 order (Shrine / Temple / Great temple), no upkeep | 300 / 700 / 1,200 gold | 2 / 3 / 4 |
+| Farms    | +25% / +50% / +75% population growth, and +0.5 / +1 / +1.5 gold per plains tile in its land | 260 / 600 / 1,100 gold | 2 / 3 / 4 |
+| Market   | +100% / +200% / +300% trade gold (nothing else); lets the city train scouts | 260 / 600 / 1,000 gold | 2 / 3 / 4 |
+| Mine     | +1 / +2 / +3 gold per hills or mountain tile in its land   | 340 / 800 / 1,400 gold | 2 / 3 / 4 |
+| Port     | boats (see Boats: basic at a Jetty, advanced at a Harbour, elite at a Great harbour), trade by sea with your other ports (cities whose land touches the sea), +0.2 / +0.4 / +0.6 gold per fishing ground, and +30% / +60% / +90% growth, times the city's share of sea | 260 / 500 / 900 gold | 2 / 3 / 4 |
+| Roads    | Builds the city's half of its roads: faster movement on them for every army (see Movement), and trade by land with your cities at the other end | 260 / 600 / 1,000 gold | 2 / 3 / 4 |
 
 A mine can only be built in a city whose territory has at least 5 hills or
 mountain tiles, so it's worth a lot in hill country and isn't on offer
@@ -545,12 +545,12 @@ Militia are big, cheap regiments of poor fighters.
 
 | Unit     | Movement | Attack | Armor | Special                  | Regiment     | Cost per regiment (basic) | Upkeep per regiment (basic) | Trained in       |
 |----------|----------|--------|-------|--------------------------|--------------|---------------------------|-----------------------------|------------------|
-| Militia  | 12       | 8.5    | 8     | —                        | 220 soldiers | 99 gold                   | about 3 gold a turn         | any city         |
-| Spearmen | 12       | 21     | 23.5  | +89 against mounted; shields block 8% of missiles (more in Skirmish) | 180 soldiers | 180 gold                  | about 5 gold a turn         | a Barracks       |
-| Swordsmen | 12      | 34     | 29.5  | Armor-piercing 36%       | 140 soldiers | 189 gold | about 4 gold a turn | a Barracks |
-| Skirmishers | 12    | 12     | 18.5  | Missiles 37, range 1 (javelins); shields block 72% of missiles | 160 soldiers | 160 gold | about 5 gold a turn | an Archery range |
-| Archers  | 12       | 12     | 12    | Missiles 69.5, range 2   | 160 soldiers | 216 gold                  | about 5 gold a turn         | an Archery range |
-| Cavalry  | 16       | 57     | 20.5  | Charge +30, +35.5 against infantry, mounted | 120 soldiers | 216 gold                  | about 5 gold a turn         | Stables          |
+| Militia  | 12       | 8.5    | 8     | —                        | 220 soldiers | 198 gold                   | about 6 gold a turn         | any city         |
+| Spearmen | 12       | 21     | 23.5  | +89 against mounted; shields block 8% of missiles (more in Skirmish) | 180 soldiers | 360 gold                  | about 9 gold a turn         | a Barracks       |
+| Swordsmen | 12      | 34     | 29.5  | Armor-piercing 36%       | 140 soldiers | 378 gold | about 8 gold a turn | a Barracks |
+| Skirmishers | 12    | 12     | 18.5  | Missiles 37, range 1 (javelins); shields block 72% of missiles | 160 soldiers | 320 gold | about 10 gold a turn | an Archery range |
+| Archers  | 12       | 12     | 12    | Missiles 69.5, range 2   | 160 soldiers | 432 gold                  | about 10 gold a turn         | an Archery range |
+| Cavalry  | 16       | 57     | 20.5  | Charge +30, +35.5 against infantry, mounted | 120 soldiers | 432 gold                  | about 10 gold a turn         | Stables          |
 
 Any city can train militia. Spearmen and swordsmen need a Barracks, archers
 and skirmishers an Archery range and cavalry Stables, which even a level-1 city can build.
@@ -562,8 +562,8 @@ Each level of the building unlocks a better **tier** of its units:
 | Advanced | 2 (level-2 city) | ×1.3 | ×1.5           | same   |
 | Elite    | 3 (level-3 city) | ×1.6 | ×2.1           | same   |
 
-Every stat is multiplied, so a regiment of elite spearmen (180 soldiers, 378
-gold, about 10 gold a turn) fights like 288 basic spearmen: a little dearer
+Every stat is multiplied, so a regiment of elite spearmen (180 soldiers, 756
+gold, about 19 gold a turn) fights like 288 basic spearmen: a little dearer
 per gold, much cheaper per person. A regiment keeps the tier it was trained
 at, and is marked II or III in its box. Militia come in one tier. A regiment
 of militia loses to a regiment of any other unit. Militia are cheap in gold and dear in
@@ -600,7 +600,7 @@ basic, and have names of their own: Hoplites (spearmen), Mamertines
 (swordsmen), Agrianians (skirmishers), Syrian archers and Tarentine horse
 (cavalry).
 
-Every faction starts with 1,000 gold, a **general** (see Generals) leading
+Every faction starts with 2,000 gold, a **general** (see Generals) leading
 two regiments of Militia and one each of Archers and Cavalry in its capital,
 and a regiment each of Militia and Spearmen garrisoning each of its other
 cities, ready to move on turn 1. It also starts with a **scout** and a
@@ -638,11 +638,11 @@ marked with a gold dot:
 
 | Mercenaries | Hire     | Upkeep             |
 |-------------|----------|--------------------|
-| Spearmen    | 360 gold | about 9 gold a turn |
-| Swordsmen   | 378 gold | about 8 gold a turn |
-| Skirmishers | 320 gold | about 10 gold a turn |
-| Archers     | 432 gold | about 10 gold a turn |
-| Cavalry     | 432 gold | about 10 gold a turn |
+| Spearmen    | 720 gold | about 18 gold a turn |
+| Swordsmen   | 756 gold | about 17 gold a turn |
+| Skirmishers | 640 gold | about 19 gold a turn |
+| Archers     | 864 gold | about 19 gold a turn |
+| Cavalry     | 864 gold | about 20 gold a turn |
 
 Each hire takes its soldiers from the territory's supply, which grows back
 by 40 a round. Mercenaries are never retrained in a city: an army **tops up**
@@ -1113,13 +1113,13 @@ surrender), you choose its fate:
 
 | Choice          | Its people                                              | Plunder            |
 |-----------------|---------------------------------------------------------|--------------------|
-| **Occupy**      | Kept as they are                                        | 5 gold per 1,000   |
-| **Enslave**     | 25% sent to your other cities (shared evenly), 4% lost  | 15 gold per 1,000  |
-| **Exterminate** | 40% killed                                              | 30 gold per 1,000  |
+| **Occupy**      | Kept as they are                                        | 10 gold per 1,000  |
+| **Enslave**     | 25% sent to your other cities (shared evenly), 4% lost  | 30 gold per 1,000  |
+| **Exterminate** | 40% killed                                              | 60 gold per 1,000  |
 
 Plunder grows by 50% for each city level above 1, and is always worked out
 from the city's population when it falls, so a city that's already been
-sacked yields much less. A 10,000-person level-2 city gives 75, 225 or 450
+sacked yields much less. A 10,000-person level-2 city gives 150, 450 or 900
 gold.
 
 Every fate leaves the people restless for a while (see Public order), and
