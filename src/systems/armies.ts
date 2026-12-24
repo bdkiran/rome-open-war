@@ -26,6 +26,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
 import { SIEGE } from "@/data/siege.js";
 import { TERRAIN } from "@/data/terrain.js";
+import { LANDS } from "@/data/lands.js";
 import { ARMY_RULES, MERCENARIES, TIERS, UNITS, regimentSize, type Tier, type UnitType } from "@/data/units.js";
 import type { TileId } from "@/map/topology.js";
 import { refreshFleets } from "@/systems/boats.js";
@@ -70,7 +71,7 @@ export function upkeepFor(unit: UnitType, soldiers: number, tier: Tier = 1, merc
 /** Gold per turn to keep a regiment as it stands: a general's bodyguard costs his flat wages. Not rounded. */
 export function regimentUpkeep(r: Regiment): number {
   if (isGeneral(r)) return GENERALS.wages;
-  return upkeepFor(r.unit, r.soldiers, r.tier, r.mercenary === true);
+  return upkeepFor(r.unit, r.soldiers, r.tier, r.mercenary !== undefined);
 }
 
 /** Total gold per turn a faction pays for all its regiments, rounded. */
@@ -106,9 +107,9 @@ export function regimentCost(unit: UnitType, tier: Tier = 1): TrainingCost {
   return trainingCost(unit, regimentSize(unit), tier);
 }
 
-/** Gold to hire this many mercenaries of a unit type (always basic), rounded up. They take no people. */
-export function mercenaryCost(unit: UnitType, soldiers = regimentSize(unit)): number {
-  return wholeGold(soldiers * UNITS[unit].goldPerSoldier * MERCENARIES.goldMultiplier);
+/** Gold to hire this many mercenaries of a unit type and tier, rounded up. They take no people. */
+export function mercenaryCost(unit: UnitType, tier: Tier, soldiers = regimentSize(unit)): number {
+  return wholeGold(soldiers * UNITS[unit].goldPerSoldier * TIERS[tier].cost * MERCENARIES.goldMultiplier);
 }
 
 /** Adds a new army with the given regiments. */
@@ -119,9 +120,8 @@ export function placeNewArmy(state: GameState, owner: FactionId, tile: TileId, r
 
 // ---- Merging and replenishing ------------------------------------------
 
-/** Regiments that can merge: the same unit and tier, and both hired or both trained. */
-/** What may merge with what: same unit, tier and kind of service. A general's bodyguard is his alone and never merges. */
-const mergeKind = (r: Regiment) => (r.general ? `general/${r.id}` : `${r.unit}/${r.tier}/${r.mercenary ? "hired" : "trained"}`);
+/** What may merge with what: the same unit and tier, both trained, or both hired and of the same name (Hoplites of Italy and of Greece). A general's bodyguard is his alone and never merges. */
+const mergeKind = (r: Regiment) => (r.general ? `general/${r.id}` : `${r.unit}/${r.tier}/${r.mercenary ? LANDS[r.mercenary].troops[r.tier].name : "trained"}`);
 
 /** Whether merging would do anything: some unit type in the army has two or more under-strength regiments. */
 export function canMerge(army: Army): boolean {
@@ -135,8 +135,7 @@ export function canMerge(army: Army): boolean {
 
 /**
  * Combines under-strength regiments of the same type and tier (mercenaries
- * only with mercenaries) into as few
- * as possible: full regiments, plus one holding any remainder (so 120 and 140
+ * only with those of the same name) into as few as possible: full regiments, plus one holding any remainder (so 120 and 140
  * Spearmen become 180 and 80). Full regiments are left alone. Free, and takes no
  * movement, but a merged regiment moves at the pace of the slowest regiment
  * that went into it.

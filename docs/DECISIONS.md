@@ -1060,6 +1060,43 @@ so.
     attacks. Hired into an empty city there's no army to keep pace with, so they still
     wait a turn.
 
+- **Mercenaries by land, one unit at each tier (2026-12-24).** Every territory offered the
+  same five basic units, so where an army stood never mattered to what it could hire. Now
+  each city is in one of seven lands (`data/lands.ts`), which offers three units: one basic,
+  one advanced, one elite, the elite being what the land is famous for. This replaces "only
+  basic regiments" above.
+  - *Tiers are the user's idea.* The first design kept hired troops basic, so gold couldn't
+    skip the buildings. The price does that job instead: double the training price of the
+    same tier, so an elite costs 1,344 to 1,815 gold and 35 to 43 a turn.
+  - *Gold buys no stronger opening.* One elite takes most of the 2,000 starting gold. Rome's
+    starting army storms Tarentum 89% of the time with elite Tarentine horse (1,815 gold)
+    or two basic swordsmen (1,512, the old rules), and 94% with two basic cavalry (1,728,
+    the old rules). Elites save room in the stack, not gold.
+  - *The land is a tag on each city in the scenario*, not its first owner's culture, which
+    would put Tarentum's horsemen in the wrong place. It stays when the city falls: it's
+    the land's people, unlike a roster, which follows the owner.
+  - *Top-ups work in any land*, at the regiment's own tier's price: needing the land it came
+    from would be one more thing to track. Supply is unchanged (440, refilling 40).
+  - *A name that a roster has* gets "Mercenary" in front (the user's pick).
+  - *Measured*, 8 seeds x 150 turns, open and garrisoned (16 games a column), means:
+
+    | | Same everywhere | By land |
+    |---|---|---|
+    | Regiments the AIs hire | 84 | 97 |
+    | Of them swordsmen / cavalry / spearmen | 40 / 14 / 19% | 33 / 22 / 27% |
+    | Of them skirmishers / archers | 19 / 8% | 16 / 2% |
+    | Of them basic / advanced / elite | 100 / 0 / 0% | 75 / 15 / 10% |
+    | Gold spent on them, top-ups too | 76,000 | 108,000 |
+    | AI gold unspent at the end | 191,000 | 134,000 |
+    | Factions fallen by turn 100 / 150 | 8.7 / 11.3 | 8.6 / 11.0 |
+    | Biggest AI's cities at the end | 32 | 29 |
+
+    The AI hires only for emergencies (relief, an empty or threatened city), about 3 by turn
+    50 and no elite before then. It takes the unit it wants if the land has it, else the
+    land's basic one, so three quarters stay basic. Cities held by each culture, factions
+    fallen and the biggest AI stay within the spread between seeds, and so does the drop
+    in unspent gold (57,000, give or take 48,000).
+
 - **Archers and cavalry cost 240 a regiment, ports 150 / 250 / 450.** Measured in
   simulated battles, joining an army of 2 spearmen and 2 militia, archers added what
   spearmen add for 1.8 times the gold, and cavalry 71% of it for twice the gold, which
@@ -1083,8 +1120,8 @@ so.
   - *Without recruitment pools.* The first design also gave each culture plenty of some
     units and few of others; pools were parked, so tiers alone carry the difference.
   - *Militia are the same for all*, by name too (the user's call).
-  - *Mercenaries have names and figures of their own* (the user's call), one set for every
-    land and employer, since hiring works the same everywhere.
+  - *Mercenaries have names and figures of their own* (the user's call), first one set for
+    every land and employer; now by land (see Mercenaries by land).
   - *Every building level offered trains something new*, so nobody pays for one that does
     nothing. Stables hold only cavalry, so every culture has basic cavalry, and cultures
     differ in how far theirs go.

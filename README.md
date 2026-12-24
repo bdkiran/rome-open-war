@@ -606,10 +606,8 @@ A city trains its owner's roster, whoever founded it. A level of a Barracks,
 Archery range or Stables that would add nothing to train isn't offered (a
 second level of Stables, for Rome). A regiment outside its owner's roster,
 such as Rome's starting spearmen, fights on under its plain name but can't be
-retrained. Mercenaries are the same everywhere, always
-basic, and have names of their own: Hoplites (spearmen), Mamertines
-(swordsmen), Agrianians (skirmishers), Syrian archers and Tarentine horse
-(cavalry).
+retrained. Mercenaries have names of their own, by the land they're hired in
+(see Mercenaries).
 
 Every faction starts with 2,000 gold, a **general** (see Generals) leading
 two regiments of Militia and one each of Archers and Cavalry in its capital,
@@ -641,25 +639,40 @@ and refunded at once.
 **Mercenaries.** Every city's territory has mercenaries for hire, up to
 440 soldiers, whoever owns it. An army of yours standing anywhere in a
 territory (or your own city) can hire them at once, with **Hire** in the
-bottom bar: a basic regiment of any unit but Militia, buildings or not. They join the army
+bottom bar, buildings or not. Who they are depends on the land the city is
+in: each offers one basic, one advanced and one elite unit. That stays the
+same whoever holds the city. Hover a city's or a tile's owner in the bottom
+bar to see who is for hire there.
+
+| Land | Basic | Advanced | Elite |
+|---|---|---|---|
+| Italy and Sicily | Hoplites (spearmen) | Mamertines (swordsmen) | Tarentine horse (cavalry) |
+| Iberia | Iberian horse (cavalry) | Mercenary Balearic slingers (skirmishers) | Celtiberians (swordsmen) |
+| The north (Gaul, Germania, Britain) | Gallic swordsmen (swordsmen) | Gallic horse (cavalry) | Gaesatae (spearmen) |
+| Greece and Macedon | Hoplites (spearmen) | Agrianians (skirmishers) | Mercenary Cretan archers (archers) |
+| The Danube and the steppe | Triballi (skirmishers) | Steppe archers (archers) | Steppe riders (cavalry) |
+| The east (Asia, Syria) | Cappadocian horse (cavalry) | Syrian archers (archers) | Galatians (swordsmen) |
+| Africa and Egypt | Gaetulian horse (cavalry) | Nubian archers (archers) | Moorish javelinmen (skirmishers) |
+
+They join the army
 straight away, with the army's moves left, so they march on with it, and
 take no people (hired into an empty city, they can't move until your next
-turn). They cost twice as much as trained ones, to hire and to keep, and are
+turn). They cost twice as much as trained ones of the same tier, to hire and to keep, and are
 marked with a gold dot:
 
-| Mercenaries | Hire     | Upkeep             |
-|-------------|----------|--------------------|
-| Spearmen    | 720 gold | about 18 gold a turn |
-| Swordsmen   | 756 gold | about 17 gold a turn |
-| Skirmishers | 640 gold | about 19 gold a turn |
-| Archers     | 864 gold | about 19 gold a turn |
-| Cavalry     | 864 gold | about 20 gold a turn |
+| Gold to hire (upkeep a turn) | Basic | Advanced | Elite |
+|---|---|---|---|
+| Spearmen | 720 (18) | — | 1,512 (39) |
+| Swordsmen | 756 (17) | 1,134 (25) | 1,588 (35) |
+| Skirmishers | 640 (19) | 960 (29) | 1,344 (40) |
+| Archers | — | 1,296 (29) | 1,815 (40) |
+| Cavalry | 864 (20) | 1,296 (31) | 1,815 (43) |
 
 Each hire takes its soldiers from the territory's supply, which grows back
 by 40 a round. Mercenaries are never retrained in a city: an army **tops up**
 its damaged mercenary regiments from the territory it stands in, at the hire
-price, as far as the supply goes. They merge only with other mercenaries,
-and are always basic. A besieged city can't hire.
+price of their own tier, as far as the supply goes, whichever land it's in.
+They merge only with mercenaries of the same name. A besieged city can't hire.
 
 **Upkeep** is paid at the end of each of your turns, after income. If the
 treasury can't cover it, gold goes below zero: while in debt you can't train

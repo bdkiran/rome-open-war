@@ -1,3 +1,4 @@
+import type { Land } from "@/data/lands.js";
 import type { BuildingType } from "@/data/buildings.js";
 import type { Stance } from "@/data/combat.js";
 import type { Culture } from "@/data/cultures.js";
@@ -98,6 +99,8 @@ export interface City {
   seaDistances: Record<CityId, number>;
   /** Mercenary soldiers for hire in its territory, by anyone standing there (see MERCENARIES in data/units.ts). */
   mercenarySupply: number;
+  /** The land it's in: who those mercenaries are (data/lands.ts). It never changes, whoever holds the city. */
+  land: Land;
 }
 
 /** A road between two bordering cities. */
@@ -151,12 +154,13 @@ export interface Regiment {
    */
   pinned: boolean;
   /**
-   * Hired, not trained (see MERCENARIES in data/units.ts): always basic tier,
+   * Hired, not trained (see MERCENARIES in data/units.ts), and the land it
+   * was hired in, which with its tier says who they are (data/lands.ts):
    * dearer to keep, topped up only from a territory's mercenaries (never
-   * retrained in a city), and merged only with other mercenaries. Absent on
+   * retrained in a city), and merged only with mercenaries of the same name. Absent on
    * trained regiments.
    */
-  mercenary?: true;
+  mercenary?: Land;
   /**
    * The general this regiment guards: set on a bodyguard regiment only (see
    * data/generals.ts). He dies when it does.

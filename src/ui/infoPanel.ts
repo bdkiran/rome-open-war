@@ -15,7 +15,7 @@ import {
 } from "@/core/state.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, LINE_UNITS, MERCENARIES, TIERS, UNIT_TYPES, UNITS, type UnitType, regimentSize } from "@/data/units.js";
-import { inRoster, mercenaryName, plainUnitName, regimentName as nameOf, unitName, type Culture } from "@/data/cultures.js";
+import { inRoster, plainUnitName, regimentName as nameOf, unitName, type Culture } from "@/data/cultures.js";
 import { TAX_ORDER, TAX_RATES, type TaxRate } from "@/data/economy.js";
 import {
   BUILDING_EFFECTS,
@@ -34,6 +34,7 @@ import { buildingGain } from "@/ui/buildingGains.js";
 import type { TileId } from "@/map/topology.js";
 import { describeAttackArmor, describeSpecials, formatMultiplier, formatNumber, formatPercent } from "@/render/format.js";
 import { boatSvg, diplomatSvg, figureSvg, scoutSvg } from "@/render/figures.js";
+import { troopsOf } from "@/data/lands.js";
 import { besiegedCity, mercenaryCost, regimentCost, upkeepFor } from "@/systems/armies.js";
 import { canHire, canTopUp, territoryOf, topUpPlan } from "@/systems/mercenaries.js";
 import { canRetrain, canTrain, canTrainBoat, canTrainDiplomat, canTrainScout, cityCulture, retrainCost, trainableOptions } from "@/systems/recruitment.js";
@@ -488,8 +489,8 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
 
 /**
  * Mercenaries for hire where your army stands (or in your empty city): how
- * many the territory has, a box per unit (click to hire a basic regiment at
- * once), and a button to top up the army's damaged mercenaries. Empty when
+ * many the territory has, a box per unit its land offers (click to hire a
+ * regiment at once), and a button to top up the army's damaged mercenaries. Empty when
  * you have nothing here or it's not your turn.
  */
 export function mercenarySection(input: InfoPanelInput, tile: TileId): string {
@@ -501,16 +502,16 @@ export function mercenarySection(input: InfoPanelInput, tile: TileId): string {
   const territory = territoryOf(state, tile);
   if (!territory) return "";
   const color = getFaction(state, humanId)?.color ?? "#888888";
-  const boxes = LINE_UNITS.map((unit) => {
-    const gold = mercenaryCost(unit);
-    const upkeep = upkeepFor(unit, regimentSize(unit), 1, true);
+  const boxes = troopsOf(territory.land).map(({ unit, tier, name }) => {
+    const gold = mercenaryCost(unit, tier);
+    const upkeep = upkeepFor(unit, regimentSize(unit), tier, true);
     const check = canHire(state, humanId, tile, unit);
-    const name = mercenaryName(unit);
     return `
       <button type="button" class="unit-box" data-hire="${unit}" ${check.ok ? "" : "disabled"}
-        title="${escapeHtml(check.ok ? `Hire ${name} (basic ${UNITS[unit].name.toLowerCase()}) now: ${gold} gold, no people, upkeep ${formatUpkeep(upkeep)} a turn. They can't move until next turn.` : check.reason)}">
+        title="${escapeHtml(check.ok ? `Hire ${name} (${plainUnitName(unit, tier).toLowerCase()}) now: ${gold} gold, no people, upkeep ${formatUpkeep(upkeep)} a turn.${army ? "" : " They can't move until next turn."}` : check.reason)}">
+        ${tierMark(tier)}
         <span class="merc-mark">&#9679;</span>
-        ${figureSvg(unit, color, 1, "mercenary")}
+        ${figureSvg(unit, color, tier, territory.land)}
         <span class="unit-name">${escapeHtml(name)}</span>
         <span class="unit-stat">${regimentSize(unit)} soldiers</span>
         <span class="unit-stat">${formatNumber(gold)} gold</span>

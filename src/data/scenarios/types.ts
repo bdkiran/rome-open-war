@@ -1,6 +1,7 @@
 import type { BuildingType } from "@/data/buildings.js";
 import type { Culture } from "@/data/cultures.js";
 import type { FactionFamily, GeneralTrait } from "@/data/generals.js";
+import type { Land } from "@/data/lands.js";
 import type { MapEngine } from "@/map/mapEngine.js";
 
 /** A starting city, placed at its real-world location. */
@@ -8,6 +9,8 @@ export interface ScenarioCity {
   name: string;
   lon: number;
   lat: number;
+  /** The land it's in, which decides who is for hire around it (data/lands.ts). */
+  land: Land;
   capital?: boolean;
   /**
    * Stays at its real site instead of being moved away from cities placed

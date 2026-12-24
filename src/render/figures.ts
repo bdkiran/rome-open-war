@@ -1,3 +1,4 @@
+import type { Land } from "@/data/lands.js";
 import type { Culture } from "@/data/cultures.js";
 import type { Tier, UnitType } from "@/data/units.js";
 import { INK, SKIN, SKIN_SHADE, BRONZE, BRONZE_SHADE, IRON, WOOD, LEATHER, LEGS, BOOTS, SEA_LINE, HAIR, HORSE, HORSE_SHADE, MANE, STRING, SCOUT_CLOAK, ROBE, PARCHMENT, SHADOW, shade, svgOf, type Painter } from "@/render/painter.js";
@@ -270,9 +271,9 @@ function drawRider(p: Painter, color: string, tier: Tier): void {
 
 /**
  * A figure as an inline SVG string, for the panels: in its culture's kit or
- * a mercenary's, or the plain figure for a unit the culture never trains.
+ * a mercenary's (the land they're from), or the plain figure for a unit the culture never trains.
  */
-export function figureSvg(unit: UnitType, color: string, tier: Tier = 1, culture: Culture | "mercenary" | null = null, className = "figure"): string {
+export function figureSvg(unit: UnitType, color: string, tier: Tier = 1, culture: Culture | Land | null = null, className = "figure"): string {
   return svgOf((p) => {
     if (!culture || !drawCultureUnit(p, culture, unit, tier, color)) drawFigure(p, unit, color, tier);
   }, className);

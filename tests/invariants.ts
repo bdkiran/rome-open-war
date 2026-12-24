@@ -14,6 +14,7 @@ import { REBELS, isRebels } from "@/data/rebels.js";
 import { SCOUT } from "@/data/scouts.js";
 import { SIEGE } from "@/data/siege.js";
 import { TERRAIN } from "@/data/terrain.js";
+import { LANDS } from "@/data/lands.js";
 import { ARMY_RULES, MERCENARIES, UNITS, regimentSize } from "@/data/units.js";
 
 /**
@@ -64,7 +65,7 @@ export function brokenRules(state: GameState): string[] {
       if (!Number.isInteger(r.experience) || r.experience < 0 || r.experience > MAX_EXPERIENCE) {
         broken.push(`${at}: regiment ${r.id} has ${r.experience} experience`);
       }
-      if (r.mercenary && r.tier !== 1) broken.push(`${at}: mercenary regiment ${r.id} is tier ${r.tier}`);
+      if (r.mercenary && LANDS[r.mercenary]?.troops[r.tier].unit !== r.unit) broken.push(`${at}: mercenary regiment ${r.id} is ${r.unit} of tier ${r.tier} from ${r.mercenary}`);
       if ((r.unit === "bodyguard") !== (r.general !== undefined)) broken.push(`${at}: regiment ${r.id} is ${r.unit} with general ${r.general?.name}`);
       if (r.general && [r.general.command, r.general.authority, r.general.loyalty].some((n) => !Number.isInteger(n) || n < 0 || n > GENERALS.statCap)) {
         broken.push(`${at}: general ${r.general.name} has stats ${r.general.command}/${r.general.authority}/${r.general.loyalty}`);
@@ -136,6 +137,7 @@ export function brokenRules(state: GameState): string[] {
     if (!(city.siegeWorks >= 0 && city.siegeWorks <= SIEGE.maxWorks)) broken.push(`${at}: ${city.name} has ${city.siegeWorks} siege works`);
     if (city.siegeWorks > 0 && (!city.besiegedBy || city.buildings.walls === 0)) broken.push(`${at}: ${city.name} has siege works with no siege or walls`);
     if (city.besiegedBy && !isRebels(city.besiegedBy) && !state.factions.find((f) => f.id === city.besiegedBy)?.alive) broken.push(`${at}: ${city.name} is besieged by a fallen faction`);
+    if (!(city.land in LANDS)) broken.push(`${at}: ${city.name} is in no land (${city.land})`);
     if (!(Number.isInteger(city.mercenarySupply) && city.mercenarySupply >= 0 && city.mercenarySupply <= MERCENARIES.supply)) {
       broken.push(`${at}: ${city.name} has ${city.mercenarySupply} mercenaries for hire`);
     }

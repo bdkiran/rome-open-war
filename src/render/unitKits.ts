@@ -1,4 +1,5 @@
 import { inRoster, type Culture, type RosterUnit } from "@/data/cultures.js";
+import type { Land } from "@/data/lands.js";
 import type { Tier, UnitType } from "@/data/units.js";
 import {
   BOOTS, BRONZE, BRONZE_SHADE, HAIR, HORSE, HORSE_SHADE, INK, IRON, LEATHER, LEGS, MANE, SHADOW, SKIN, SKIN_SHADE, STRING, WOOD,
@@ -9,7 +10,7 @@ import {
  * Each culture's own units for the panels, dressed from shared parts: a
  * helmet, a shield, a weapon, armour and legwear (KITS says who wears what).
  * Everyone wears his faction's colour somewhere large: tunic, shield, crest
- * or cloak; mercenaries only on their shields and crests. Militia look the same everywhere, so they aren't here.
+ * or cloak; mercenaries only on their shields, crests and cloaks. Militia look the same everywhere, so they aren't here.
  */
 
 type Helmet =
@@ -153,14 +154,44 @@ const KITS: Record<Culture, { foot: Record<FootUnit, Partial<Record<Tier, Kit>>>
   },
 };
 
-/** Mercenaries: always basic, and dressed as they came, in undyed wool, with their employer's colour on shield and crest. */
-const MERCENARY_FOOT: Record<FootUnit, Kit> = {
-  spearmen: { helmet: "corinthian", weapon: "spear", armour: "linen", legs: "greaves", shield: "roundBronze", tunic: "undyed" },
-  swordsmen: { helmet: "attic", weapon: "shortSword", armour: "disc", legs: "greaves", shield: "ovalScutum", tunic: "undyed" },
-  skirmishers: { helmet: "brimmed", weapon: "javelin", armour: "none", legs: "bare", shield: "roundSmall", tunic: "undyed" },
-  archers: { helmet: "conicalPlume", weapon: "recurve", armour: "none", legs: "trousers", tunic: "undyed" },
+/** Mercenaries, by the land they're from and their tier (data/lands.ts): dressed as they came, in undyed wool, with their employer's colour on shield, crest and cloak. */
+const MERCENARY_KITS: Record<Land, Record<Tier, Kit | RiderKit>> = {
+  italy: {
+    1: { helmet: "corinthian", weapon: "spear", armour: "linen", legs: "greaves", shield: "roundBronze", tunic: "undyed" },
+    2: { helmet: "attic", weapon: "shortSword", armour: "disc", legs: "greaves", shield: "ovalScutum", tunic: "undyed" },
+    3: { helmet: "atticCrest", weapon: "javelin", armour: "bronze", legs: "greaves", shield: "round", cloak: true, tack: "cloth", horse: "grey", undyed: true },
+  },
+  iberia: {
+    1: { helmet: "sinewCap", weapon: "javelin", armour: "none", legs: "bare", shield: "round", tack: "cloth", horse: "bay", undyed: true },
+    2: { helmet: "headband", weapon: "sling", armour: "none", legs: "bare", cloak: "plain", tunic: "undyed" },
+    3: { helmet: "plumed", weapon: "falcata", armour: "mail", legs: "greaves", shield: "caetra", cloak: "plain", tunic: "undyed" },
+  },
+  north: {
+    1: { helmet: "fairHair", weapon: "longSword", armour: "none", legs: "checked", shield: "celticLong", tunic: "undyed" },
+    2: { helmet: "celticHelmet", weapon: "lance", armour: "none", legs: "checked", shield: "oval", tack: "cloth", horse: "dun", undyed: true },
+    3: { helmet: "wingedHelmet", weapon: "spear", armour: "bare", legs: "checked", shield: "celticSwirl", cloak: "checked" },
+  },
+  greece: {
+    1: { helmet: "corinthian", weapon: "spear", armour: "linen", legs: "greaves", shield: "roundBronze", tunic: "undyed" },
+    2: { helmet: "brimmed", weapon: "javelin", armour: "none", legs: "bare", shield: "roundSmall", cloak: "plain", tunic: "undyed" },
+    3: { helmet: "attic", weapon: "recurve", armour: "bronze", legs: "greaves", shield: "buckler", cloak: "plain", tunic: "undyed" },
+  },
+  danube: {
+    1: { helmet: "pointedCap", weapon: "javelin", armour: "none", legs: "trousers", shield: "pelta", tunic: "undyed" },
+    2: { helmet: "pointedCap", weapon: "recurve", armour: "scale", legs: "trousers", tunic: "undyed" },
+    3: { helmet: "conicalPlume", weapon: "longLance", armour: "scale", legs: "trousers", cloak: true, tack: "armoured", horse: "black", undyed: true },
+  },
+  east: {
+    1: { helmet: "phrygian", weapon: "javelin", armour: "none", legs: "trousers", shield: "pelta", tack: "cloth", horse: "dun", undyed: true },
+    2: { helmet: "conicalPlume", weapon: "recurve", armour: "linen", legs: "trousers", tunic: "undyed" },
+    3: { helmet: "wingedHelmet", weapon: "longSword", armour: "mail", legs: "checked", shield: "thureos", cloak: "plain", tunic: "undyed" },
+  },
+  africa: {
+    1: { helmet: "headband", weapon: "javelin", armour: "none", legs: "bare", shield: "hide", tack: "none", horse: "dun", undyed: true },
+    2: { helmet: "feather", weapon: "bow", armour: "linen", legs: "bare", tunic: "undyed" },
+    3: { helmet: "conicalPlume", weapon: "javelin", armour: "linen", legs: "greaves", shield: "hide", cloak: "plain", tunic: "undyed" },
+  },
 };
-const MERCENARY_RIDER: RiderKit = { helmet: "attic", weapon: "javelin", armour: "none", legs: "bare", shield: "round", tack: "cloth", horse: "grey", undyed: true };
 
 const UNDYED = "#a08d72";
 const FAIR = "#c08a3e";
@@ -174,12 +205,15 @@ const SILVER = "#e3e8ec";
 const HIDE = "#a98658";
 const CLOTH = "#6d6a4f";
 
+const isLand = (dress: Culture | Land): dress is Land => dress in MERCENARY_KITS;
+
 /** Draws a unit in its culture's kit, or a mercenary's. False if there's none for it: militia, bodyguards, and tiers outside the culture's roster. */
-export function drawCultureUnit(p: Painter, culture: Culture | "mercenary", unit: UnitType, tier: Tier, color: string): boolean {
+export function drawCultureUnit(p: Painter, culture: Culture | Land, unit: UnitType, tier: Tier, color: string): boolean {
   if (unit === "militia" || unit === "bodyguard") return false;
-  if (culture === "mercenary") {
-    if (unit === "cavalry") drawRider(p, MERCENARY_RIDER, color);
-    else drawFoot(p, MERCENARY_FOOT[unit], color);
+  if (isLand(culture)) {
+    const kit = MERCENARY_KITS[culture][tier];
+    if ("tack" in kit) drawRider(p, kit, color);
+    else drawFoot(p, kit, color);
     return true;
   }
   if (!inRoster(culture, unit, tier)) return false;

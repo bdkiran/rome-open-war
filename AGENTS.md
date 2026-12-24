@@ -65,7 +65,8 @@ src/
   data/        every tunable number: terrain, units, economy, buildings,
                combat, experience, siege, conquest, order, rebels, vision, scouts, watchtowers, trade, diplomacy, boats, ai,
                gameSetup,
-               cultures (how each faction's soldiers look, and which tiers of each unit it trains); scenarios/
+               cultures (how each faction's soldiers look, and which tiers of each unit it trains),
+               lands (who is for hire in each part of the map); scenarios/
                romanWorld.ts (factions, cities, colours, cultures)
   systems/     the rules, as pure functions of state: armies (movement,
                marches, zone of control, merging, disbanding), combat (battles, battleSides,

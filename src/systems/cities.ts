@@ -18,6 +18,7 @@ import {
 import { BUILDING_EFFECTS, LEVEL_POPULATION_LIMIT } from "@/data/buildings.js";
 import { ECONOMY, TAX_RATES } from "@/data/economy.js";
 import { GAME_SETUP } from "@/data/gameSetup.js";
+import type { Land } from "@/data/lands.js";
 import { MERCENARIES } from "@/data/units.js";
 import { ORDER, orderBand, orderBandEffect } from "@/data/order.js";
 import { isRebels } from "@/data/rebels.js";
@@ -39,6 +40,7 @@ export function createCity(
   tile: TileId,
   isCapital: boolean,
   name: string,
+  land: Land,
   start: Pick<ScenarioCity, "people" | "built"> = {},
 ): GameState {
   const government = start.built?.government ?? (isCapital ? 2 : 1);
@@ -57,6 +59,7 @@ export function createCity(
     siegeWorks: 0,
     recruitQueue: [],
     mercenarySupply: MERCENARIES.supply,
+    land,
     taxRate: "normal",
     // Every city has a council hall; a capital starts with a forum (level 2). The rest is up to the scenario.
     buildings: {
