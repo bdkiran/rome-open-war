@@ -54,6 +54,7 @@ import { previewBattle, type BattlePreview } from "@/systems/combat.js";
 import { concerns, groupReports, renderReportScreen, renderReportStack, type Report } from "@/ui/reports.js";
 import { outcomeFor } from "@/systems/victory.js";
 import { renderOverview, type OverviewTab } from "@/ui/overview.js";
+import { DEFAULT_CITY_SORT, nextCitySort, type CityColumn } from "@/ui/citiesTable.js";
 import { renderTurnBar } from "@/ui/turnBar.js";
 import { updateTurnPanel } from "@/ui/turnPanel.js";
 import { chooseVictoryPreset, RANDOM_FACTION, showFactionPicker } from "@/ui/startScreen.js";
@@ -201,6 +202,8 @@ let cityScreenOpen = false;
 /** Whether the Overview window (every faction, the treasury) is open, and on which tab. */
 let overviewOpen = false;
 let overviewTab: OverviewTab = "factions";
+/** What the Overview's Cities tab is sorted by. */
+let citySort = DEFAULT_CITY_SORT;
 /** The bottom bar's tab, and the tile it was chosen for: a new selection starts on Army. */
 let barTab: DockTab = "army";
 /** The panel an order button opened over the bottom bar (mercenaries, or which city to besiege). */
@@ -806,10 +809,25 @@ function selectCity(step: 1 | -1): void {
   if (cities.length === 0) return;
   const current = cities.findIndex((c) => c.tile === view.selected);
   const next = cities[current === -1 ? (step === 1 ? 0 : cities.length - 1) : (current + step + cities.length) % cities.length];
-  view.selected = next.tile;
+  showCity(next.tile);
+}
+
+/** Selects a city and brings it into view. */
+function showCity(tile: TileId): void {
+  view.selected = tile;
   chosenFor = null;
-  camera.centerOn(topology.tileCenter(next.tile));
-  refreshAll(state);
+  camera.centerOn(topology.tileCenter(tile));
+  refreshAll(controller.getState());
+}
+
+/** Goes from a row of the Overview's Cities tab to that city, its screen open on Construction. */
+function openCity(cityId: string): void {
+  const city = controller.getState().cities[cityId];
+  if (!city) return;
+  setOverview(false);
+  cityTab = "construction";
+  cityScreenOpen = true;
+  showCity(city.tile);
 }
 
 turnElements.prevCityButton.addEventListener("click", () => selectCity(-1));
@@ -857,7 +875,7 @@ function refreshGameTab(force = false): void {
 /** Draws the Overview window if it's open (on the real state: the scoreboard is public), or hides it. */
 function drawOverview(state: GameState): void {
   refreshGameTab();
-  const html = overviewOpen ? renderOverview(ctx, state, humanId, overviewTab, gameTabHtml) : "";
+  const html = overviewOpen ? renderOverview(ctx, state, humanId, overviewTab, gameTabHtml, citySort) : "";
   if (html !== overview.dataset.html) {
     patchHtml(overview, html);
     overview.dataset.html = html;
@@ -887,8 +905,15 @@ overview.addEventListener("click", (e) => {
   const target = e.target instanceof Element ? e.target : null;
   if (target?.closest("[data-close-overview]")) return setOverview(false);
   const tab = target?.closest<HTMLElement>("[data-overview-tab]");
-  if (tab) setOverview(true, tab.dataset.overviewTab as OverviewTab);
-  else void handleGameTabClick(target?.closest<HTMLButtonElement>("button") ?? null);
+  if (tab) return setOverview(true, tab.dataset.overviewTab as OverviewTab);
+  const column = target?.closest<HTMLElement>("[data-sort-cities]");
+  if (column) {
+    citySort = nextCitySort(citySort, column.dataset.sortCities as CityColumn);
+    return drawOverview(controller.getState());
+  }
+  const row = target?.closest<HTMLElement>("[data-open-city]");
+  if (row) return openCity(row.dataset.openCity!);
+  void handleGameTabClick(target?.closest<HTMLButtonElement>("button") ?? null);
 });
 overview.addEventListener("change", (e) => {
   if (!(e.target instanceof HTMLInputElement) || e.target.dataset.autoAnswer === undefined) return;

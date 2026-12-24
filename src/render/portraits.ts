@@ -13,7 +13,11 @@ export function portraitSvg(name: string, culture: Culture, color: string, class
   const face = faceOf(name, culture);
   const parts: string[] = [];
   draw(parts, face, color);
-  return `<svg class="${className}" viewBox="5 3 54 61" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${parts.join("")}</svg>`;
+  // Men face either way, some nearer than others, so a row of them isn't one pose repeated.
+  const zoom = 1 + face.pose * 0.14;
+  const turned = face.turned ? -1 : 1;
+  const frame = `translate(32 28) scale(${(turned * zoom).toFixed(3)} ${zoom.toFixed(3)}) rotate(${((face.pose - 0.5) * 8).toFixed(1)}) translate(-32 -28)`;
+  return `<svg class="${className}" viewBox="5 3 54 61" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g transform="${frame}">${parts.join("")}</g></svg>`;
 }
 
 const INK = "#1b252b";
@@ -43,6 +47,9 @@ interface Face {
   brow: number;
   /** Squarer jaw. */
   jaw: number;
+  /** How near and how tilted he's drawn, 0 to 1, and whether he's mirrored. */
+  pose: number;
+  turned: boolean;
 }
 
 /** What's likely for each culture: skin tones (indexes into SKINS), hair colours, styles and beards to pick from. */
@@ -79,6 +86,8 @@ function faceOf(name: string, culture: Culture): Face {
     long: next() * 2.4 - 1.2,
     brow: next(),
     jaw: next(),
+    pose: next(),
+    turned: next() < 0.5,
   };
 }
 

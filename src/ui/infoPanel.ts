@@ -30,6 +30,7 @@ import { buildingAvailable, canBuild, cityLevel, nextLevel, plannedLevel } from 
 import { cityDefense, defenseBonusAt } from "@/systems/combat.js";
 import { enterCost, isRoadTile } from "@/systems/pathfinding.js";
 import { buildingSvg } from "@/ui/buildingArt.js";
+import { buildingGain } from "@/ui/buildingGains.js";
 import type { TileId } from "@/map/topology.js";
 import { describeAttackArmor, describeSpecials, formatMultiplier, formatNumber, formatPercent } from "@/render/format.js";
 import { boatSvg, diplomatSvg, figureSvg, scoutSvg } from "@/render/figures.js";
@@ -38,7 +39,6 @@ import { canHire, canTopUp, territoryOf, topUpPlan } from "@/systems/mercenaries
 import { canRetrain, canTrain, canTrainBoat, canTrainDiplomat, canTrainScout, cityCulture, retrainCost, trainableOptions } from "@/systems/recruitment.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
 import { besiegeTargets, maxSupplies } from "@/systems/siege.js";
-import { SIEGE } from "@/data/siege.js";
 import { ORDER, ORDER_BAND_NAMES, orderBand } from "@/data/order.js";
 import { capitalMoveEffect, cityOrder, unrestThreat } from "@/systems/order.js";
 import { isRebels } from "@/data/rebels.js";
@@ -82,16 +82,11 @@ export interface InfoPanelInput {
   confirmDisband: boolean;
 }
 
-export function suppliesText(city: City): string {
-  return `it surrenders in ${city.supplies} turn${city.supplies === 1 ? "" : "s"}`;
-}
-
 /** A warning line for a besieged city. */
 export function siegeStatus(state: GameState, city: City): string {
   if (!city.besiegedBy) return "";
   const by = escapeHtml(getFaction(state, city.besiegedBy)?.shortName ?? "the enemy");
   const turns = `${city.supplies} turn${city.supplies === 1 ? "" : "s"}`;
-  const garrison = Math.round(SIEGE.garrisonAttrition * 100);
   return `<p class="siege-warning">Besieged by ${by}: surrenders in ${turns}.</p>`;
 }
 
@@ -115,7 +110,6 @@ export function renderCityScreen(input: InfoPanelInput): string {
       </header>
       <div class="city-screen-body">
         <section class="city-screen-facts settlement">
-          <h3 class="city-screen-section">Settlement details</h3>
           ${cityDetails(input, city)}
           <div class="city-screen-taxes">
             ${taxToggle(input, city)}
@@ -157,45 +151,28 @@ function cityHeading(city: City): string {
 }
 
 /**
- * The city's figures, two to a row: income (how it's reached in the
- * tooltip), people, order, growth, supplies, capacity, defence and walls;
- * then what the next level needs, and any unrest or siege. The owner (the
- * player) and the tax rate (the selector below) aren't repeated.
+ * What the bottom bar doesn't already say about the city, in one line: its
+ * order in figures, growth, how many people it can hold, its walls, and what
+ * the next level needs; then any unrest or siege. Its people, gold, taxes,
+ * supplies and defense are in the bar beneath.
  */
 function cityDetails(input: InfoPanelInput, city: City): string {
-  const { state, humanId } = input;
+  const { state } = input;
   const stats = cityStats(input.ctx, state, city);
-  const mine = city.owner === humanId;
   const besieged = Boolean(city.besiegedBy);
-  // A rebel city is frozen: it pays no one and doesn't grow.
-  const rebel = isRebels(city.owner);
-
-  const growth = rebel
-    ? "None"
-    : besieged
-      ? "None while besieged"
-      : `${formatPercent(stats.growth / Math.max(1, city.population))} <span class="muted">(${signed(stats.growth)})</span>`;
-
-  // What it takes to advance the city.
+  const growth = besieged
+    ? "None while besieged"
+    : `<span${stats.growth < 0 ? ' class="falling"' : ""}>${formatPercent(stats.growth / Math.max(1, city.population))} (${signed(stats.growth)})</span>`;
   const nextGov = nextLevel(city, "government");
-  const advance = nextGov
-    ? `Level ${nextGov.level} at ${formatNumber(LEVEL_POPULATION[nextGov.level])} people (has ${formatNumber(city.population)}).`
-    : "";
-
   return `
       <dl class="settlement-details">
-        <dt>Income</dt><dd title="${escapeHtml(incomeSummary(stats, besieged))}">${besieged || rebel ? "None" : `+${stats.gold}`}</dd>
-        <dt>Population</dt><dd>${formatNumber(city.population)}</dd>
-        ${mine ? orderFact(input, city) : `<dt>Order</dt><dd>—</dd>`}
-        <dt>Growth</dt><dd>${growth}</dd>
-        <dt>Supplies</dt><dd>${city.supplies}/${maxSupplies(city)} turns</dd>
-        <dt>Capacity</dt><dd${stats.limitedByLevel ? ` class="limited" title="Its ${escapeHtml(BUILDINGS.government.levels[city.buildings.government - 1].name)} limits it to ${formatNumber(stats.capacity)}; its land could hold ${formatNumber(stats.landCapacity)}. Raise its government to let it grow."` : ""}>${formatNumber(stats.capacity)}${stats.limitedByLevel ? " &#9888;" : ""}</dd>
-        <dt>Defense</dt><dd>+${Math.round(cityDefense(city) * 100)}%</dd>
-        <dt>Walls</dt><dd>${city.buildings.walls ? escapeHtml(BUILDINGS.walls.levels[city.buildings.walls - 1].name) : "None"}</dd>
+        <div>${orderFact(input, city)}</div>
+        <div><dt>Growth</dt><dd>${growth}</dd></div>
+        <div><dt>Holds</dt><dd${stats.limitedByLevel ? ` class="limited" title="Its ${escapeHtml(BUILDINGS.government.levels[city.buildings.government - 1].name)} limits it to ${formatNumber(stats.capacity)}; its land could hold ${formatNumber(stats.landCapacity)}. Raise its government to let it grow."` : ""}>${formatNumber(stats.capacity)}${stats.limitedByLevel ? " &#9888;" : ""}</dd></div>
+        <div><dt>Walls</dt><dd>${city.buildings.walls ? escapeHtml(BUILDINGS.walls.levels[city.buildings.walls - 1].name) : "None"}</dd></div>
+        ${nextGov ? `<div><dt>Level ${nextGov.level}</dt><dd>${formatNumber(LEVEL_POPULATION[nextGov.level])} people</dd></div>` : ""}
       </dl>
-      ${advance ? `<p class="city-screen-advance">${advance}</p>` : ""}
-      ${mine ? unrestWarning(input, city) : ""}
-      ${besieged ? `<p class="hint">Besieged: no gold this turn.</p>` : ""}
+      ${unrestWarning(input, city)}
       ${siegeStatus(state, city)}`;
 }
 
@@ -254,7 +231,7 @@ export function unrestWarning(input: InfoPanelInput, city: City): string {
  * Each part is the change in the rounded running total, so they always add
  * up to the total shown.
  */
-function incomeSummary(stats: CityStats, besieged: boolean): string {
+export function incomeSummary(stats: CityStats, besieged: boolean): string {
   const i = stats.income;
   const parts: string[] = [];
   let running = 0;
@@ -315,10 +292,11 @@ function cityTabs(input: InfoPanelInput, city: City): string {
 }
 
 /**
- * A box per building the city can build next, with what it costs (click to
- * queue it), and the construction queue: what's being built, and how long it
- * has to go. Buildings it can't build yet are left out; one it can't afford
- * is greyed out. What's already built is in the bottom bar's Town tab.
+ * A row per building the city can build next: its level, what the next one
+ * adds, its price and how long it takes (click to queue it). Then the
+ * construction queue: what's being built, and how long it has to go.
+ * Buildings it can't build yet are left out; one it can't afford is greyed
+ * out. What's already built is in the bottom bar's Town tab.
  */
 function constructionTab(input: InfoPanelInput, city: City): string {
   const { state, humanId } = input;
@@ -331,31 +309,34 @@ function constructionTab(input: InfoPanelInput, city: City): string {
       ? `The construction queue is full.`
       : "";
 
-  const boxes = BUILDING_ORDER.filter((building) => buildingAvailable(state, city.id, building)).map((building) => {
+  const culture = cityCulture(state, city);
+  const rows = BUILDING_ORDER.filter((building) => buildingAvailable(state, city.id, building)).map((building) => {
     const def = BUILDINGS[building];
     const built = city.buildings[building];
     const next = nextLevel(city, building)!;
     const check = canBuild(state, humanId, city.id, building);
     const queued = plannedLevel(city, building) - built;
-    // One name per box, the building's: the level's own name (Palisade, Forum...) is in the tooltip, and the pips show the level.
-    const status = `${formatNumber(next.def.cost)} gold · ${next.def.turns}t`;
     // A mine's, farms' or port's gold depends on the land: say what the next level would earn.
     const goldNote = landGoldSummary(state, city, building, next.level);
-    // Everything beyond the name, level and price is in the tooltip: what it does, what the land would earn, why it's blocked.
+    // The totals, the level's own name (Palisade, Forum...) and why it's blocked are in the tooltip.
     const title = `${def.name}, level ${next.level}: ${next.def.name}. ${formatNumber(next.def.cost)} gold, ${next.def.turns} turns. ${def.purpose} ${goldNote} ${check.ok ? `Click to queue it.` : check.reason}`;
     // Short of gold: the price turns red. (A siege or full queue is said once, below.)
     const short = (getFaction(state, humanId)?.gold ?? 0) < next.def.cost;
     return `
-      <button type="button" class="building-box" data-build="${building}" ${check.ok ? "" : "disabled"} title="${escapeHtml(title)}">
+      <button type="button" class="building-row" data-build="${building}" ${check.ok ? "" : "disabled"} title="${escapeHtml(title)}">
         ${buildingSvg(building)}
-        <span class="unit-name">${def.name}</span>
+        <span class="unit-name">${def.name}${queued > 0 ? ` <span class="muted">+${queued} queued</span>` : ""}</span>
         ${levelPips(built)}
-        ${queued > 0 ? `<span class="unit-stat">+${queued} queued</span>` : ""}
-        <span class="building-next${short ? " short" : ""}">${status}</span>
+        <span class="building-gain">${escapeHtml(buildingGain(state, city, culture, building, next.level))}</span>
+        <span class="building-cost${short ? " short" : ""}">${formatNumber(next.def.cost)}</span>
+        <span class="building-turns">${next.def.turns}</span>
       </button>`;
   }).join("");
-  const options = boxes
-    ? `<div class="box-grid buildings">${boxes}</div>${heldUp ? `<p class="hint">${escapeHtml(heldUp)}</p>` : ""}`
+  const options = rows
+    ? `<div class="building-list">
+        <div class="building-head" aria-hidden="true"><span></span><span>Building</span><span>Level</span><span>Adds</span><span class="number">Gold</span><span class="number">Turns</span></div>
+        ${rows}
+      </div>${heldUp ? `<p class="hint">${escapeHtml(heldUp)}</p>` : ""}`
     : `<p class="hint">Nothing more to build right now.</p>`;
 
   // The queue: the first building is under way, the rest start in turn.
@@ -375,12 +356,10 @@ function constructionTab(input: InfoPanelInput, city: City): string {
         <button type="button" class="queue-cancel" data-cancel-construction="${index}" aria-label="Cancel ${escapeHtml(name)}">&times;</button>
       </div>`;
   }).join("");
-  const queue = items || `<div class="queue-slot empty">Empty</div>`;
-
   return `
     ${options}
     <h4 class="queue-title">Construction queue <span class="queue-count">${city.constructionQueue.length}/${CONSTRUCTION_QUEUE_SIZE}</span></h4>
-    <div class="queue-row">${queue}</div>`;
+    ${items ? `<div class="queue-row">${items}</div>` : ""}`;
 }
 
 /**
@@ -666,7 +645,7 @@ function recruitQueue(city: City, color: string, culture: Culture): string {
   }).join("");
   return `
     <h4 class="queue-title">Recruitment queue <span class="queue-count">${city.recruitQueue.length}/${ARMY_RULES.recruitQueueSize}</span></h4>
-    <div class="queue-row">${items || `<div class="queue-slot empty">Empty</div>`}</div>`;
+    ${items ? `<div class="queue-row">${items}</div>` : ""}`;
 }
 
 /** Upkeep can be fractional for small regiments: show one decimal below 10. */
