@@ -5,7 +5,8 @@ import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { armyAt, type City, type GameState } from "@/core/state.js";
 import { BUILDINGS } from "@/data/buildings.js";
-import { CULTURES, ROSTERS, MERCENARY_NAMES, inRoster, regimentName, unitName, type RosterUnit } from "@/data/cultures.js";
+import { CULTURES, ROSTERS, inRoster, regimentName, unitName, type RosterUnit } from "@/data/cultures.js";
+import { LANDS, LAND_IDS, troopsOf } from "@/data/lands.js";
 import { UNIT_TYPES, UNITS } from "@/data/units.js";
 import { buildingAvailable, canBuild } from "@/systems/buildings.js";
 import { captureCity } from "@/systems/cities.js";
@@ -24,6 +25,29 @@ function gameWith(name: string, buildings: Partial<City["buildings"]>): { state:
   const factions = start.factions.map((f) => ({ ...f, gold: 100000 }));
   return { state: { ...start, factions, cities: { ...start.cities, [city.id]: city } }, city };
 }
+
+describe("the lands' mercenaries", () => {
+  it("are three different units in every land, one at each tier", () => {
+    for (const land of LAND_IDS) {
+      const troops = troopsOf(land);
+      assert.deepEqual(troops.map((t) => t.tier), [1, 2, 3], LANDS[land].name);
+      assert.equal(new Set(troops.map((t) => t.unit)).size, 3, LANDS[land].name);
+    }
+  });
+
+  it("have a name each: the same name is always the same unit and tier", () => {
+    const seen = new Map<string, string>();
+    for (const { name, unit, tier } of LAND_IDS.flatMap(troopsOf)) {
+      assert.equal(seen.get(name) ?? `${unit}/${tier}`, `${unit}/${tier}`, name);
+      seen.set(name, `${unit}/${tier}`);
+    }
+  });
+
+  it("have cities in every land", () => {
+    const { state } = gameWith("Roma", {});
+    assert.deepEqual(new Set(Object.values(state.cities).map((c) => c.land)), new Set(LAND_IDS));
+  });
+});
 
 describe("culture rosters", () => {
   it("give every culture all six units, and militia in one tier", () => {
@@ -51,11 +75,11 @@ describe("culture rosters", () => {
   });
 
   it("leave mercenaries their own names, whoever hires them, shared with no culture", () => {
-    const hired = { unit: "cavalry" as const, tier: 1 as const, mercenary: true };
+    const hired = { unit: "cavalry" as const, tier: 3 as const, mercenary: "italy" as const };
     for (const culture of CULTURES) {
       assert.equal(regimentName(culture, hired), "Tarentine horse");
       const names = Object.values(ROSTERS[culture]).flatMap((entry) => Object.values(entry));
-      for (const name of Object.values(MERCENARY_NAMES)) assert.ok(!names.includes(name), `${culture}: ${name}`);
+      for (const { name } of LAND_IDS.flatMap(troopsOf)) assert.ok(!names.includes(name), `${culture}: ${name}`);
     }
   });
 

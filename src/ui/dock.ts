@@ -8,7 +8,7 @@ import { TRAIT_INFO } from "@/data/generals.js";
 import { BOAT } from "@/data/boats.js";
 import { SCOUT } from "@/data/scouts.js";
 import { TERRAIN } from "@/data/terrain.js";
-import { ARMY_RULES, regimentSize } from "@/data/units.js";
+import { ARMY_RULES, TIERS, regimentSize } from "@/data/units.js";
 import { regimentName } from "@/data/cultures.js";
 import { VISION } from "@/data/vision.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
@@ -22,6 +22,7 @@ import { cityLevel } from "@/systems/buildings.js";
 import { cityStats } from "@/systems/cities.js";
 import { cityDefense, defenseBonusAt } from "@/systems/combat.js";
 import { ageOf, freshMovement, generalOf, hasTrait } from "@/systems/generals.js";
+import { troopsOf } from "@/data/lands.js";
 import { territoryOf } from "@/systems/mercenaries.js";
 import { enterCost } from "@/systems/pathfinding.js";
 import { isRebels } from "@/data/rebels.js";
@@ -157,8 +158,14 @@ function placeName(state: GameState, tile: TileId): string {
   return near ? `${terrain} near ${near.name}` : terrain;
 }
 
-function ownerChip(faction: Faction | undefined, text: string): string {
-  return `<p class="dock-owner"><span class="swatch" style="background:${faction?.color ?? "#888888"}"></span>${escapeHtml(text)}</p>`;
+function ownerChip(faction: Faction | undefined, text: string, title = ""): string {
+  return `<p class="dock-owner"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="swatch" style="background:${faction?.color ?? "#888888"}"></span>${escapeHtml(text)}</p>`;
+}
+
+/** "For hire here: Hoplites, Mamertines (advanced), Tarentine horse (elite)": who a city's land offers, for a tooltip. */
+function forHire(city: City): string {
+  const troops = troopsOf(city.land).map((t) => (t.tier === 1 ? t.name : `${t.name} (${TIERS[t.tier].name.toLowerCase()})`));
+  return `For hire here: ${troops.join(", ")}`;
 }
 
 function facts(rows: [string, string][]): string {
@@ -184,7 +191,7 @@ function cityFacts(input: InfoPanelInput, city: City): string {
   if (mine) rows.push(`<dt>Defense</dt><dd>+${Math.round(cityDefense(city) * 100)}%</dd>`);
   return `
     <div class="dock-heading"><h2>${escapeHtml(city.name)}</h2><span class="rank">Level ${cityLevel(city)}${city.isCapital ? " · capital" : ""}</span></div>
-    ${ownerChip(owner, owner?.name ?? "Unknown")}
+    ${ownerChip(owner, owner?.name ?? "Unknown", forHire(city))}
     <dl class="dock-facts">${rows.join("")}</dl>
     ${mine ? unrestWarning(input, city) : ""}
     ${siegeStatus(state, city)}`;
@@ -333,7 +340,7 @@ function tileFacts(input: InfoPanelInput, tile: TileId): string {
   if (input.ctx.topology.links?.().some(([a, b]) => a === tile || b === tile)) extras.push("Sea crossing.");
   return `
     <div class="dock-heading" title="${escapeHtml(`Supports ${formatNumber(terrain.capacity)} people, ${Math.round(terrain.growth * 1000) / 10}% growth.${terrain.mineable ? " A city's mine earns gold here." : ""}`)}"><h2>${escapeHtml(terrain.name)}</h2></div>
-    ${owner ? ownerChip(owner, ownerText) : ""}
+    ${owner ? ownerChip(owner, ownerText, regionCity ? forHire(regionCity) : "") : ""}
     ${facts(rows)}
     ${extras.map((e) => `<p class="dock-status">${escapeHtml(e)}</p>`).join("")}`;
 }

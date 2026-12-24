@@ -48,6 +48,7 @@ import {
   regimentUpkeep,
   upkeepFor,
 } from "@/systems/armies.js";
+import { troopsOf } from "@/data/lands.js";
 import { canHire, canTopUp, topUpPlan } from "@/systems/mercenaries.js";
 import { hasGeneral } from "@/systems/generals.js";
 import { canMoveCapital, cityStats, factionIncome, mineableTiles, regionOwner, tradeRoutes } from "@/systems/cities.js";
@@ -1141,8 +1142,8 @@ function unitOrMilitia(ctx: GameContext, state: GameState, factionId: FactionId,
 
 /**
  * Mercenaries for an emergency that training can't meet (the city's queue
- * is busy, or it hasn't the people): the unit, or else the cheapest one for
- * hire, from the city's own territory. Only with
+ * is busy, or it hasn't the people): the unit if its land offers it, or else the
+ * cheapest one it does, from the city's own territory. Only with
  * AI.buildReserve left after paying, and only if income still covers upkeep
  * with them, so hiring can't put the faction into debt. Never for the field
  * campaign.
@@ -1150,11 +1151,12 @@ function unitOrMilitia(ctx: GameContext, state: GameState, factionId: FactionId,
 function hireAction(ctx: GameContext, state: GameState, factionId: FactionId, cityId: string, unit: UnitType): Action | null {
   const gold = getFaction(state, factionId)?.gold ?? 0;
   const net = factionIncome(ctx, state, factionId) - factionUpkeep(state, factionId);
-  const cheapest = [...LINE_UNITS].sort((a, b) => mercenaryCost(a) - mercenaryCost(b))[0];
-  for (const choice of new Set([unit, cheapest])) {
-    if (gold - mercenaryCost(choice) < AI.buildReserve) continue;
-    if (net - upkeepFor(choice, regimentSize(choice), 1, true) <= 0) continue;
-    const tile = state.cities[cityId].tile;
+  const { tile, land } = state.cities[cityId];
+  const byCost = troopsOf(land).sort((a, b) => mercenaryCost(a.unit, a.tier) - mercenaryCost(b.unit, b.tier));
+  const wanted = byCost.filter((t) => t.unit === unit);
+  for (const { unit: choice, tier } of new Set([...wanted, byCost[0]])) {
+    if (gold - mercenaryCost(choice, tier) < AI.buildReserve) continue;
+    if (net - upkeepFor(choice, regimentSize(choice), tier, true) <= 0) continue;
     if (canHire(state, factionId, tile, choice).ok) return { type: "hireMercenaries", tile, unit: choice };
   }
   return null;

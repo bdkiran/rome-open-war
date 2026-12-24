@@ -204,14 +204,14 @@ export const ARMY_RULES = {
 } as const;
 
 /**
- * Mercenaries: basic regiments hired for gold by an army standing anywhere in
+ * Mercenaries: regiments hired for gold by an army standing anywhere in
  * a city's territory (or in an empty city of yours), from the soldiers for
- * hire there. They join at once (but can't move until next turn) and take no
- * people. Each territory's supply drains as they're hired or topped up, and
+ * hire there: one unit at each tier, by the land the city is in (data/lands.ts).
+ * They join at once and take no people. Each territory's supply drains as they're hired or topped up, and
  * slowly refills (see systems/mercenaries.ts).
  */
 export const MERCENARIES = {
-  /** Hiring costs this times the gold of training the same basic regiment. */
+  /** Hiring costs this times the gold of training the same unit at the same tier. */
   goldMultiplier: 2,
   /** Their upkeep is this times a trained regiment's. Topping them up costs `goldMultiplier` times training's gold. */
   upkeepMultiplier: 2,

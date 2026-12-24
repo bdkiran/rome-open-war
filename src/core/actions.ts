@@ -70,7 +70,7 @@ export type Action =
   | { type: "endTurn" }
   /** Queues a regiment of 100 for training in a city. It joins the army there when it's done. */
   | { type: "trainRegiment"; cityId: CityId; unit: UnitType; tier?: Tier }
-  /** Hires a basic regiment of mercenaries from the territory a tile is in: it joins your army there (or your empty city) at once. */
+  /** Hires a regiment of mercenaries, at the tier its land offers that unit, from the territory a tile is in: it joins your army there (or your empty city) at once. */
   | { type: "hireMercenaries"; tile: TileId; unit: UnitType }
   /** Fills an army's damaged mercenary regiments from the territory it stands in, at once. */
   | { type: "topUpMercenaries"; armyId: ArmyId }

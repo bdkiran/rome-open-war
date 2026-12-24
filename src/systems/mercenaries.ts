@@ -13,17 +13,17 @@ import {
   type GameState,
   type Regiment,
 } from "@/core/state.js";
-import { ARMY_RULES, LINE_UNITS, MERCENARIES, UNITS, regimentSize, type UnitType } from "@/data/units.js";
+import { ARMY_RULES, MERCENARIES, UNITS, regimentSize, type Tier, type UnitType } from "@/data/units.js";
 import type { TileId } from "@/map/topology.js";
-import { mercenaryName } from "@/data/cultures.js";
+import { LANDS, troopsOf, type MercenaryTroop } from "@/data/lands.js";
 import { mercenaryCost, placeNewArmy } from "@/systems/armies.js";
 import { freshMovement, hasTrait } from "@/systems/generals.js";
 
 /**
  * Mercenaries: gold turned into regiments at once, out in the land. Every
  * city's territory has soldiers for hire, whoever owns it. An army standing
- * there (or an empty city of yours) hires basic regiments of any unit from
- * them, and tops up its damaged mercenary regiments from them. Each hire
+ * there (or an empty city of yours) hires regiments from them: one unit at
+ * each tier, by the land the city is in (data/lands.ts). It tops up its damaged mercenary regiments from them, wherever those were hired. Each hire
  * drains the territory's supply, which refills a little every round. Hired
  * regiments take no people and skip the recruitment queue, but cost twice as
  * much to hire and keep. They march on with the army they join; hired into
@@ -38,18 +38,24 @@ export function territoryOf(state: GameState, tile: TileId): City | undefined {
   return cityId ? state.cities[cityId] : undefined;
 }
 
+/** The troop of a unit for hire around a city, with its tier, or undefined if its land doesn't offer that unit. */
+export function troopFor(territory: City, unit: UnitType): (MercenaryTroop & { tier: Tier }) | undefined {
+  return troopsOf(territory.land).find((t) => t.unit === unit);
+}
+
 /**
  * Whether a regiment of mercenaries can be hired on a tile now: it's in a
  * territory with enough soldiers for hire, our army stands there (or it's our
  * own city), it isn't a besieged city, the army has room, and we have the gold
- * (so never in debt). Any line unit, always basic: militia aren't for hire.
+ * (so never in debt). Only the units its land offers, each at its one tier.
  */
 export function canHire(state: GameState, factionId: FactionId, tile: TileId, unit: UnitType): Check {
   const faction = getFaction(state, factionId);
   if (!faction) return { ok: false, reason: "No such faction." };
-  if (!LINE_UNITS.includes(unit)) return { ok: false, reason: `${UNITS[unit].name} aren't for hire.` };
   const territory = territoryOf(state, tile);
   if (!territory) return { ok: false, reason: "Mercenaries are hired in a city's territory." };
+  const troop = troopFor(territory, unit);
+  if (!troop) return { ok: false, reason: `${UNITS[unit].name} aren't for hire in ${LANDS[territory.land].name}.` };
   const army = armyAt(state, tile);
   const city = cityAt(state, tile);
   if (army && army.owner !== factionId) return { ok: false, reason: "That army isn't yours." };
@@ -59,14 +65,14 @@ export function canHire(state: GameState, factionId: FactionId, tile: TileId, un
   if (territory.mercenarySupply < size) {
     return {
       ok: false,
-      reason: `Only ${fmt(territory.mercenarySupply)} mercenaries for hire around ${territory.name}. A regiment of ${mercenaryName(unit)} is ${size}.`,
+      reason: `Only ${fmt(territory.mercenarySupply)} mercenaries for hire around ${territory.name}. A regiment of ${troop.name} is ${size}.`,
     };
   }
   const queuedTraining = city?.owner === factionId ? city.recruitQueue.filter((o) => o.kind === "train").length : 0;
   if ((army?.regiments.length ?? 0) + queuedTraining >= ARMY_RULES.maxRegiments) {
     return { ok: false, reason: `The army would have more than ${ARMY_RULES.maxRegiments} regiments.` };
   }
-  const gold = mercenaryCost(unit);
+  const gold = mercenaryCost(unit, troop.tier);
   if (faction.gold < gold) return { ok: false, reason: `Costs ${fmt(gold)} gold. You have ${fmt(faction.gold)}.` };
   return { ok: true };
 }
@@ -80,19 +86,20 @@ export function canHire(state: GameState, factionId: FactionId, tile: TileId, un
  */
 export function hire(state: GameState, factionId: FactionId, tile: TileId, unit: UnitType): GameState {
   const territory = territoryOf(state, tile)!;
-  const gold = mercenaryCost(unit);
+  const { tier, name } = troopFor(territory, unit)!;
+  const gold = mercenaryCost(unit, tier);
   const joining = armyAt(state, tile);
   // The army's freshest regiment: the hire keeps pace with it, and is held where it is held.
   const lead = joining?.regiments.reduce((best, r) => (r.movementLeft > best.movementLeft ? r : best));
   const regiment: Regiment = {
     id: `reg${state.nextRegimentNumber}`,
     unit,
-    tier: 1,
+    tier,
     soldiers: regimentSize(unit),
     experience: 0,
     movementLeft: 0,
     pinned: lead?.pinned ?? false,
-    mercenary: true,
+    mercenary: territory.land,
   };
   if (lead) regiment.movementLeft = Math.min(lead.movementLeft, freshMovement(regiment, hasTrait(joining!.regiments, "swift")));
   let next: GameState = {
@@ -105,7 +112,7 @@ export function hire(state: GameState, factionId: FactionId, tile: TileId, unit:
   next = army
     ? { ...next, armies: { ...next.armies, [army.id]: { ...army, regiments: [...army.regiments, regiment] } } }
     : placeNewArmy(next, factionId, tile, [regiment]);
-  return addLog(next, `Hired a regiment of ${mercenaryName(unit)} around ${territory.name}.`, {
+  return addLog(next, `Hired a regiment of ${name} around ${territory.name}.`, {
     kind: "recruitment",
     factions: [factionId],
   });
@@ -127,7 +134,7 @@ export function topUpPlan(state: GameState, army: Army): TopUp {
     if (!r.mercenary || missing <= 0) continue;
     plan.regiments.push({ id: r.id, soldiers: missing });
     plan.soldiers += missing;
-    plan.gold += mercenaryCost(r.unit, missing);
+    plan.gold += mercenaryCost(r.unit, r.tier, missing);
     supply -= missing;
   }
   return plan;

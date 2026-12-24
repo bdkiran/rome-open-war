@@ -25,7 +25,7 @@ export function regimentBox(
       ${r.mercenary ? mercenaryMark() : ""}
       ${r.general ? (isDisloyal(r.general) ? `<span class="general-mark disloyal" aria-hidden="true">&#9888;</span>` : `<span class="general-mark" aria-hidden="true">&#10070;</span>`) : ""}
       ${experiencePips(r.experience)}
-      ${r.general ? portraitSvg(r.general.name, culture, color, "figure portrait") : figureSvg(r.unit, color, r.tier, r.mercenary ? "mercenary" : culture)}
+      ${r.general ? portraitSvg(r.general.name, culture, color, "figure portrait") : figureSvg(r.unit, color, r.tier, r.mercenary ?? culture)}
       <span class="reg-count">${formatNumber(r.soldiers)}</span>
       <span class="strength"><span style="width:${strength}%"></span></span>
       ${opts.status ? `<span class="reg-status">${escapeHtml(opts.status)}</span>` : ""}
