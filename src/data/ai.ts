@@ -132,6 +132,12 @@ export const AI = {
   /** Gold kept back for emergencies before anything is built. */
   buildReserve: 100,
   /**
+   * Gold kept back for the army while one of its cities is besieged: only what's
+   * above it goes on building, in the cities that aren't. Without it, one siege
+   * stopped every city building however full the treasury.
+   */
+  siegeReserve: 2000,
+  /**
    * Regiments per city the AI wants before it stops training to save for a
    * government building it can't yet afford (see governmentToSave in ai/ai.ts).
    */

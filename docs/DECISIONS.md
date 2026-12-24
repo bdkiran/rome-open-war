@@ -2328,6 +2328,19 @@ in detail, and `npm run levers` covers the economy.
   felt under high taxes without emptying a city fast. Slowing growth to a stop was
   replaced by it: that never made a city shrink. Fewer attacks is the cost to watch.
 
+- **A siege no longer stops all building.** While one city was besieged the AI built
+  nothing anywhere, however rich. Now it keeps `AI.siegeReserve` (2,000) for the army and
+  builds in its other cities with the rest. It was suspected of causing the late hoard;
+  it doesn't. 16 games each (8 seeds, open and garrisoned, 150 turns): AIs have a city
+  besieged in 2 to 5% of their turns, holding 1 to 3% of their gold, and reserves of
+  1,000 / 2,000 / 4,000 left all AIs' gold at turn 150 at 104,514 / 94,224 / 93,154
+  (92,198 before), with attacks, militia and factions fallen unchanged. Kept because it's
+  the sensible rule.
+  - *What does hold the gold* (12 games, AI turns after 100 with 5,000 gold or more): 87%
+    of its cities are building, so buildings take what they can. But 92% train nothing,
+    and upkeep is 9% of income: field regiments are trained in one muster city, one a
+    turn, whatever the size of the empire.
+
 ## Game structure
 
 - **Play any faction, Rome by default.** The start screen lists all 16 (colour, cities,
