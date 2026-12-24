@@ -1302,6 +1302,8 @@ to expect from them:
   as a shorter march, and any city with 4 regiments to spare sends them out.
   Fewer spare regiments march to the muster city, however far, and a field
   army too small to launch regroups there rather than march on alone.
+  With 2,000 gold and upkeep under 30% of its income, a faction also raises
+  armies in other cities: one for every 2 it holds, those nearest its target.
   With gold to spare and upkeep a small part of their income, field regiments
   come before other buildings. Once a border city's
   buildings are seen to, they keep two scouts (one more per 5 cities) a few

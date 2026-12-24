@@ -2340,6 +2340,26 @@ in detail, and `npm run levers` covers the economy.
     of its cities are building, so buildings take what they can. But 92% train nothing,
     and upkeep is 9% of income: field regiments are trained in one muster city, one a
     turn, whatever the size of the empire.
+- **A rich empire raises armies in more than its muster city.** The answer to the hoard
+  above: with `AI.extraMusterGold` (2,000) in hand and upkeep under
+  `AI.extraMusterUpkeepShare` of income, one more city for every
+  `AI.citiesPerExtraMuster` held trains field regiments, nearest the target first, and
+  keeps them until they launch. 24 games each, 150 turns, one extra city per N cities /
+  upkeep limit; the last row is 8 games with Rome's AI given a head start and without this
+  rule, standing in for a good player; the others are 8 seeds, open and garrisoned:
+
+  | Median at turn 150 | None | 5 / 15% | 5 / 30% | 3 / 30% | **2 / 30%** |
+  |---|---|---|---|---|---|
+  | All AIs' gold | 94,224 | 85,342 | 105,226 | 53,455 | **58,954** |
+  | Upkeep, share of income | 11% | 13% | 14% | 16% | **16%** |
+  | Soldiers | 34,436 | 37,948 | 41,065 | 41,519 | **44,389** |
+  | Attacks | 375 | 369 | 368 | 360 | **388** |
+  | Cities changed hands | 42 | 43 | 43 | 40 | **42** |
+  | An AI reaches 20 cities (of 16) | 11 | 15 | 12 | 7 | **8** |
+  | The strong stand-in reaches 20 (of 8) | 5 | 6 | 6 | 5 | **6** |
+
+  Picked for spending the hoard on the most soldiers. It doesn't make games faster or the
+  AIs harder to beat: how they use their armies is the next thing to look at.
 
 ## Game structure
 
