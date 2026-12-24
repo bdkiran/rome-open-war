@@ -4,7 +4,8 @@ import { describe, it } from "node:test";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
 import { armyAt, citiesOf, type Army, type City, type GameState } from "@/core/state.js";
-import { nextAction } from "@/ai/ai.js";
+import { extraMusters, nextAction } from "@/ai/ai.js";
+import { AI } from "@/data/ai.js";
 import { bestTierUnits, trainAgainst } from "@/ai/assess.js";
 import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { regimentSize, type UnitType } from "@/data/units.js";
@@ -50,6 +51,49 @@ describe("the AI's choice of unit", () => {
     assert.deepEqual(bestTierUnits("celtic", cityWith({ barracks: 2, archeryRange: 1 })), ["swordsmen"], "Celtic spearmen stay basic");
     assert.deepEqual(bestTierUnits("roman", cityWith({ barracks: 2, archeryRange: 1 })), ["spearmen", "swordsmen"]);
     assert.deepEqual(bestTierUnits("celtic", cityWith({ barracks: 1, stables: 1 })), ["spearmen", "swordsmen", "cavalry"]);
+  });
+});
+
+describe("the cities a rich AI raises more armies in", () => {
+  /** The Gauls with this much gold, a barracks and the people in every city, marching on a Roman city. */
+  function gauls(gold: number, cities = Infinity): { state: GameState; target: City; muster: City } {
+    const start = createGame(ctx, map, ROMAN_WORLD);
+    const target = citiesOf(start, "rome")[0];
+    const own = citiesOf(start, "arverni").sort((a, b) => ctx.topology.distance(a.tile, target.tile) - ctx.topology.distance(b.tile, target.tile));
+    const all = { ...start.cities };
+    own.forEach((c, i) => {
+      all[c.id] = i < cities ? { ...c, population: 20000, buildings: { ...c.buildings, barracks: 1 } } : { ...c, owner: "germani" };
+    });
+    const state = { ...start, armies: {}, cities: all, factions: start.factions.map((f) => (f.id === "arverni" ? { ...f, gold } : f)) };
+    return { state, target, muster: all[own[0].id] };
+  }
+  const extra = ({ state, target, muster }: ReturnType<typeof gauls>) => extraMusters(ctx, state, "arverni", target, muster);
+
+  it("are one for every few it holds, the nearest to the target first, besides the muster city", () => {
+    const world = gauls(AI.extraMusterGold);
+    const held = citiesOf(world.state, "arverni").length;
+    const cities = extra(world);
+    assert.equal(cities.length, Math.min(held - 1, Math.floor(held / AI.citiesPerExtraMuster)));
+    assert.ok(cities.length > 1 && !cities.some((c) => c.id === world.muster.id));
+    const far = cities.map((c) => ctx.topology.distance(c.tile, world.target.tile));
+    assert.deepEqual(far, [...far].sort((a, b) => a - b));
+  });
+
+  it("are none without the gold, or for a small faction", () => {
+    assert.deepEqual(extra(gauls(AI.extraMusterGold - 1)), []);
+    assert.deepEqual(extra(gauls(AI.extraMusterGold, AI.citiesPerExtraMuster - 1)), []);
+  });
+
+  it("leave out besieged cities and those with no unit building", () => {
+    const world = gauls(AI.extraMusterGold);
+    const [first, second] = extra(world);
+    const cities = {
+      ...world.state.cities,
+      [first.id]: { ...first, besiegedBy: "rome" },
+      [second.id]: { ...second, buildings: { ...second.buildings, barracks: 0, archeryRange: 0, stables: 0 } },
+    };
+    const ids = extra({ ...world, state: { ...world.state, cities } }).map((c) => c.id);
+    assert.ok(!ids.includes(first.id) && !ids.includes(second.id));
   });
 });
 

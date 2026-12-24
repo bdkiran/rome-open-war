@@ -62,7 +62,7 @@ import { capitalMoveEffect, cityOrder } from "@/systems/order.js";
 import { bestTier, canRetrain, canTrain, canTrainScout, cityCulture, unitUnlocked } from "@/systems/recruitment.js";
 import { BUILDING_EFFECTS, type BuildingType } from "@/data/buildings.js";
 import { fogged, visibleTiles } from "@/systems/vision.js";
-import { costToTarget } from "@/systems/pathfinding.js";
+import { costToTarget, landmasses } from "@/systems/pathfinding.js";
 
 /**
  * Chooses the AI's next action, one at a time. The controller calls this
@@ -627,8 +627,11 @@ function reinforceAction(ctx: GameContext, real: GameState, state: GameState, fa
   const { muster } = plan;
   if (plan.relief || !muster) return null;
   const room = ARMY_RULES.maxRegiments - (armyAt(state, muster.tile)?.regiments.length ?? 0);
+  // A city raising an army of its own keeps its regiments until they launch.
+  const target = plan.target ?? plan.prospect;
+  const raising = new Set(target ? extraMusters(ctx, state, factionId, target, muster).map((c) => c.id) : []);
   for (const city of citiesOf(state, factionId)) {
-    if (city.id === muster.id || city.besiegedBy) continue;
+    if (city.id === muster.id || raising.has(city.id) || city.besiegedBy) continue;
     const army = armyAt(state, city.tile);
     if (!army || army.owner !== factionId) continue;
     const spare = army.regiments.length - (plan.garrisonNeed.get(city.id) ?? 0);
@@ -776,6 +779,26 @@ function stepToward(
 // ---- 5. Train -----------------------------------------------------------
 
 /**
+ * The cities besides the muster city where a faction with gold to spare raises
+ * field regiments: one for every AI.citiesPerExtraMuster it holds, of those with
+ * a unit building and the people, the nearest to the target first (a better
+ * unit building is worth a longer march, as for the muster city).
+ */
+export function extraMusters(ctx: GameContext, state: GameState, factionId: FactionId, target: City, muster: City): City[] {
+  const cities = citiesOf(state, factionId);
+  const count = Math.floor(cities.length / AI.citiesPerExtraMuster);
+  if (count < 1 || (getFaction(state, factionId)?.gold ?? 0) < AI.extraMusterGold) return [];
+  if (factionUpkeep(state, factionId) >= factionIncome(ctx, state, factionId) * AI.extraMusterUpkeepShare) return [];
+  const land = landmasses(ctx, state.tiles);
+  const yard = (c: City) => Math.max(c.buildings.barracks, c.buildings.archeryRange, c.buildings.stables);
+  const march = (c: City) => ctx.topology.distance(c.tile, target.tile) - (yard(c) - 1) * AI.musterTilesPerTier;
+  return cities
+    .filter((c) => c.id !== muster.id && !c.besiegedBy && land.get(c.tile) === land.get(target.tile) && yard(c) > 0 && c.population >= AI.minRecruitPopulation)
+    .sort((a, b) => march(a) - march(b))
+    .slice(0, count);
+}
+
+/**
  * Training in two phases: "defense" (relief forces, replenishing and
  * garrisons, which come before building) and "field" (regiments for the
  * campaign, which come after it).
@@ -867,6 +890,16 @@ function trainingAction(
     const tier = affordableTier(ctx, state, factionId, muster.id, unit, spareIncome);
     if (tier) {
       return { type: "trainRegiment", cityId: muster.id, unit, tier };
+    }
+  }
+
+  // A rich empire raises more armies in other cities, which march out on their own.
+  if (target && muster) {
+    for (const city of extraMusters(ctx, state, factionId, target, muster)) {
+      if (regimentsAt(city.tile) >= ARMY_RULES.maxRegiments) continue;
+      const unit = trainAgainst(cityCulture(state, city), city, armyAt(state, target.tile)) ?? leastRepresented(state, city, armyAt(state, city.tile));
+      const tier = affordableTier(ctx, state, factionId, city.id, unit, spareIncome);
+      if (tier) return { type: "trainRegiment", cityId: city.id, unit, tier };
     }
   }
   return null;

@@ -164,6 +164,16 @@ export const AI = {
    */
   musterTilesPerTier: 4,
   /**
+   * A faction with gold to spare raises field regiments in one more city, besides
+   * its muster city, for every this many cities it holds: with one city training
+   * one regiment a turn, a big empire's gold had nowhere to go. Swept in docs/DECISIONS.md.
+   */
+  citiesPerExtraMuster: 2,
+  /** Gold in hand before the extra cities train: they spend the surplus, not the buildings' share. */
+  extraMusterGold: 2000,
+  /** ...and only while upkeep is under this share of income. */
+  extraMusterUpkeepShare: 0.3,
+  /**
    * Watchtowers the AI builds in the region of each city that borders
    * another faction's land. Its own limit: the game has none.
    */
