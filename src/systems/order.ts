@@ -118,9 +118,14 @@ export function distanceMalus(tiles: number): number {
  * ORDER.squalor.start people, then growing evenly to its worst at `worstAt`.
  */
 export function squalorMalus(level: number, population: number): number {
-  const { start, worstAt, worst } = ORDER.squalor;
-  if (population <= start[level]) return 0;
-  return worst[level] * Math.min(1, (population - start[level]) / (worstAt[level] - start[level]));
+  const share = squalorShare(level, population);
+  return share === 0 ? 0 : ORDER.squalor.worst[level] * share;
+}
+
+/** How far into squalor a city of this level and size is: 0 until it starts, 1 at its worst. */
+export function squalorShare(level: number, population: number): number {
+  const { start, worstAt } = ORDER.squalor;
+  return Math.min(1, Math.max(0, (population - start[level]) / (worstAt[level] - start[level])));
 }
 
 /** The order a city's temple gives. */

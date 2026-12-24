@@ -2285,6 +2285,29 @@ in detail, and `npm run levers` covers the economy.
     enough partners in reach. With dear buildings trade needed no cut, since level-3 ports
     come later.
 
+- **Squalor costs people.** It only lowered order, and at level 3 it began at 30,000
+  people, more than most cities ever reach (a late median of about 27,000), so nothing
+  slowed the late jump in income. The player chose for it to make cities shrink, most of
+  all under high taxes, and to hold for cities that aren't upgraded. At its worst a city
+  loses 1 / 2 / 4% of its people a turn under low / normal / high taxes
+  (`ORDER.squalor.peopleLost`), and level 3 runs from 20,000 to 40,000 people (was 30,000
+  to 60,000). It starts at the people the next level needs, so it never keeps a city from
+  upgrading. 16 games each (8 seeds, open and garrisoned, 150 turns), medians, on top of
+  the doubled prices:
+
+  | | ×2 alone | Growth slowed to a stop | 1% / 2% high | 2% / 4% high | 2% / 6% high | 3% / 6% high |
+  |---|---|---|---|---|---|---|
+  | AI treasury, turn 150 | 57,344 | 20,362 | 16,429 | **18,981** | 16,034 | 15,153 |
+  | All AIs' income, turn 150 | 46,962 | 38,832 | 35,412 | **36,194** | 37,510 | 33,520 |
+  | Militia, share of soldiers, turn 50 | 38% | 37% | 36% | **37%** | 37% | 37% |
+  | Level-3 cities, turn 100 | 40 | 40 | 40 | **39** | 38 | 40 |
+  | Attacks | 391 | 360 | 357 | **333** | 328 | 359 |
+  | Factions fallen | 9 | 9 | 8 | **9** | 9 | 10 |
+
+  The four strengths are within the spread between games, so 2 / 4% was picked for play:
+  felt under high taxes without emptying a city fast. Slowing growth to a stop was
+  replaced by it: that never made a city shrink. Fewer attacks is the cost to watch.
+
 ## Game structure
 
 - **Play any faction, Rome by default.** The start screen lists all 16 (colour, cities,
