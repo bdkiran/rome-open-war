@@ -55,7 +55,7 @@ import { canHire, canTopUp, hire, topUp } from "@/systems/mercenaries.js";
 import { canMoveScout, dismissScout, moveScout } from "@/systems/scouts.js";
 import { canMoveDiplomat, dismissDiplomat, moveDiplomat } from "@/systems/diplomats.js";
 import { bribe, canBribe } from "@/systems/bribes.js";
-import { answer, canAnswer, canPropose, propose, startWar } from "@/systems/diplomacy.js";
+import { answer, canAnswer, canEndPact, canPropose, endPact, propose, startWar } from "@/systems/diplomacy.js";
 import { board, canBoard, canLand, canMoveFleet, land, moveFleet } from "@/systems/boats.js";
 import { canSettle, settleCity, unsettledCities } from "@/systems/conquest.js";
 import { canMoveCapital, setCapital } from "@/systems/cities.js";
@@ -121,6 +121,8 @@ export type Action =
   | { type: "bribe"; diplomatId: DiplomatId; armyId: ArmyId }
   /** Accepts or refuses a treaty offered to you. */
   | { type: "answerOffer"; offerId: number; accept: boolean }
+  /** Ends your alliance and trade pact with a faction, openly. */
+  | { type: "endPact"; with: FactionId }
   /** Queues a boat of a tier in a city's Port. */
   | { type: "trainBoat"; cityId: CityId; tier: Tier }
   /** Sails some or all of a fleet's boats to a sea tile (splitting or merging fleets). */
@@ -441,6 +443,12 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
       const check = canBribe(ctx, state, factionId, action.diplomatId, action.armyId);
       if (!check.ok) return check;
       return { ok: true, state: bribe(state, factionId, action.diplomatId, action.armyId) };
+    }
+
+    case "endPact": {
+      const check = canEndPact(state, factionId, action.with);
+      if (!check.ok) return check;
+      return { ok: true, state: endPact(state, factionId, action.with) };
     }
 
     case "answerOffer": {

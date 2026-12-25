@@ -1,5 +1,6 @@
 import { armiesOf, armyAt, atWar, citiesOf, currentFaction, everyArmy, trading, type GameState } from "@/core/state.js";
 import { BOAT } from "@/data/boats.js";
+import { OPINIONS } from "@/data/opinions.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
 import { tradeRoutes } from "@/systems/cities.js";
 import { CONSTRUCTION_QUEUE_SIZE } from "@/data/buildings.js";
@@ -190,6 +191,12 @@ export function brokenRules(state: GameState): string[] {
     const [a, b] = key.split("|");
     if (a >= b || isRebels(a) || isRebels(b)) broken.push(`${at}: relation key ${key} isn't a sorted pair of factions`);
     if (relation.war && (relation.alliance || relation.trade)) broken.push(`${at}: ${a} and ${b} are at war with a pact`);
+    for (const [viewer, opinion] of Object.entries(relation.opinion)) {
+      if ((viewer !== a && viewer !== b) || !(Math.abs(opinion!) <= OPINIONS.limit)) broken.push(`${at}: ${key} has an opinion of ${opinion} held by ${viewer}`);
+    }
+  }
+  for (const [id, reputation] of Object.entries(state.reputation)) {
+    if (isRebels(id) || !(Math.abs(reputation) <= OPINIONS.limit)) broken.push(`${at}: ${id} has a reputation of ${reputation}`);
   }
   for (const city of Object.values(state.cities)) {
     if (city.besiegedBy && !atWar(state, city.besiegedBy, city.owner)) {

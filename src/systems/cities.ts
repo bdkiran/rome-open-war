@@ -20,9 +20,11 @@ import { ECONOMY, TAX_RATES } from "@/data/economy.js";
 import { GAME_SETUP } from "@/data/gameSetup.js";
 import type { Land } from "@/data/lands.js";
 import { MERCENARIES } from "@/data/units.js";
+import { OPINIONS } from "@/data/opinions.js";
 import { ORDER, orderBand, orderBandEffect } from "@/data/order.js";
 import { isRebels } from "@/data/rebels.js";
 import { TRADE } from "@/data/trade.js";
+import { wrong } from "@/systems/opinions.js";
 import { maxSupplies } from "@/systems/siege.js";
 import { cityOrder, squalorShare, type OrderAssumptions } from "@/systems/order.js";
 import { TERRAIN } from "@/data/terrain.js";
@@ -689,7 +691,8 @@ function recordCityLost(state: GameState, loser: FactionId, winner: FactionId): 
   if (isRebels(loser) || isRebels(winner) || loser === winner) return state;
   const relation = relationOf(state, loser, winner);
   const key = pairKey(loser, winner);
-  return { ...state, relations: { ...state.relations, [key]: { ...relation, cityLost: { ...relation.cityLost, [loser]: state.turn } } } };
+  const noted: GameState = { ...state, relations: { ...state.relations, [key]: { ...relation, cityLost: { ...relation.cityLost, [loser]: state.turn } } } };
+  return wrong(noted, winner, loser, OPINIONS.cityTaken);
 }
 
 /**

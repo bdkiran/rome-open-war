@@ -56,7 +56,7 @@ export function createGame(
     relations: {},
     offers: [],
     nextOfferNumber: 1,
-    distrust: {},
+    reputation: {},
     fleets: {},
     nextFleetNumber: 1,
     nextBoatNumber: 1,

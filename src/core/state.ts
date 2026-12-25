@@ -242,8 +242,10 @@ export interface Relation {
   alliance: boolean;
   /** Their cities may trade with each other. Only at peace. */
   trade: boolean;
-  /** The turn they last signed peace, if ever: attacking within DIPLOMACY.peaceFaithTurns breaks faith. */
-  peaceSigned: number | null;
+  /** How each side sees the other, by the viewer's id, from -100 to 100; missing is 0 (see systems/opinions.ts). */
+  opinion: Partial<Record<FactionId, number>>;
+  /** Attacking before this turn breaks faith: they made peace, or ended a pact, lately. */
+  truceUntil: number;
   /** No offer between them before this turn (one was refused). */
   quietUntil: number;
   /** The turn each side last lost a city to the other, by the loser's id. */
@@ -476,8 +478,8 @@ export interface GameState {
   /** Treaties offered and not yet answered, oldest first. */
   offers: Offer[];
   nextOfferNumber: number;
-  /** By faction: the turn until which AIs refuse its offers, after it broke faith. */
-  distrust: Record<FactionId, number>;
+  /** By faction: what everyone holds for or against it, from -100 to 100; missing is 0 (see systems/opinions.ts). */
+  reputation: Record<FactionId, number>;
   /** Fleets on the sea, each with the army it carries, if any (see systems/boats.ts). */
   fleets: Record<FleetId, Fleet>;
   nextFleetNumber: number;
@@ -537,7 +539,7 @@ export function pairKey(a: FactionId, b: FactionId): string {
 }
 
 /** Peace with nothing signed: how every pair starts. */
-export const NO_RELATION: Relation = { war: false, alliance: false, trade: false, peaceSigned: null, quietUntil: 0, cityLost: {} };
+export const NO_RELATION: Relation = { war: false, alliance: false, trade: false, opinion: {}, truceUntil: 0, quietUntil: 0, cityLost: {} };
 
 /** Where two factions stand. */
 export function relationOf(state: GameState, a: FactionId, b: FactionId): Relation {

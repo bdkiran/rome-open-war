@@ -15,6 +15,7 @@ import { raiseRebelMilitia } from "@/systems/rebels.js";
 import { trackVictory } from "@/systems/victory.js";
 import { recordHistory } from "@/systems/chronicle.js";
 import { lapseOffers } from "@/systems/diplomacy.js";
+import { driftOpinions } from "@/systems/opinions.js";
 
 /**
  * Ends the current faction's turn: runs its end-of-turn processing, then
@@ -40,7 +41,7 @@ export function endTurn(ctx: GameContext, state: GameState): GameState {
   // A new round: mercenaries refill, rebel cities raise militia, the Rebels take their turn,
   // and the chronicle takes its snapshot.
   const rounded: GameState =
-    turn > finished.turn ? recordHistory(rebelTurn(ctx, raiseRebelMilitia({ ...refillMercenaries(finished), turn }))) : finished;
+    turn > finished.turn ? driftOpinions(recordHistory(rebelTurn(ctx, raiseRebelMilitia({ ...refillMercenaries(finished), turn })))) : finished;
   const next: GameState = { ...rounded, currentFactionIndex: index, turn };
   return startFactionTurn(ctx, next, next.factions[index].id);
 }

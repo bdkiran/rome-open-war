@@ -7,11 +7,11 @@
 export const DIPLOMACY = {
   /**
    * Turns after signing peace during which attacking the other side breaks
-   * faith (see distrustTurns).
+   * faith (what that costs is in data/opinions.ts).
    */
   peaceFaithTurns: 10,
-  /** Turns AIs refuse every offer from a faction that broke faith: attacked an ally, a trade partner, or soon after peace. */
-  distrustTurns: 20,
+  /** The same after ending a pact openly. */
+  pactFaithTurns: 5,
   /** Turns a pair waits after an offer is refused before either may offer that pair anything again. */
   refusalTurns: 5,
 

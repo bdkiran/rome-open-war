@@ -43,6 +43,7 @@ import {
 } from "@/systems/armies.js";
 import { cityChangeIsKeyMoment } from "@/systems/chronicle.js";
 import { isKeyCity } from "@/systems/victory.js";
+import { thankHelper } from "@/systems/opinions.js";
 import { captureCity, eliminateIfDefeated } from "@/systems/cities.js";
 import { generalMorale, leadershipOf, noteBattle, noteWithdrawal, reportFallen, rewardVictors, woundGenerals } from "@/systems/generals.js";
 
@@ -1237,6 +1238,10 @@ export function attack(
       captured = city.name;
     }
   }
+
+  // Allies who fought beside either side are thanked for it.
+  for (const helper of alliesIn(sides, army.owner)) afterBattle = thankHelper(afterBattle, helper, army.owner);
+  for (const helper of alliesIn(defending, defender.owner)) afterBattle = thankHelper(afterBattle, helper, defender.owner);
 
   return recordBattle(afterBattle, {
     turn: state.turn,

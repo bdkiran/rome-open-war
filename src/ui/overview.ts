@@ -1,6 +1,7 @@
 import type { GameContext } from "@/core/context.js";
 import { GENERALS } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
+import { OPINIONS } from "@/data/opinions.js";
 import { TAX_RATES } from "@/data/economy.js";
 import { BOAT } from "@/data/boats.js";
 import { SCOUT } from "@/data/scouts.js";
@@ -22,7 +23,9 @@ import { cityStats, factionIncome, factionPopulation } from "@/systems/cities.js
 import { placeName } from "@/systems/combat.js";
 import { scoutsOf } from "@/systems/scouts.js";
 import { keyCitiesCount, keyCitiesHeld, rivalsCount, rivalsStanding } from "@/systems/victory.js";
-import { alliesOf, tradePartnersOf, warsOf } from "@/systems/diplomacy.js";
+import { DIPLOMACY } from "@/data/diplomacy.js";
+import { alliesOf, canEndPact, tradePartnersOf, warsOf } from "@/systems/diplomacy.js";
+import { opinionOf, reputationOf, viewOf } from "@/systems/opinions.js";
 import { factionShieldSvg } from "@/render/emblems.js";
 import { citiesTable, DEFAULT_CITY_SORT, type CitySort } from "@/ui/citiesTable.js";
 import { standing } from "@/ui/dock.js";
@@ -88,11 +91,26 @@ function goalCell(state: GameState, faction: Faction): string {
     : standingRivals.map((f) => `<span class="rival" role="img" aria-label="${escapeHtml(f.shortName)}" title="${escapeHtml(f.shortName)}">${factionShieldSvg(f.id, f.color, f.shortName.charAt(0))}</span>`).join("");
 }
 
+/** How a faction views the player: a signed number, coloured when it's bad enough to end pacts or good enough to ally, its two parts in the tooltip. */
+function viewCell(state: GameState, viewer: FactionId, humanId: FactionId): string {
+  const shown = (x: number) => signed(Math.round(x) || 0);
+  const view = viewOf(state, viewer, humanId);
+  const mood = view < OPINIONS.endPactAt ? " war" : view >= OPINIONS.allyAt ? " ally" : "";
+  const parts = `Its opinion of you ${shown(opinionOf(state, viewer, humanId))}, your reputation ${shown(reputationOf(state, humanId))}`;
+  return `<td class="view${mood}" title="${escapeHtml(parts)}">${shown(view)}</td>`;
+}
+
+/** The button that ends the player's pacts with a faction, on their turn while there's one to end. */
+function endPactButton(state: GameState, humanId: FactionId, other: FactionId): string {
+  if (currentFaction(state).id !== humanId || !canEndPact(state, humanId, other).ok) return "";
+  return ` <button type="button" class="end-pact" data-end-pact="${other}" title="Attacking them within ${DIPLOMACY.pactFaithTurns} turns still breaks faith">End pact</button>`;
+}
+
 /**
  * Every faction in turn order: how near the campaign's goal it is (key
  * cities held in a long campaign, rivals still standing in a short one), cities, people, soldiers,
- * gold, and where it stands with the player (its wars and pacts in the
- * tooltip), the one whose turn it is marked. The rebels are no faction in
+ * gold, where it stands with the player (its wars and pacts in the
+ * tooltip) and how it views them, the one whose turn it is marked. The rebels are no faction in
  * the race, so they're left off.
  */
 function factionTable(state: GameState, humanId: FactionId | null): string {
@@ -110,7 +128,8 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
         <th scope="row" title="${escapeHtml(faction.name)}">
           <span class="swatch" style="background: ${escapeHtml(faction.color)}"></span>${escapeHtml(faction.shortName)}${faction.id === humanId ? ' <span class="you">(you)</span>' : ""}
         </th>
-        <td class="relation${stance.startsWith("War") ? " war" : stance.startsWith("Ally") ? " ally" : ""}" title="${escapeHtml(alive ? relationsOf(state, faction.id) : "")}">${escapeHtml(stance)}</td>
+        <td class="relation${stance.startsWith("War") ? " war" : stance.startsWith("Ally") ? " ally" : ""}" title="${escapeHtml(alive ? relationsOf(state, faction.id) : "")}">${escapeHtml(stance)}${stance && humanId ? endPactButton(state, humanId, faction.id) : ""}</td>
+        ${humanId ? (stance ? viewCell(state, faction.id, humanId) : "<td></td>") : ""}
         <td class="keys">${rivalsInPlay ? goalCell(state, faction) : held > 0 ? `★${held}` : ""}</td>
         <td>${alive ? citiesOf(state, faction.id).length : ""}</td>
         <td>${alive ? formatCompact(factionPopulation(state, faction.id)) : ""}</td>
@@ -127,6 +146,7 @@ function factionTable(state: GameState, humanId: FactionId | null): string {
         <tr>
           <th scope="col">Faction</th>
           <th scope="col" class="relation" title="Where each faction stands with you. Hover a row for its wars and pacts.">You</th>
+          ${humanId ? `<th scope="col" title="How each faction views you, from -100 to 100: its opinion of you plus your reputation">View</th>` : ""}
           <th scope="col" title="${escapeHtml(keysTitle)}">${rivalsInPlay ? "Rivals" : "Key"}</th>
           <th scope="col">Cities</th>
           <th scope="col" title="Total population">People</th>

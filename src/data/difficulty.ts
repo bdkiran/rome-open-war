@@ -22,7 +22,7 @@ export const USUAL_ATTITUDE: Attitude = {
 
 /**
  * Each difficulty's attitude to the player and to the leader (the faction
- * with the most cities, see leaderOf in ai/attitude.ts), where it differs from
+ * with the most cities, see leaderOf in systems/opinions.ts), where it differs from
  * the usual one. The leader draws the AI the same at both. A player who leads gets the harsher of the two, value by value.
  */
 export const DIFFICULTIES: Record<Difficulty, { name: string; summary: string; player: Partial<Attitude>; leader: Partial<Attitude> }> = {
