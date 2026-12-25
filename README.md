@@ -62,6 +62,15 @@ Carthage (Lilybaeum, west). A narrow sea from the Hellespont to the
 Bosporus divides Europe from Asia, with Byzantion on the European shore.
 Every city can be reached from every other.
 
+**How hard** is chosen on the start screen too, and kept for the whole game (the
+Overview's Game tab shows it). It never changes what the AI factions earn or
+see, only how readily they attack you:
+
+| | Easy (the default) | Hard |
+|---|---|---|
+| Soldiers a neighbour needs to go to war with you | as with anyone | a quarter of that |
+| Your cities, when they pick a target | as anyone's | count as half as hard to take |
+
 **How to win** is chosen on the start screen:
 
 | Campaign | Your faction wins when | It loses when |
@@ -1264,7 +1273,9 @@ to expect from them:
   cities. They ally with a faction that borders the same much stronger
   neighbour (half again their soldiers), and sign a **trade pact** (one at most)
   with factions a route could join, except one they mean to fight. They refuse
-  every offer from a faction that broke faith. They keep two diplomats and
+  every offer from a faction that broke faith. On **Hard** they're
+  readier for war with you (see The scenario), so fewer will sign a pact with you.
+  They keep two diplomats and
   send them to the factions they want something from. A diplomat that can
   reach an army of a faction they're at war with or mean to fight, led by a
   general who might take the gold, offers it a bribe if they can spare the price.

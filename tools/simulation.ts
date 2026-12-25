@@ -11,6 +11,7 @@ import { createGame } from "@/core/setup.js";
 import { armyAt, citiesOf, currentFaction, type GameState } from "@/core/state.js";
 import { nextAction } from "@/ai/ai.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
+import type { Difficulty } from "@/data/difficulty.js";
 import { regimentSize, type UnitType } from "@/data/units.js";
 import type { VictoryPreset } from "@/data/gameSetup.js";
 import { winner } from "@/systems/victory.js";
@@ -22,6 +23,8 @@ export interface SimulationOptions {
   victory?: VictoryPreset;
   /** The passive player's faction. Defaults to the scenario's human (Rome). */
   playerFaction?: string;
+  /** How the AI treats the player and the strongest faction. Defaults to the start screen's default. */
+  difficulty?: Difficulty;
   /** Seeds the battles. Defaults to the scenario's own seed. */
   seed?: number;
   /** Give the passive player a strong garrison in each city, so the AIs fight each other. */
@@ -71,7 +74,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
   const map = scenario.mapEngine.createMap();
   const ctx: GameContext = { topology: map.topology };
   const keep = (s: GameState) => (options.freeze ? deepFreeze(s) : s);
-  let state = options.from ?? createGame(ctx, map, scenario, { victory: options.victory ?? "long", playerFaction: options.playerFaction });
+  let state = options.from ?? createGame(ctx, map, scenario, { victory: options.victory ?? "long", playerFaction: options.playerFaction, difficulty: options.difficulty });
   const player = state.factions.find((f) => f.controller === "human")!.id;
   if (options.garrison && !options.from) state = garrisonCities(state, player);
   if (options.runaway && !options.from) state = headStart(state, player);

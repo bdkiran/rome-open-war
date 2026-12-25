@@ -872,6 +872,10 @@ button.city-screen-close:hover { background: rgba(192, 138, 82, 0.25); }
 .start-faction-detail { font-size: 12px; font-weight: 400; color: var(--bone-dim); }
 .start-faction[aria-pressed="true"] { background: rgba(192, 138, 82, 0.28); border-color: var(--faction); box-shadow: inset 0 0 0 1px var(--faction); }
 
+.start-difficulties { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 18px; }
+.start-difficulty { font-weight: 600; font-size: 13px; }
+.start-difficulty[aria-pressed="true"] { background: rgba(192, 138, 82, 0.28); border-color: var(--bronze); box-shadow: inset 0 0 0 1px var(--bronze); }
+
 /* Victory and defeat */
 .game-over-card { text-align: center; padding-top: 36px; }
 .game-over-card h2 {
@@ -1503,6 +1507,7 @@ button.dock-popup-close:hover:not(:disabled) { color: var(--bone); background: n
 /* Saved games: the Overview's Game tab, and the start screen's Continue and Load. */
 .overview-section { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--bone); }
 .game-tab { max-width: 520px; }
+.game-tab .overview-section:not(:first-child) { margin-top: 16px; }
 .save-slots { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .save-slot { display: grid; grid-template-columns: 90px 1fr auto auto; align-items: center; gap: 8px; font-size: 14px; }
 .save-slot-name { color: var(--bone-dim); }

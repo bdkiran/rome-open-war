@@ -65,6 +65,7 @@ src/
   data/        every tunable number: terrain, units, economy, buildings,
                combat, experience, siege, conquest, order, rebels, vision, scouts, watchtowers, trade, diplomacy, boats, ai,
                gameSetup,
+               difficulty (how the AI treats the player and the leader at each level),
                cultures (how each faction's soldiers look, and which tiers of each unit it trains),
                lands (who is for hire in each part of the map); scenarios/
                romanWorld.ts (factions, cities, colours, cultures)
@@ -86,6 +87,7 @@ src/
                pathfinding
   ai/          ai.ts (nextAction: one action at a time), assess.ts (targets,
                threats, relief of besieged cities, whom to go to war with),
+               attitude.ts (how it treats the player and the leader, by difficulty),
                diplomacy.ts (offers, answers, diplomats), voyages.ts (when
                and how armies sail, boats to build)
   game/        controller.ts: holds the state, runs AI turns, notifies the UI;

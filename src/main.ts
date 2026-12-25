@@ -57,7 +57,7 @@ import { renderOverview, type OverviewTab } from "@/ui/overview.js";
 import { DEFAULT_CITY_SORT, nextCitySort, type CityColumn } from "@/ui/citiesTable.js";
 import { renderTurnBar } from "@/ui/turnBar.js";
 import { updateTurnPanel } from "@/ui/turnPanel.js";
-import { chooseVictoryPreset, RANDOM_FACTION, showFactionPicker } from "@/ui/startScreen.js";
+import { chooseVictoryPreset, RANDOM_FACTION, showDifficultyPicker, showFactionPicker } from "@/ui/startScreen.js";
 import { randomSeed } from "@/core/rng.js";
 import { playerFaction } from "@/game/save.js";
 import { downloadSave, offerSavedGames, readSlot, renderGameMenu, uploadSave, writeSlot, type SaveSlot } from "@/ui/saveMenu.js";
@@ -74,7 +74,7 @@ const ctx: GameContext = { topology };
 // AI actions the player can see are played one at a time (see "Watching the enemy's turns"),
 // so the pause before each AI turn can be short.
 // The start screen: the player picks a faction (the scenario's own player
-// first), then how the game is won, which starts it; or carries on with a
+// first) and a difficulty, then how the game is won, which starts it; or carries on with a
 // saved game (Continue, Load).
 const factionChoice = showFactionPicker(
   byId<HTMLElement>("start-factions"),
@@ -89,6 +89,7 @@ const factionChoice = showFactionPicker(
       rivals: f.rivals.map((id) => scenario.factions.find((r) => r.id === id)?.shortName ?? id),
     })),
 );
+const difficultyChoice = showDifficultyPicker(byId<HTMLElement>("start-difficulty"));
 const saveFile = byId<HTMLInputElement>("save-file");
 const startRoot = byId<HTMLElement>("start");
 const start = await Promise.race([
@@ -106,7 +107,7 @@ function chosenFaction(): string {
 }
 // A saved game is for this scenario (save.ts checks), so the context built above is the one it needs.
 const initialState =
-  start.saved ?? createGame(ctx, map, scenario, { victory: start.victory ?? undefined, playerFaction: chosenFaction() });
+  start.saved ?? createGame(ctx, map, scenario, { victory: start.victory ?? undefined, playerFaction: chosenFaction(), difficulty: difficultyChoice() });
 const controller = new GameController(ctx, initialState, {
   aiTurnDelayMs: 40,
   showAiAction: (step) => showAiStep(step),
@@ -869,7 +870,7 @@ function refreshGameTab(force = false): void {
   const canSave = isPlayerTurn() || isGameOver() || attackAwaitsPlayer();
   if (!overviewOpen || overviewTab !== "game" || (!force && canSave === gameTabCanSave)) return;
   gameTabCanSave = canSave;
-  gameTabHtml = renderGameMenu(scenario.name, canSave, autoAnswer);
+  gameTabHtml = renderGameMenu(scenario.name, canSave, controller.getState().difficulty, autoAnswer);
 }
 
 /** Draws the Overview window if it's open (on the real state: the scoreboard is public), or hides it. */
