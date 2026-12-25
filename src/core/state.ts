@@ -2,6 +2,7 @@ import type { Land } from "@/data/lands.js";
 import type { BuildingType } from "@/data/buildings.js";
 import type { Stance } from "@/data/combat.js";
 import type { Culture } from "@/data/cultures.js";
+import type { Difficulty } from "@/data/difficulty.js";
 import type { VictoryPreset } from "@/data/gameSetup.js";
 import type { FactionFamily, GeneralTrait } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
@@ -493,6 +494,8 @@ export interface GameState {
   nextBattleNumber: number;
   /** An attack paused for the defender to answer, during the attacker's turn. Nothing else can happen until it's answered. */
   pendingAttack: PendingAttack | null;
+  /** How the AI treats the player and the strongest faction, chosen when the game starts (data/difficulty.ts). */
+  difficulty: Difficulty;
   mapSeed: number;
   /** The scenario's seed: events are rolled from it, the turn and what they're about (see systems/events.ts). */
   seed: number;

@@ -15,7 +15,8 @@
  * `npm run simulate`. --runaway has the AI play the player's faction from a
  * head start, as a stand-in for a strong human (versions before it ignore it,
  * so compare it between runs of the current code). --victory short|long|conquest
- * picks how the games can be won (a long campaign if left out), and --goals
+ * picks how the games can be won (a long campaign if left out), --difficulty
+ * easy|hard how the AI treats the player and the leader, and --goals
  * 12,20,4 sets the goals' numbers for the current code's games: a short
  * campaign's cities, and a long one's cities and key cities.
  *
@@ -574,6 +575,7 @@ async function runWorker(): Promise<void> {
     victory: option("victory"),
     garrison: flag("garrison"),
     runaway: flag("runaway"),
+    difficulty: option("difficulty"),
     prepare: (c: unknown, s: GameState) => {
       ctx = c;
       return s;
@@ -1165,6 +1167,7 @@ function playGame(script: string, root: string, seed: number, turns: number): Pr
     script, "--worker", "--root", root, "--seed", String(seed), "--turns", String(turns),
     ...(flag("garrison") ? ["--garrison"] : []),
     ...(flag("runaway") ? ["--runaway"] : []),
+    ...(option("difficulty") ? ["--difficulty", option("difficulty")!] : []),
     ...(option("victory") ? ["--victory", option("victory")!] : []),
     ...(option("goals") ? ["--goals", option("goals")!] : []),
   ];

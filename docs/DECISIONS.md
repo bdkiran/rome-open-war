@@ -836,7 +836,8 @@ so.
   net income -29% (upkeep 11% to 16% of income, and more war), level-3 cities 15
   to 11 (one more than the 3 we meant to allow), watchtowers 13 to 24 (they stay
   ahead of the army, and got more gold). Regiments remained 98% basic tier.
-- **The AI gangs up on the leader** (`AI.leaderTargetWeight` 0.5,
+- **The AI gangs up on the leader** (`targetWeight` 0.5 for the leader in
+  `data/difficulty.ts`, once `AI.leaderTargetWeight`;
   `AI.leaderCities` 6; the AI half of the late-game pressure proposal).
   The playtest found games decided early: the AI took the cheapest city
   whoever owned it, and only 5–8% of its attacks and sieges hit the faction
@@ -2482,6 +2483,42 @@ in detail, and `npm run levers` covers the economy.
   - Simulations, tests and `npm run compare` play a long campaign unless told otherwise
     (`--victory`), so whole games run their length whatever the start screen's default.
 
+- **Difficulty: Easy or Hard, and Hard is about you (2026-12-24).** The earlier idea was
+  more or less gold for the AI. The user wanted difficulty to be how the AI *behaves*: how
+  readily it attacks the strongest faction and the player, and how it deals with them.
+  Every such number is now an attitude (`data/difficulty.ts`, read by `attitudeTo`): the
+  soldiers needed to start a war, and how hard their cities look.
+  A player who leads gets the harsher value of the two, never both multiplied. Easy is
+  the game as it was, move for move; Hard (first draft) changes only the attitude to
+  the player. No level changes the AI's gold or what it sees.
+  - **Two levels, not three.** An Easy gentler than today and a Normal were drafted and
+    dropped: the user wanted today's game and a harder one.
+  - **Measured** with the AI playing Rome in the player's place, on today's attitudes:
+    *ordinary* (no head start) and *strong* (3× gold, full armies). 16 seeds each, 150
+    turns. "Fall" is the turn by which half the ordinary Romes were conquered:
+
+    | Hard | War bar | Cities look | Pacts | Peace | Ordinary: fall | Strong: cities, turn 100 / 150 | Strong: conquered |
+    |---|---|---|---|---|---|---|---|
+    | None (Easy) | ×1 | ×1 | usual | usual | 117 | 27 / 39 | 2 |
+    | A | ×0.75 | ×1 | no | when losing | 38 | 31 / 39 | 4 |
+    | B | ×0.5 | ×1 | usual | usual | 78 | 22 / 29 | 5 |
+    | C | ×0.5 | ×0.75 | no | when losing | 40 | 31 / 42 | 3 |
+    | D | ×0.25 | ×0.5 | no | when losing | 46 | 12 / 14 | 11 |
+    | E | ×0.5 | ×1 | no | usual | 60 | 30 / 41 | 3 |
+    | F | ×0.25 | ×0.5 | no | usual | 50 | 12 / 15 | 11 |
+    | **G (chosen)** | **×0.25** | **×0.5** | **usual** | **usual** | **70** | **23 / 32** | **5** |
+
+    F pushes back hardest on a strong player, but the user didn't want a flat rule against
+    trade and alliances. G leaves diplomacy to the usual rule, that an AI signs nothing with
+    a faction it means to attack. It's a milder Hard: AIs start about 8 wars a game with the
+    strong stand-in (under 1 on Easy), yet its 7 cities fewer at turn 150 (± 6) are within
+    luck. A starting point, to be judged by playing it. Refusing peace mostly hurt a losing
+    player. No invalid orders or stuck turns, and no AI in debt for more than 3 rounds.
+  - *Tried and left out*, each alone against the strong stand-in (16 games) and within
+    luck: the leader's cities looking easier still (×0.35), neighbours allying sooner
+    against it, and refusing it pacts and peace.
+  - *Built but unused:* a readier war on the leader, the leader's `warStrength`
+    (`docs/proposals/war-on-the-leader.md`).
 - **Victory: key cities, chosen on a start screen; no time limit.** Being the last
   faction standing needs some 14 factions to fall, at about 2 per 100 turns, so a game
   almost never ended. Two presets: *Conquest* (last standing, as before) and *Key cities*
@@ -2863,8 +2900,9 @@ in detail, and `npm run levers` covers the economy.
 
 ## Backlog and known issues
 
-- The AI doesn't single out the player as such; it targets whoever is
+- On Easy the AI doesn't single out the player; it targets whoever is
   cheapest to take, and gangs up on the leader (most cities), player or not.
+  On Hard it does (see Difficulty).
 - Territory can straddle a sea crossing (cosmetic).
 - The test suite plays whole games and checks invariants, and tests single
   rules directly (combat, sieges, order and the rest under `tests/`); there are

@@ -29,7 +29,8 @@ import { canTrainDiplomat } from "@/systems/recruitment.js";
  * The AI's answer to the first offer made to it, if any: it answers every
  * offer before anything else (the AGENTS rule: whatever the player decides,
  * the AI decides too). Like all its diplomacy, from its fogged view and the
- * scoreboard's soldiers, never caring which faction is human.
+ * scoreboard's soldiers. Only the difficulty makes it treat the player apart: it
+ * signs no pact with a faction it means to attack, and on Hard that's more often the player.
  */
 export function answerOfferAction(
   ctx: GameContext,

@@ -1,3 +1,4 @@
+import { attitudeTo } from "@/ai/attitude.js";
 import type { GameContext } from "@/core/context.js";
 import {
   allied,
@@ -178,8 +179,8 @@ export function neighboursOf(ctx: GameContext, state: GameState, factionId: Fact
 /**
  * The factions at peace with it that an AI is willing to start a war with: a
  * neighbour (neighboursOf) whose soldiers, with its allies', it outnumbers by
- * DIPLOMACY.strengthToAttack for the wars it's already fighting (1.5 times
- * with none, 2 with one, ...). Never an ally or a trade partner, nor a
+ * DIPLOMACY.strengthToAttack for the wars it's already fighting, times the
+ * warStrength of its attitude to them (attitudeTo). Never an ally or a trade partner, nor a
  * faction it made peace with lately: it doesn't break faith. Soldiers are the
  * scoreboard's (soldierTotals).
  */
@@ -196,7 +197,7 @@ export function warTargets(
     if (atWar(state, factionId, other) || allied(state, factionId, other) || trading(state, factionId, other)) continue;
     if (breaksFaith(state, factionId, other)) continue;
     const theirs = [other, ...alliesOf(state, other)].reduce((sum, id) => sum + (soldiers.get(id) ?? 0), 0);
-    if (ours >= theirs * needed) targets.push(other);
+    if (ours >= theirs * needed * attitudeTo(state, other).warStrength) targets.push(other);
   }
   return targets;
 }
@@ -276,7 +277,6 @@ function chooseTarget(
   const own = citiesOf(state, factionId);
   const land = landmasses(ctx, state.tiles);
   const committed = committedTargets(ctx, state, factionId, foes);
-  const leader = leaderOf(state);
   const all: { target: City; muster: City; score: number; committed: boolean }[] = [];
 
   for (const city of Object.values(state.cities)) {
@@ -310,7 +310,7 @@ function chooseTarget(
     if (city.besiegedBy && city.besiegedBy !== factionId) continue;
 
     const isCommitted = committed.has(city.id);
-    const score = targetCost(state, city, distance, leader);
+    const score = targetCost(state, city, distance);
     all.push({ target: city, muster, score, committed: isCommitted });
   }
   // Cities it's already at first, then the cheapest. The sort is stable, so ties keep the cities' order.
@@ -321,30 +321,11 @@ function chooseTarget(
 
 /**
  * How costly a city looks as a target, `distance` tiles from our nearest city:
- * its defenders, plus AI.distanceWeight a tile, times AI.leaderTargetWeight if
- * `leader` (see leaderOf) holds it. The AI goes for the lowest.
+ * its defenders, plus AI.distanceWeight a tile, times the
+ * targetWeight of its attitude to the owner (attitudeTo). The AI goes for the lowest.
  */
-export function targetCost(state: GameState, city: City, distance: number, leader: FactionId | null): number {
-  const weight = city.owner === leader ? AI.leaderTargetWeight : 1;
-  return (defenderStrength(state, city) + distance * AI.distanceWeight) * weight;
-}
-
-/**
- * The faction running away with the game, whom the AI gangs up on: the one
- * holding the most cities, if strictly more than any other and at least
- * AI.leaderCities. Null if there's none. The Rebels never count. City owners
- * are known to everyone, so the AI's fogged view sees the same leader.
- */
-export function leaderOf(state: GameState): FactionId | null {
-  const held = new Map<FactionId, number>();
-  for (const city of Object.values(state.cities)) {
-    if (isRebels(city.owner)) continue;
-    held.set(city.owner, (held.get(city.owner) ?? 0) + 1);
-  }
-  const ranked = [...held.entries()].sort((a, b) => b[1] - a[1]);
-  const [first, second] = ranked;
-  if (!first || first[1] < AI.leaderCities || (second && second[1] === first[1])) return null;
-  return first[0];
+export function targetCost(state: GameState, city: City, distance: number): number {
+  return (defenderStrength(state, city) + distance * AI.distanceWeight) * attitudeTo(state, city.owner).targetWeight;
 }
 
 /** Enemy cities this faction has committed to: ones it's besieging, and ones its field armies stand next to. */

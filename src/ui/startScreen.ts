@@ -1,4 +1,5 @@
 import { VICTORY, VICTORY_PRESETS, type VictoryPreset } from "@/data/gameSetup.js";
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, type Difficulty } from "@/data/difficulty.js";
 import { CULTURE_NAMES, eliteUnits, type Culture } from "@/data/cultures.js";
 import { UNITS } from "@/data/units.js";
 import { factionShieldSvg } from "@/render/emblems.js";
@@ -37,6 +38,26 @@ export function chooseVictoryPreset(el: StartScreenElements, keyCities: readonly
       resolve(button.dataset.preset as VictoryPreset);
     });
   });
+}
+
+// ---- Difficulty ----------------------------------------------------------
+
+/**
+ * Fills the start screen's difficulty row, the default chosen until the player
+ * clicks another. Returns the current choice.
+ */
+export function showDifficultyPicker(row: HTMLElement): () => Difficulty {
+  let chosen = DEFAULT_DIFFICULTY;
+  row.innerHTML = (Object.keys(DIFFICULTIES) as Difficulty[])
+    .map((id) => `<button type="button" class="start-difficulty secondary" data-difficulty="${id}" aria-pressed="${id === chosen}" title="${escapeHtml(DIFFICULTIES[id].summary)}">${escapeHtml(DIFFICULTIES[id].name)}</button>`)
+    .join("");
+  row.addEventListener("click", (e) => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("button[data-difficulty]") : null;
+    if (!button) return;
+    chosen = button.dataset.difficulty as Difficulty;
+    for (const b of row.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === button));
+  });
+  return () => chosen;
 }
 
 // ---- Faction picker ------------------------------------------------------

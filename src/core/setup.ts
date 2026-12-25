@@ -3,6 +3,7 @@ import { createRng, mix } from "@/core/rng.js";
 import { citiesOf, type Army, type GameState, type Regiment } from "@/core/state.js";
 import { ECONOMY } from "@/data/economy.js";
 import { GAME_SETUP, STARTING_ARMIES, STARTING_GENERALS, STARTING_SCOUTS, VICTORY, type VictoryPreset } from "@/data/gameSetup.js";
+import { DEFAULT_DIFFICULTY, type Difficulty } from "@/data/difficulty.js";
 import { SCOUT } from "@/data/scouts.js";
 import { DIPLOMAT } from "@/data/diplomacy.js";
 import type { Scenario, ScenarioFaction } from "@/data/scenarios/types.js";
@@ -19,6 +20,7 @@ import { newGeneral } from "@/systems/generals.js";
  * Builds the starting state for a scenario: every faction's cities at their
  * historical locations, and its starting armies in its cities. No other
  * cities are ever created. The victory preset says how the game can be won.
+ * The difficulty says how the AI treats the player and the strongest faction.
  * `playerFaction` is who the person plays (the scenario's human by default):
  * that faction becomes the human and every other one an AI.
  */
@@ -26,7 +28,7 @@ export function createGame(
   ctx: GameContext,
   map: GameMap,
   scenario: Scenario,
-  options: { victory?: VictoryPreset; playerFaction?: string } = {},
+  options: { victory?: VictoryPreset; playerFaction?: string; difficulty?: Difficulty } = {},
 ): GameState {
   if (scenario.factions.length === 0) throw new Error("A game needs at least one faction");
   const factions = withPlayer(scenario.factions, options.playerFaction);
@@ -66,6 +68,7 @@ export function createGame(
     battles: [],
     nextBattleNumber: 1,
     pendingAttack: null,
+    difficulty: options.difficulty ?? DEFAULT_DIFFICULTY,
     mapSeed: scenario.seed,
     seed: scenario.seed,
     rngState: scenario.seed >>> 0,

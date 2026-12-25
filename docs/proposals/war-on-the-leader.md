@@ -1,17 +1,18 @@
 # Decision: war on the leader
 
-- **Status:** Proposed. Built and measured on a test branch, not in the game.
+- **Status:** Proposed. The lever is in the game but does nothing yet: the leader's
+  `warStrength` in `src/data/difficulty.ts`, at the usual 1 on both difficulties.
 - **Decides:** whether AIs put whoever is winning, usually the player, first when they
   choose whom to go to war with.
 - **Where it goes once agreed:** Diplomacy and the AI entries in `docs/DECISIONS.md`, and
   the war and leader rules under the AI in `README.md`.
-- **Related:** [Difficulty](difficulty.md): gold for the AI instead of a change in who it
-  fights. The two could be one setting.
+- **Related:** Difficulty (`docs/DECISIONS.md`, Game structure): on Hard, AIs turn on the
+  player this way, leading or not.
 
 ## Context
 
 The AI already half gangs up on the leader (the faction with strictly the most cities, 6
-or more): its cities count as half as hard to take (`AI.leaderTargetWeight`). But that
+or more): its cities count as half as hard to take (the leader's `targetWeight`). But that
 only matters to a faction already free to fight the leader. To start a war, a neighbour
 needs 0.6 times the soldiers of the leader and its allies, plus 0.3 for each war it's in
 (`DIPLOMACY.strengthToAttack`). The bigger the leader's army, the fewer neighbours dare,
@@ -59,17 +60,16 @@ cities held, with only armies within 12 tiles answering a siege.
   still falls in 17 of 40 games. It's an AI, so a person should defend better; only
   playing it will tell.
 
+- **Measured again (2026-12-24)** with a stand-in that also attacks several cities at once
+  (16 games): 28.8 of its cities at turn 100 became 21.6 at a quarter of the strength and
+  25.4 at half.
+
 ## How it would be built
 
-- `src/data/ai.ts`: `leaderWar` 0.25.
-- `warTargets` in `src/ai/assess.ts`: the strength needed is multiplied by it when the
-  neighbour is `leaderOf(state)`.
+- `src/data/difficulty.ts`: `warStrength` 0.25 for the leader, on one difficulty or both.
 - A test in `tests/aiTargets.test.ts`: a neighbour too weak for an ordinary war goes to
   war with the leader, and an ally or trade partner doesn't.
 - No change to the saved state.
-
-Putting the human first instead would use the same two places, with the player's faction
-in place of the leader, and needs its own measurement.
 
 ## How we'd measure it
 

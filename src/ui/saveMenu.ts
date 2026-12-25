@@ -6,6 +6,7 @@
  * game/save.ts.
  */
 import type { GameState } from "@/core/state.js";
+import { DIFFICULTIES, type Difficulty } from "@/data/difficulty.js";
 import { deserialize, playerFaction, saveLabel, serialize, type SaveFile } from "@/game/save.js";
 import { escapeHtml } from "@/ui/html.js";
 
@@ -104,9 +105,9 @@ export function uploadSave(input: HTMLInputElement, scenario: string): Promise<{
 /**
  * The Game tab: the saved games, each slot with Save (on the player's turn
  * only) and Load, Download and Upload for files; and whether the AI answers
- * enemy attacks for the player (`autoAnswer`).
+ * enemy attacks for the player (`autoAnswer`). The difficulty is shown, not changed.
  */
-export function renderGameMenu(scenario: string, canSave: boolean, autoAnswer = false): string {
+export function renderGameMenu(scenario: string, canSave: boolean, difficulty: Difficulty, autoAnswer = false): string {
   const rows = slotViews(scenario)
     .map((s) => {
       const save = s.slot === "auto"
@@ -131,7 +132,9 @@ export function renderGameMenu(scenario: string, canSave: boolean, autoAnswer = 
     <h3 class="overview-section">Battles</h3>
     <label class="game-menu-option" title="When an enemy attacks your armies, the AI picks your stance (or withdraws) and the game doesn't stop to ask.">
       <input type="checkbox" data-auto-answer${autoAnswer ? " checked" : ""}> Answer enemy attacks for me
-    </label>`;
+    </label>
+    <h3 class="overview-section">Difficulty</h3>
+    <p class="game-menu-option" title="${escapeHtml(DIFFICULTIES[difficulty].summary)}">${escapeHtml(DIFFICULTIES[difficulty].name)}</p>`;
 }
 
 // ---- The start screen ------------------------------------------------------
