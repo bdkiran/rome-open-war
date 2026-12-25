@@ -2489,7 +2489,7 @@ in detail, and `npm run levers` covers the economy.
   Every such number is now an attitude (`data/difficulty.ts`, read by `attitudeTo`): the
   soldiers needed to start a war, and how hard their cities look.
   A player who leads gets the harsher value of the two, never both multiplied. Easy is
-  the game as it was, move for move; Hard (first draft) changes only the attitude to
+  the game as it was, move for move (until opinions came, 2026-12-25; see Opinions); Hard (first draft) changes only the attitude to
   the player. No level changes the AI's gold or what it sees.
   - **Two levels, not three.** An Easy gentler than today and a Normal were drafted and
     dropped: the user wanted today's game and a harder one.
@@ -2702,7 +2702,7 @@ in detail, and `npm run levers` covers the economy.
   ally always joins the defence, but joins an attack only if already at war with the
   defender, so a pact never drags anyone into a war. Breaking faith (attacking an ally,
   a trade partner or a faction within 10 turns of peace) is allowed, but every AI refuses
-  the attacker for 20 turns. Bribes and tribute were left out (the user's call for this
+  the attacker for 20 turns (replaced by opinions, 2026-12-25). Bribes and tribute were left out (the user's call for this
   step). Nothing about it reads the player: the AI answers the player's offers as anyone's.
   - **The AI's war bar.** The proposal's "1.5 times its and its allies' soldiers, +0.5 a
     war" left the world nearly at peace. 8 seeds, 100 turns, normal mode, trade pacts
@@ -2808,6 +2808,51 @@ in detail, and `npm run levers` covers the economy.
     of K routes per city was proposed (2026-12-11); the user chose not to fix it. Most games are
     won before it shows. Don't propose it again unless the user asks.
 
+- **Opinions and reputation (2026-12-25).** Nothing the AI did depended on what had passed
+  between two factions, except refusing everything for 20 turns from one that broke faith.
+  Now each side of a pair has its own opinion of the other (`Relation.opinion`), and each
+  faction a reputation with everyone (`GameState.reputation`); the AI reads the sum
+  (`viewOf`) when it decides on wars and pacts. Rules in `systems/opinions.ts`, numbers in
+  `data/opinions.ts`.
+  - **One opinion a side, not one a pair.** A shared number made an attacker dislike its own
+    victim, and the leader dislike everybody.
+  - **Occupying a city earns no reputation.** At +5 each, conquerors of 20 cities reached a
+    reputation of 100 by turn 100 and were the best liked on the map. At 0 the leader ends
+    up disliked and quiet factions mildly liked.
+  - **Reputation heals** (the user's call). The alternative, where it feeds itself past a
+    point, took one betrayal from -50 to -82 in 50 turns, with almost no way back. It fades
+    at the same rate as opinions: -50 is -18 after 50 turns.
+  - **Ending a pact is free** (the user's call: a cost wasn't worth its rule). Attacking
+    within 5 turns of it is still a breach of faith, so it can't be used to dodge one.
+  - **Measured** over 12 seeds × 150 turns, the AI playing Rome with no head start (*even*)
+    or with 3× gold and full armies (*strong*). Means a game; * = the change is beyond
+    luck (95% interval of the paired differences):
+
+    | | Even: before | Even: after | Strong: before | Strong: after |
+    |---|---|---|---|---|
+    | Wars started | 42.6 | 55.2 * | 36.0 | 44.1 * |
+    | ...on the leader | 2.0 | 9.2 * | 0.6 | 4.5 * |
+    | ...on Rome | 2.2 | 2.4 | 1.1 | 4.7 * |
+    | Battles | 367 | 427 * | 327 | 339 |
+    | Cities changing hands | 150 | 171 * | 140 | 145 |
+    | Alliances signed | 23.1 | 24.7 | 25.9 | 20.5 * |
+    | Trade pacts signed | 14.0 | 10.7 * | 13.9 | 12.2 * |
+    | Pacts ended by war | 4.6 | 2.7 * | 3.5 | 1.7 * |
+    | Offers refused | 68% | 67% | 63% | 62% |
+    | Rome's cities, turn 150 | 3.1 | 3.5 | 40.2 | 37.2 |
+    | Largest AI's cities, turn 150 | 35.1 | 27.6 * | 10.2 | 13.1 |
+
+    No invalid orders or stuck turns, and no AI in debt for more than 3 rounds. It makes a
+    livelier world, not more pacts: AIs still refuse two offers in three.
+  - **Tried and left out:** no dislike of the leader, or opinions counting half as much for
+    war (either gave back much of the gain in wars, and nearly all of it on the leader in
+    strong games); disliking the leader twice as fast (nothing clear).
+  - **Hard keeps its own attitude to the player, with opinions on top.** Strong Rome's
+    cities at turn 150: 37 on Easy, 19 on Hard (27 on Hard before). It's harsher on an
+    ordinary start: Rome fell in 12 of 12 games against 7 of 12 before, though that's an AI
+    playing. A steady dislike of the player instead didn't hold a strong one back (38).
+  - **Barely tested by these games:** the AI never breaks faith, so betrayal and its healing
+    are for the player to try.
 - **Bribes, on fixed Loyalty (2026-12-11).** A diplomat on or next to another faction's
   army in the field, led by a general, offers gold; if he takes it his army joins the
   briber where it stands, its moves spent. Loyalty never changes yet (generals as

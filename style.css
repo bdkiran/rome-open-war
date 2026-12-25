@@ -358,6 +358,19 @@ button.treasury-button:focus-visible { color: var(--bone); background: none; }
 .faction-table :is(th, td).relation, .faction-table :is(th, td).words { text-align: left; }
 .faction-table td.war { color: #f0806f; font-weight: 700; }
 .faction-table td.ally { color: #9ccc6f; font-weight: 600; }
+.faction-table .end-pact {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid rgba(236, 228, 208, 0.2);
+  border-radius: 3px;
+  background: none;
+  color: var(--bone-dim);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.faction-table .end-pact:hover { color: var(--bone); border-color: rgba(236, 228, 208, 0.45); }
 .faction-table td.idle { color: var(--warn); font-weight: 700; }
 .faction-table td.order-uneasy { color: var(--warn); }
 .faction-table td.order-unrest { color: #f0806f; font-weight: 700; }

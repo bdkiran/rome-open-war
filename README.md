@@ -1249,9 +1249,37 @@ diplomat is used up either way. You need room for another general (one for
 every city you hold). A bribe starts no war and breaks no faith, and the Rebels can't be
 bribed.
 
-**Breaking faith.** Attacking an ally, a trade partner, or a faction you made
-peace with under 10 turns ago is allowed, but the other factions won't accept
-any offer from you for 20 turns.
+**Ending a pact.** The **End pact** button in your row for a faction on the
+Overview's Factions tab ends your alliance and trade pact with it, on your turn,
+at no cost and with no diplomat.
+
+**Breaking faith.** Attacking an ally, a trade partner, a faction you made peace
+with under 10 turns ago, or one whose pact you ended under 5 turns ago, is
+allowed, but it costs you 50 reputation, and they think worse of you than after
+an ordinary attack (see below).
+
+**Opinions.** Each faction has its own opinion of every other, and every faction
+has a **reputation** with everyone, all from -100 to 100 and starting at 0. The
+Overview's **View** column shows how each faction views you: its opinion of you
+plus your reputation (hover for the two). A share below is of the way left to
+-100 or 100, so each deed counts for less the further things have gone.
+
+| Deed | Opinion | Reputation |
+|---|---|---|
+| Attacking a faction at peace | theirs of you falls by 1/5 | |
+| ...breaking faith | falls by another 1/5 | -50 |
+| Taking one of its cities | falls by 1/5 | |
+| ...and each time | its allies' falls, and its enemies' rises, by 1/20 | |
+| Signing an alliance | +20 on both sides | |
+| Signing a trade pact | +7 on both sides | |
+| Fighting in an ally's battle | the ally's of you +20; its other allies' rises by 1/20 | +10 |
+| Enslaving a city | | -2 |
+| Exterminating a city | | -5 |
+
+Every round opinions and reputations fade by 1/50 toward 0; opinions rise by
+1/50 for each pact two factions hold, and everyone's of the **leader** (the
+faction with the most cities, 6 or more) falls by 1/50. Being attacked changes
+your opinion of the attacker, not theirs of you.
 
 ## Your opponents
 
@@ -1261,7 +1289,9 @@ to expect from them:
 - **They go to war with a neighbour when they're strong enough**: soldiers at
   least 0.6 times its own and its allies' together (as the scoreboard shows
   them), and 0.3 more for each war they're already fighting, so few take on
-  more than two fronts. Never an ally or a trade partner, nor a faction they
+  more than two fronts. How they view it shifts that by 1% a point: at -50 they
+  need half as many, at 50 half as many again (never under a quarter or over
+  double). Never an ally or a trade partner, nor a faction they
   made peace with lately: they don't break faith. A neighbour is a faction
   whose land touches theirs or whose city lies within 6 tiles of one of
   theirs; a faction with none (out on the edge of the map) counts the two
@@ -1271,9 +1301,10 @@ to expect from them:
   turns and they haven't taken one back, or they have under two thirds of its
   soldiers) or when fighting two wars, but never while besieging one of its
   cities. They ally with a faction that borders the same much stronger
-  neighbour (half again their soldiers), and sign a **trade pact** (one at most)
-  with factions a route could join, except one they mean to fight. They refuse
-  every offer from a faction that broke faith. On **Hard** they're
+  neighbour (half again their soldiers) if they view it at -20 or better, or
+  with anyone they view at 40 or better, and sign a **trade pact** (one at most)
+  with factions a route could join that they view at -10 or better, except one
+  they mean to fight. They end their pacts with a faction they view below -15. On **Hard** they're
   readier for war with you (see The scenario), so fewer will sign a pact with you.
   They keep two diplomats and
   send them to the factions they want something from. A diplomat that can

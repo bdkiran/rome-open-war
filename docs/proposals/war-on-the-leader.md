@@ -21,6 +21,10 @@ so a player who is far ahead is left alone.
 AIs now attack several cities at once, which makes games faster but lets one AI run away
 with the map, and it's uncertain how much harder it makes the game.
 
+**Since opinions (2026-12-25)** everyone's opinion of the leader falls each round, which
+makes neighbours readier for war with it: wars on the leader went from 2 to 9 a game (0.6
+to 4.5 with a strong stand-in). The numbers below were measured before that.
+
 ## Choices to make
 
 | Question | Options | Recommended |

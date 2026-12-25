@@ -15,9 +15,11 @@ import {
   type TreatyKind,
 } from "@/core/state.js";
 import { DIPLOMACY } from "@/data/diplomacy.js";
+import { OPINIONS } from "@/data/opinions.js";
 import { isRebels } from "@/data/rebels.js";
 import { maxSupplies } from "@/systems/siege.js";
 import { involvesPlayer } from "@/systems/chronicle.js";
+import { changeReputation, warmBoth, wrong } from "@/systems/opinions.js";
 
 const name = (state: GameState, id: FactionId) => getFaction(state, id)?.shortName ?? "Unknown";
 
@@ -29,13 +31,14 @@ function setRelation(state: GameState, a: FactionId, b: FactionId, change: Parti
 
 /**
  * Whether attacking `target` now would break faith: it's an ally or a trade
- * partner, or peace was signed with it under DIPLOMACY.peaceFaithTurns ago.
+ * partner, or a truce still holds: peace was signed under
+ * DIPLOMACY.peaceFaithTurns ago, or a pact ended under pactFaithTurns ago.
  */
 export function breaksFaith(state: GameState, attacker: FactionId, target: FactionId): boolean {
   const relation = relationOf(state, attacker, target);
   if (relation.war) return false;
   if (relation.alliance || relation.trade) return true;
-  return relation.peaceSigned !== null && state.turn - relation.peaceSigned < DIPLOMACY.peaceFaithTurns;
+  return state.turn < relation.truceUntil;
 }
 
 /**
@@ -52,16 +55,18 @@ export function warWith(state: GameState, attacker: FactionId, target: FactionId
  * Starts a war: `attacker` has attacked or laid siege to `target`, a faction
  * at peace with it. No declaration is needed. Any alliance or trade pact
  * between them ends, and the target's allies join the war against the
- * attacker. Breaking faith (see breaksFaith) makes AIs refuse the attacker's
- * offers for DIPLOMACY.distrustTurns. Nothing happens if they're already at war.
+ * attacker. The target thinks worse of the attacker (see wrong), and worse
+ * again if it broke faith (see breaksFaith), which also costs the attacker
+ * its reputation. Nothing happens if they're already at war.
  */
 export function startWar(state: GameState, attacker: FactionId, target: FactionId): GameState {
   const enemies = warWith(state, attacker, target);
   if (enemies.length === 0) return state;
   let next = state;
   if (breaksFaith(state, attacker, target)) {
-    next = { ...next, distrust: { ...next.distrust, [attacker]: state.turn + DIPLOMACY.distrustTurns } };
+    next = changeReputation(wrong(next, attacker, target, OPINIONS.betrayed), attacker, OPINIONS.reputation.brokeFaith);
   }
+  next = wrong(next, attacker, target, OPINIONS.attacked);
   for (const enemy of enemies) next = setRelation(next, attacker, enemy, { war: true, alliance: false, trade: false });
   const allies = enemies.slice(1).map((id) => name(state, id));
   const text =
@@ -125,7 +130,7 @@ export function canAnswer(state: GameState, factionId: FactionId, offerId: numbe
 /**
  * Answers an offer. Accepted: peace ends the war (and lifts their sieges of
  * each other's cities, which refill their supplies); an alliance or a trade
- * pact is signed. Refused: neither side may offer the other anything for
+ * pact is signed, and both sides think better of each other. Refused: neither side may offer the other anything for
  * DIPLOMACY.refusalTurns. Call canAnswer first.
  */
 export function answer(state: GameState, offerId: number, accept: boolean): GameState {
@@ -138,17 +143,47 @@ export function answer(state: GameState, offerId: number, accept: boolean): Game
     return addLog(next, `${to} refused ${possessive(from)} offer of ${TREATY_NAMES[offer.kind]}.`, { kind: "war", factions });
   }
   if (offer.kind === "peace") {
-    next = setRelation(next, offer.from, offer.to, { war: false, peaceSigned: state.turn });
+    next = setRelation(next, offer.from, offer.to, { war: false, truceUntil: state.turn + DIPLOMACY.peaceFaithTurns });
     next = liftSiegesBetween(next, offer.from, offer.to);
     next = addLog(next, `${from} and ${to} made peace.`, { kind: "war", factions, major: true, chronicle: involvesPlayer(state, factions) });
   } else if (offer.kind === "alliance") {
     next = setRelation(next, offer.from, offer.to, { alliance: true });
+    next = warmBoth(next, offer.from, offer.to, OPINIONS.allianceSigned);
     next = addLog(next, `${from} and ${to} are now allies.`, { kind: "war", factions, major: true, chronicle: involvesPlayer(state, factions) });
   } else {
     next = setRelation(next, offer.from, offer.to, { trade: true });
+    next = warmBoth(next, offer.from, offer.to, OPINIONS.tradeSigned);
     next = addLog(next, `${from} and ${to} signed a trade pact.`, { kind: "war", factions });
   }
   return pruneOffers(next);
+}
+
+/** Whether a faction can end its pacts with another: there's an alliance or a trade pact to end. */
+export function canEndPact(state: GameState, factionId: FactionId, other: FactionId): Check {
+  if (allied(state, factionId, other) || trading(state, factionId, other)) return { ok: true };
+  return { ok: false, reason: `You have no pact with ${name(state, other)}.` };
+}
+
+/**
+ * Ends every pact between two factions, openly and at no cost: attacking
+ * within DIPLOMACY.pactFaithTurns still breaks faith (a longer truce already
+ * running stands). Call canEndPact first.
+ */
+export function endPact(state: GameState, factionId: FactionId, other: FactionId): GameState {
+  const { alliance, trade, truceUntil } = relationOf(state, factionId, other);
+  const what = alliance && trade ? "alliance and trade pact" : alliance ? "alliance" : "trade pact";
+  const factions = [factionId, other];
+  const next = setRelation(state, factionId, other, {
+    alliance: false,
+    trade: false,
+    truceUntil: Math.max(truceUntil, state.turn + DIPLOMACY.pactFaithTurns),
+  });
+  return addLog(next, `${name(state, factionId)} ended its ${what} with ${name(state, other)}.`, {
+    kind: "war",
+    factions,
+    major: alliance,
+    chronicle: alliance && involvesPlayer(state, factions),
+  });
 }
 
 const possessive = (s: string) => (s.endsWith("s") ? `${s}'` : `${s}'s`);
@@ -179,11 +214,6 @@ function pruneOffers(state: GameState): GameState {
 export function lapseOffers(state: GameState, factionId: FactionId): GameState {
   const offers = state.offers.filter((o) => o.to !== factionId);
   return pruneOffers(offers.length === state.offers.length ? state : { ...state, offers });
-}
-
-/** Whether a faction broke faith lately: AIs refuse its offers until DIPLOMACY.distrustTurns have passed. */
-export function distrusted(state: GameState, factionId: FactionId): boolean {
-  return (state.distrust[factionId] ?? 0) > state.turn;
 }
 
 /** The factions a faction is at war with, the Rebels left out. */

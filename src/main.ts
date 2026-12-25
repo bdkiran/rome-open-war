@@ -907,6 +907,8 @@ overview.addEventListener("click", (e) => {
   if (target?.closest("[data-close-overview]")) return setOverview(false);
   const tab = target?.closest<HTMLElement>("[data-overview-tab]");
   if (tab) return setOverview(true, tab.dataset.overviewTab as OverviewTab);
+  const pact = target?.closest<HTMLElement>("[data-end-pact]");
+  if (pact) return void dispatch({ type: "endPact", with: pact.dataset.endPact! });
   const column = target?.closest<HTMLElement>("[data-sort-cities]");
   if (column) {
     citySort = nextCitySort(citySort, column.dataset.sortCities as CityColumn);

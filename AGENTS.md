@@ -63,7 +63,7 @@ src/
                context.ts (fixed info: the map topology), rng.ts (seeded),
                calendar.ts (turns as seasons, two a year)
   data/        every tunable number: terrain, units, economy, buildings,
-               combat, experience, siege, conquest, order, rebels, vision, scouts, watchtowers, trade, diplomacy, boats, ai,
+               combat, experience, siege, conquest, order, rebels, vision, scouts, watchtowers, trade, diplomacy, opinions, boats, ai,
                gameSetup,
                difficulty (how the AI treats the player and the leader at each level),
                cultures (how each faction's soldiers look, and which tiers of each unit it trains),
@@ -79,7 +79,8 @@ src/
                rebels (who holds revolted cities), vision (fog),
                scouts (moving them), watchtowers (building them, who sees
                through them), diplomacy (war and peace, alliances, trade
-               pacts, offers, breaking faith), diplomats (moving them), bribes (buying an
+               pacts, offers, ending pacts, breaking faith), opinions (what each
+               faction thinks of each other one, reputation, the leader), diplomats (moving them), bribes (buying an
                enemy general's army),
                boats (fleets: sailing, boarding, landing, launching),
                turn (start/end of each faction's turn), victory (last standing,
@@ -124,7 +125,7 @@ tests/         simulation.test.ts (whole games: invalid orders, debt, state
                flight.test.ts, crossings.test.ts, order.test.ts,
                controller.test.ts, playbackBanner.test.ts, aiGovernment.test.ts,
                movement.test.ts, playerFaction.test.ts, chronicle.test.ts,
-               save.test.ts, citiesTable.test.ts, diplomacy.test.ts, bribes.test.ts, boats.test.ts (rules
+               save.test.ts, citiesTable.test.ts, diplomacy.test.ts, opinions.test.ts, bribes.test.ts, boats.test.ts (rules
                checked directly; war.ts puts factions at war for tests
                about fighting),
                balance.test.ts (no tax policy or conquest choice dominates)

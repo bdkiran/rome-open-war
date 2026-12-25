@@ -10,17 +10,18 @@ import {
   trading,
   type FactionId,
   type GameState,
-  type Offer,
   type TreatyKind,
 } from "@/core/state.js";
 import { AI } from "@/data/ai.js";
 import { DIPLOMACY, DIPLOMAT } from "@/data/diplomacy.js";
+import { OPINIONS } from "@/data/opinions.js";
 import { isRebels } from "@/data/rebels.js";
 import type { TileId } from "@/map/topology.js";
 import { neighboursOf, warTargets, type Assessment } from "@/ai/assess.js";
 import { factionUpkeep } from "@/systems/armies.js";
 import { factionIncome } from "@/systems/cities.js";
-import { alliesOf, canAnswer, canPropose, distrusted, warsOf } from "@/systems/diplomacy.js";
+import { alliesOf, canAnswer, canEndPact, canPropose, warsOf } from "@/systems/diplomacy.js";
+import { viewOf } from "@/systems/opinions.js";
 import { diplomatsOf, reachableDiplomatTiles } from "@/systems/diplomats.js";
 import { bribeChance, bribePrice, canBribe } from "@/systems/bribes.js";
 import { canTrainDiplomat } from "@/systems/recruitment.js";
@@ -42,11 +43,12 @@ export function answerOfferAction(
 ): Action | null {
   const offer = real.offers.find((o) => o.to === factionId && canAnswer(real, factionId, o.id).ok);
   if (!offer) return null;
-  return { type: "answerOffer", offerId: offer.id, accept: accepts(ctx, seen, factionId, offer, soldiers, plan.prospect?.owner ?? null) };
+  return { type: "answerOffer", offerId: offer.id, accept: wants(ctx, seen, factionId, offer.from, offer.kind, soldiers, plan.prospect?.owner ?? null) };
 }
 
 /**
- * The AI's own diplomacy, one action at a time: at most one offer (only
+ * The AI's own diplomacy, one action at a time: ending its pacts with a
+ * faction it has come to dislike (OPINIONS.endPactAt), then at most one offer (only
  * with none of its offers still waiting), then sending its diplomats toward
  * the factions it wants something from. Answering offers comes first
  * (answerOfferAction); training diplomats is diplomatTrainingAction, later
@@ -60,6 +62,8 @@ export function diplomacyAction(
   plan: Assessment,
   soldiers: ReadonlyMap<FactionId, number>,
 ): Action | null {
+  const soured = real.factions.find((f) => f.alive && canEndPact(real, factionId, f.id).ok && viewOf(real, factionId, f.id) < OPINIONS.endPactAt);
+  if (soured) return { type: "endPact", with: soured.id };
   const prospect = plan.prospect?.owner ?? null;
   const wanted = wantedTreaties(ctx, seen, factionId, soldiers, prospect);
   const waiting = real.offers.some((o) => o.from === factionId);
@@ -109,24 +113,10 @@ function bribeAction(ctx: GameContext, real: GameState, seen: GameState, faction
   return null;
 }
 
-/** Whether an AI accepts an offer made to it. It refuses everything from a faction that broke faith lately. */
-function accepts(
-  ctx: GameContext,
-  state: GameState,
-  factionId: FactionId,
-  offer: Offer,
-  soldiers: ReadonlyMap<FactionId, number>,
-  prospect: FactionId | null,
-): boolean {
-  if (distrusted(state, offer.from)) return false;
-  return wants(ctx, state, factionId, offer.from, offer.kind, soldiers, prospect);
-}
-
 /**
  * The treaty an AI would like with each other faction, if any: peace with
  * an enemy it wants peace with, else an alliance, else a trade pact. Pairs
- * waiting out a refusal, or with an offer waiting, are left out, and so is
- * everyone while it's distrusted itself (no AI would accept).
+ * waiting out a refusal, or with an offer waiting, are left out.
  */
 function wantedTreaties(
   ctx: GameContext,
@@ -136,7 +126,6 @@ function wantedTreaties(
   prospect: FactionId | null,
 ): Map<FactionId, TreatyKind> {
   const wanted = new Map<FactionId, TreatyKind>();
-  if (distrusted(state, factionId)) return wanted;
   const pending = new Set(state.offers.map((o) => pairKey(o.from, o.to)));
   for (const other of state.factions) {
     if (!other.alive || other.id === factionId || isRebels(other.id)) continue;
@@ -185,9 +174,10 @@ function wantsPeace(state: GameState, factionId: FactionId, enemy: FactionId, so
 }
 
 /**
- * An alliance with a faction that borders the same much stronger neighbour
- * (DIPLOMACY.threatShare times this faction's soldiers), when neither is at
- * war with the other's allies. (Never one it means to attack: see wants.)
+ * An alliance with a faction it views well (OPINIONS.allyAt), or, unless it
+ * views it badly (OPINIONS.threatAllyAt), one that borders the same much
+ * stronger neighbour (DIPLOMACY.threatShare times this faction's soldiers),
+ * when neither is at war with the other's allies. (Never one it means to attack: see wants.)
  */
 function wantsAlliance(
   ctx: GameContext,
@@ -199,6 +189,9 @@ function wantsAlliance(
   const mine = alliesOf(state, factionId);
   const theirs = alliesOf(state, other);
   if (mine.some((a) => atWar(state, other, a)) || theirs.some((a) => atWar(state, factionId, a))) return false;
+  const view = viewOf(state, factionId, other);
+  if (view >= OPINIONS.allyAt) return true;
+  if (view < OPINIONS.threatAllyAt) return false;
   const ours = soldiers.get(factionId) ?? 0;
   const sharedBorder = neighboursOf(ctx, state, other);
   for (const threat of neighboursOf(ctx, state, factionId)) {
@@ -211,9 +204,10 @@ function wantsAlliance(
 /**
  * A trade pact with a faction at peace whose cities a route could join to
  * its own (a road between them, or ports within sailing distance once both
- * build them), unless it already holds DIPLOMACY.aiTradePacts pacts.
+ * build them), unless it views it badly (OPINIONS.tradeAt) or already holds DIPLOMACY.aiTradePacts pacts.
  */
 function wantsTrade(state: GameState, factionId: FactionId, other: FactionId): boolean {
+  if (viewOf(state, factionId, other) < OPINIONS.tradeAt) return false;
   if (state.factions.filter((f) => f.alive && trading(state, factionId, f.id)).length >= DIPLOMACY.aiTradePacts) return false;
   const theirs = new Set(citiesOf(state, other).map((c) => c.id));
   return citiesOf(state, factionId).some(

@@ -24,6 +24,8 @@ import { landmasses } from "@/systems/pathfinding.js";
 import { soldiersForOrder } from "@/systems/order.js";
 import { DIPLOMACY } from "@/data/diplomacy.js";
 import { alliesOf, breaksFaith, warsOf } from "@/systems/diplomacy.js";
+import { viewOf } from "@/systems/opinions.js";
+import { OPINIONS } from "@/data/opinions.js";
 
 /** What an AI faction makes of its situation right now. */
 export interface Assessment {
@@ -176,11 +178,17 @@ export function neighboursOf(ctx: GameContext, state: GameState, factionId: Fact
   return near;
 }
 
+/** Times the usual soldiers an AI needs before starting a war with a faction it views this way: fewer the worse the view. */
+function grudge(view: number): number {
+  return Math.max(OPINIONS.warLeast, Math.min(OPINIONS.warMost, 1 + view * OPINIONS.warPerPoint));
+}
+
 /**
  * The factions at peace with it that an AI is willing to start a war with: a
  * neighbour (neighboursOf) whose soldiers, with its allies', it outnumbers by
  * DIPLOMACY.strengthToAttack for the wars it's already fighting, times the
- * warStrength of its attitude to them (attitudeTo). Never an ally or a trade partner, nor a
+ * warStrength of its attitude to them (attitudeTo) and how it views them
+ * (grudge). Never an ally or a trade partner, nor a
  * faction it made peace with lately: it doesn't break faith. Soldiers are the
  * scoreboard's (soldierTotals).
  */
@@ -197,7 +205,7 @@ export function warTargets(
     if (atWar(state, factionId, other) || allied(state, factionId, other) || trading(state, factionId, other)) continue;
     if (breaksFaith(state, factionId, other)) continue;
     const theirs = [other, ...alliesOf(state, other)].reduce((sum, id) => sum + (soldiers.get(id) ?? 0), 0);
-    if (ours >= theirs * needed * attitudeTo(state, other).warStrength) targets.push(other);
+    if (ours >= theirs * needed * attitudeTo(state, other).warStrength * grudge(viewOf(state, factionId, other))) targets.push(other);
   }
   return targets;
 }

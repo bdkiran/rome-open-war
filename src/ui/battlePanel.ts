@@ -1,5 +1,5 @@
 import { getFaction, type Faction, type FactionId, type GameState, type Regiment } from "@/core/state.js";
-import { DIPLOMACY } from "@/data/diplomacy.js";
+import { OPINIONS } from "@/data/opinions.js";
 import { breaksFaith, warWith } from "@/systems/diplomacy.js";
 import { COMBAT, STANCE_NAMES, STANCES, type Stance } from "@/data/combat.js";
 import { ALL_UNITS, UNITS } from "@/data/units.js";
@@ -139,8 +139,7 @@ export function showBattlePanel(
 
 /**
  * What attacking a faction at peace means, in a line: the war it starts, its
- * allies who join, and, if it breaks faith, that AIs won't deal with you for
- * a while. Empty if you're already at war with it.
+ * allies who join, and, if it breaks faith, what your reputation loses. Empty if you're already at war with it.
  */
 export function warWarning(state: GameState, attacker: FactionId, target: FactionId): string {
   const text = warWarningText(state, attacker, target);
@@ -154,7 +153,7 @@ export function warWarningText(state: GameState, attacker: FactionId, target: Fa
   const name = (id: FactionId) => getFaction(state, id)?.shortName ?? id;
   const allies = enemies.slice(1).map(name);
   const war = `This starts a war with ${name(target)}${allies.length > 0 ? ` and ${allies.length === 1 ? "its ally" : "its allies"} ${allies.join(" and ")}` : ""}.`;
-  const faith = breaksFaith(state, attacker, target) ? ` It breaks faith: the other factions won't deal with you for ${DIPLOMACY.distrustTurns} turns.` : "";
+  const faith = breaksFaith(state, attacker, target) ? ` It breaks faith: your reputation falls by ${-OPINIONS.reputation.brokeFaith}.` : "";
   return war + faith;
 }
 

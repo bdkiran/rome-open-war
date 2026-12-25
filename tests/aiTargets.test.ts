@@ -6,7 +6,8 @@ import { citiesOf, pairKey, relationOf, type GameState } from "@/core/state.js";
 import { AI } from "@/data/ai.js";
 import { ROMAN_WORLD } from "@/data/scenarios/romanWorld.js";
 import { targetCost, warTargets } from "@/ai/assess.js";
-import { attitudeTo, leaderOf } from "@/ai/attitude.js";
+import { attitudeTo } from "@/ai/attitude.js";
+import { leaderOf } from "@/systems/opinions.js";
 import { DIFFICULTIES, USUAL_ATTITUDE, type Difficulty } from "@/data/difficulty.js";
 
 const map = ROMAN_WORLD.mapEngine.createMap();

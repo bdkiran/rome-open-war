@@ -9,6 +9,8 @@ import { nextAction } from "@/ai/ai.js";
 import { neighboursOf, warTargets } from "@/ai/assess.js";
 import { AI } from "@/data/ai.js";
 import { DIPLOMACY } from "@/data/diplomacy.js";
+import { OPINIONS } from "@/data/opinions.js";
+import { reputationOf } from "@/systems/opinions.js";
 import { BARE_WORLD as ROMAN_WORLD } from "./bareWorld.js";
 import { regimentSize, type UnitType } from "@/data/units.js";
 import { zoneOfControl } from "@/systems/armies.js";
@@ -130,7 +132,7 @@ describe("starting a war", () => {
     const atPeace = battleSides(ctx, s, s.armies.x, ["x0", "x1", "x2"], f.target);
     assert.equal(atPeace.attackers.some((a) => a.army.owner === "samnites"), false);
     const key = pairKey("samnites", "carthage");
-    const enemies = { ...s, relations: { ...s.relations, [key]: { war: true, alliance: false, trade: false, peaceSigned: null, quietUntil: 0, cityLost: {} } } };
+    const enemies = { ...s, relations: { ...s.relations, [key]: { war: true, alliance: false, trade: false, opinion: {}, truceUntil: 0, quietUntil: 0, cityLost: {} } } };
     const atWarToo = battleSides(ctx, enemies, enemies.armies.x, ["x0", "x1", "x2"], f.target);
     assert.equal(atWarToo.attackers.some((a) => a.army.owner === "samnites"), true);
   });
@@ -140,7 +142,7 @@ describe("starting a war", () => {
     assert.equal(trading(f.state, "rome", "carthage"), true);
     const s = attackAndFight(f, "rome");
     assert.equal(trading(s, "rome", "carthage"), false);
-    assert.equal(s.distrust.rome, s.turn + DIPLOMACY.distrustTurns);
+    assert.equal(reputationOf(s, "rome"), OPINIONS.reputation.brokeFaith);
     const offered = offer(s, "rome", "numidia", "trade");
     assert.deepEqual(nextAction(ctx, turnOf(offered, "numidia"), "numidia"), {
       type: "answerOffer",
@@ -177,12 +179,12 @@ describe("peace", () => {
   it("is broken by attacking soon after it is signed", () => {
     let f = facing(newGame(), "rome", "carthage");
     let s = attackAndFight(f, "rome");
-    assert.equal(s.distrust.rome, undefined, "the first attack broke no faith");
+    assert.equal(reputationOf(s, "rome"), 0, "the first attack broke no faith");
     s = sign(s, "rome", "carthage", "peace");
     assert.equal(atWar(s, "rome", "carthage"), false);
     f = facing(s, "rome", "carthage");
     s = attackAndFight(f, "rome");
-    assert.ok(s.distrust.rome > s.turn, `within ${DIPLOMACY.peaceFaithTurns} turns of peace`);
+    assert.equal(reputationOf(s, "rome"), OPINIONS.reputation.brokeFaith, `within ${DIPLOMACY.peaceFaithTurns} turns of peace`);
   });
 
   it("lapses an unanswered offer when the receiver's turn ends, without blocking it", () => {
