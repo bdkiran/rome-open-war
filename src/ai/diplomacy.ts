@@ -17,7 +17,7 @@ import { DIPLOMACY, DIPLOMAT } from "@/data/diplomacy.js";
 import { OPINIONS } from "@/data/opinions.js";
 import { isRebels } from "@/data/rebels.js";
 import type { TileId } from "@/map/topology.js";
-import { neighboursOf, warTargets, type Assessment } from "@/ai/assess.js";
+import { neighboursOf, prospects, warTargets, type Assessment } from "@/ai/assess.js";
 import { factionUpkeep } from "@/systems/armies.js";
 import { factionIncome } from "@/systems/cities.js";
 import { alliesOf, canAnswer, canEndPact, canPropose, warsOf } from "@/systems/diplomacy.js";
@@ -48,7 +48,8 @@ export function answerOfferAction(
 
 /**
  * The AI's own diplomacy, one action at a time: ending its pacts with a
- * faction it has come to dislike (OPINIONS.endPactAt), then at most one offer (only
+ * faction it has come to dislike (OPINIONS.endPactAt), or that leave it nobody
+ * to fight (pactToOutgrow), then at most one offer (only
  * with none of its offers still waiting), then sending its diplomats toward
  * the factions it wants something from. Answering offers comes first
  * (answerOfferAction); training diplomats is diplomatTrainingAction, later
@@ -64,6 +65,8 @@ export function diplomacyAction(
 ): Action | null {
   const soured = real.factions.find((f) => f.alive && canEndPact(real, factionId, f.id).ok && viewOf(real, factionId, f.id) < OPINIONS.endPactAt);
   if (soured) return { type: "endPact", with: soured.id };
+  const dropped = pactToOutgrow(ctx, real, factionId, plan);
+  if (dropped) return { type: "endPact", with: dropped };
   const prospect = plan.prospect?.owner ?? null;
   const wanted = wantedTreaties(ctx, seen, factionId, soldiers, prospect);
   const waiting = real.offers.some((o) => o.from === factionId);
@@ -78,6 +81,18 @@ export function diplomacyAction(
     }
   }
   return bribeAction(ctx, real, seen, factionId, plan) ?? travelAction(ctx, real, factionId, wanted);
+}
+
+/**
+ * The pact to end when pacts are all that's left: with no one to fight or
+ * build up against, the neighbour it views worst. Null while it has anyone
+ * else, a faction under a truce or besieged by others included.
+ */
+function pactToOutgrow(ctx: GameContext, state: GameState, factionId: FactionId, plan: Assessment): FactionId | null {
+  if (plan.target || prospects(ctx, state, factionId).size > 0) return null;
+  const bound = [...neighboursOf(ctx, state, factionId)].filter((o) => canEndPact(state, factionId, o).ok);
+  const view = (o: FactionId) => viewOf(state, factionId, o);
+  return bound.sort((a, b) => view(a) - view(b) || a.localeCompare(b))[0] ?? null;
 }
 
 /**
