@@ -1010,7 +1010,8 @@ so.
   and scout prices above, without / with `--garrison`: militia 39% to 24% / 41% to
   26% of regiments, basic tier 97% to 85% / 96% to 89%, net income 268 to 301 / 311 to
   320, soldiers -10% / -2%, watchtowers 23 to 17 / 25 to 17, factions fallen 3 to 2 /
-  3 to 2, level-3 cities 12 to 12 / 12 to 10. Old regiments still never upgrade.
+  3 to 2, level-3 cities 12 to 12 / 12 to 10. Old regiments still never upgrade
+  (on purpose: see "Retraining never raises a regiment's tier").
 - **An army can't stage an attack from inside one of its own besieged
   cities** (except on the besiegers): marching in shuts it in. This was
   allowed by mistake and only showed once the AI laid sieges.
@@ -1383,6 +1384,12 @@ so.
   dies) is dropped from the queue and refunded immediately.
 - Merging combines only under-strength regiments of the same type.
 
+- **Retraining never raises a regiment's tier (the user's call, 2026-12-25).** Upgrading a
+  regiment to a better tier for the price difference was suggested and turned down. In a
+  culture's roster the tiers are distinct units of one type, with names of their own, not
+  one unit in better arms. Training the cheap one to convert it later would also blur what
+  sets rosters apart: which tiers a culture has. A veteran basic regiment gets better by
+  experience.
 - **Retraining needs the unit's building at the regiment's tier**, as
   training does (militia anywhere). It used to need none, which let any
   city refill elite regiments; the player reported it as a bug.
