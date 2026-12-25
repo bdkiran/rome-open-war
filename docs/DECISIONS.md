@@ -2851,6 +2851,18 @@ in detail, and `npm run levers` covers the economy.
     cities at turn 150: 37 on Easy, 19 on Hard (27 on Hard before). It's harsher on an
     ordinary start: Rome fell in 12 of 12 games against 7 of 12 before, though that's an AI
     playing. A steady dislike of the player instead didn't hold a strong one back (38).
+  - **Rivals past the neighbours, and pacts outgrown (2026-12-25).** The late hoards weren't
+    a training problem: field regiments need a target, and an AI whose every neighbour was
+    an ally had none, though armies march through anyone's land. In the worst games the
+    last factions were all allied, the wars stopped, and sea trade piled up (one held
+    400,000 gold with 10 cities). Now such a faction looks to the nearest ones it's free to
+    fight (`rivalsOf`), and with nobody at all it ends its pact with the neighbour it views
+    worst (`pactToOutgrow`) and builds up through the truce. 12 even games
+    of 150 turns, before → after: AIs hoarding at the end (over 5,000 gold and 3 turns of
+    net income) 6 of 54 → 0 of 46; all AI gold together 46k → 20k on average, 215k → 30k
+    at most; no change at turns 50 and 100 beyond the spread.
+    Tried first, and no cure: a training slot per military building, more cities
+    training, or more regiments before saving for a government building.
   - **Barely tested by these games:** the AI never breaks faith, so betrayal and its healing
     are for the player to try.
 - **Bribes, on fixed Loyalty (2026-12-11).** A diplomat on or next to another faction's

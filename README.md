@@ -1295,7 +1295,8 @@ to expect from them:
   made peace with lately: they don't break faith. A neighbour is a faction
   whose land touches theirs or whose city lies within 6 tiles of one of
   theirs; a faction with none (out on the edge of the map) counts the two
-  nearest factions instead, however far. At peace, they train field
+  nearest factions instead, however far. When pacts and truces cover every
+  neighbour, they look to the two nearest factions they're free to fight. At peace, they train field
   armies against the neighbour they'd fight first. They offer and accept
   **peace** when losing to an enemy (it took a city from them in the last 10
   turns and they haven't taken one back, or they have under two thirds of its
@@ -1304,7 +1305,9 @@ to expect from them:
   neighbour (half again their soldiers) if they view it at -20 or better, or
   with anyone they view at 40 or better, and sign a **trade pact** (one at most)
   with factions a route could join that they view at -10 or better, except one
-  they mean to fight. They end their pacts with a faction they view below -15. On **Hard** they're
+  they mean to fight. They end their pacts with a faction they view below -15,
+  and, when pacts leave them nobody at all to fight, with the neighbour they
+  view worst. On **Hard** they're
   readier for war with you (see The scenario), so fewer will sign a pact with you.
   They keep two diplomats and
   send them to the factions they want something from. A diplomat that can

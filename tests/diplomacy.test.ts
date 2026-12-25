@@ -4,9 +4,9 @@ import { describe, it } from "node:test";
 import { applyAction, type Action } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
 import { createGame } from "@/core/setup.js";
-import { allied, atWar, pairKey, trading, type GameState, type TreatyKind } from "@/core/state.js";
+import { allied, atWar, NO_RELATION, pairKey, trading, type GameState, type TreatyKind } from "@/core/state.js";
 import { nextAction } from "@/ai/ai.js";
-import { neighboursOf, warTargets } from "@/ai/assess.js";
+import { assess, neighboursOf, rivalsOf, warTargets } from "@/ai/assess.js";
 import { AI } from "@/data/ai.js";
 import { DIPLOMACY } from "@/data/diplomacy.js";
 import { OPINIONS } from "@/data/opinions.js";
@@ -308,6 +308,61 @@ describe("the AI", () => {
     const near = neighboursOf(ctx, newGame(), "samnites");
     assert.ok(near.has("rome"));
     assert.equal(near.has("scythians") || near.has("britons"), false);
+  });
+
+  /** Only these factions left on the map, everyone allied with the first. */
+  const ringed = (first: string, ...allies: string[]) => {
+    const kept = new Set([first, ...allies]);
+    let s = newGame();
+    s = {
+      ...s,
+      factions: s.factions.map((f) => (kept.has(f.id) || f.id === "rebels" ? f : { ...f, alive: false })),
+      cities: Object.fromEntries(Object.entries(s.cities).filter(([, c]) => kept.has(c.owner))),
+      territory: Object.fromEntries(Object.entries(s.territory).filter(([, t]) => kept.has(t.owner))),
+      armies: Object.fromEntries(Object.entries(s.armies).filter(([, a]) => kept.has(a.owner))),
+    };
+    return allies.reduce((world, ally) => sign(world, first, ally, "alliance"), s);
+  };
+
+  /** The state just after a faction's AI ends a pact this turn, and with whom; null if it ends none. */
+  const endsPact = (s: GameState, faction: string): { state: GameState; with: string } | null => {
+    let next = turnOf(s, faction);
+    for (let i = 0; i < 100; i++) {
+      const action = nextAction(ctx, next, faction);
+      if (action.type === "endTurn") return null;
+      next = apply(next, faction, action);
+      if (action.type === "endPact") return { state: next, with: action.with };
+    }
+    return null;
+  };
+
+  it("looks past its neighbours when pacts cover them all", () => {
+    const s = newGame();
+    const near = [...neighboursOf(ctx, s, "samnites")];
+    assert.deepEqual(rivalsOf(ctx, s, "samnites").sort(), near.sort());
+    const allied = near.reduce((world, id) => sign(world, "samnites", id, "alliance"), s);
+    const far = rivalsOf(ctx, allied, "samnites");
+    assert.equal(far.length, AI.nearestNeighbours);
+    assert.equal(far.some((id) => near.includes(id)), false);
+  });
+
+  it("ends a pact only when pacts leave it nobody to fight, then builds up against that faction and won't sign again", () => {
+    const s = ringed("samnites", "rome");
+    assert.deepEqual(rivalsOf(ctx, s, "samnites"), []);
+    const ended = endsPact(s, "samnites");
+    assert.ok(ended);
+    assert.equal(ended.with, "rome");
+    const plan = assess(ctx, ended.state, "samnites");
+    assert.equal(plan.target, null, "it doesn't break the truce");
+    assert.equal(plan.prospect?.owner, "rome");
+    const offered = nextAction(ctx, turnOf(offer(ended.state, "rome", "samnites", "alliance"), "samnites"), "samnites");
+    assert.equal(offered.type === "answerOffer" && offered.accept, false);
+
+    const other = ringed("samnites", "rome", "carthage");
+    const open = { ...other, relations: { ...other.relations, [pairKey("samnites", "carthage")]: NO_RELATION } };
+    assert.equal(endsPact(open, "samnites"), null, "Carthage is left to fight");
+    const besieged = { ...open, cities: Object.fromEntries(Object.entries(open.cities).map(([id, c]) => [id, c.owner === "carthage" ? { ...c, besiegedBy: "rome" } : c])) };
+    assert.equal(endsPact(besieged, "samnites"), null, "Carthage is still there, if only under someone else's siege");
   });
 
   it("answers every offer made to it before doing anything else", () => {

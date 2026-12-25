@@ -123,10 +123,16 @@ export function reserveCity(ctx: GameContext, state: GameState, factionId: Facti
   return ranked[0]?.c ?? null;
 }
 
-/** Neighbours at peace that could become war targets if it were strong enough: not allies, not trade partners, no faith to break. */
-function prospects(ctx: GameContext, state: GameState, factionId: FactionId): Set<FactionId> {
-  const near = [...neighboursOf(ctx, state, factionId)];
-  return new Set(near.filter((o) => !atWar(state, factionId, o) && !allied(state, factionId, o) && !trading(state, factionId, o) && !breaksFaith(state, factionId, o)));
+/**
+ * Rivals at peace that could become war targets if it were strong enough: no
+ * faith to break. With none, those only a truce protects, so it builds up
+ * while the truce runs out.
+ */
+export function prospects(ctx: GameContext, state: GameState, factionId: FactionId): Set<FactionId> {
+  const open = rivalsOf(ctx, state, factionId).filter((o) => !atWar(state, factionId, o));
+  if (open.length > 0) return new Set(open);
+  const truced = state.factions.filter((f) => f.alive && f.id !== factionId && !isRebels(f.id) && !allied(state, factionId, f.id) && !trading(state, factionId, f.id));
+  return new Set(truced.map((f) => f.id));
 }
 
 /** Each faction's soldiers, as the scoreboard shows them: public knowledge. */
@@ -160,22 +166,38 @@ export function neighboursOf(ctx: GameContext, state: GameState, factionId: Fact
     neighboursByTerritory.set(state.territory, all);
   }
   const near = new Set(all.get(factionId) ?? []);
+  const nearest = byDistance(ctx, state, factionId);
+  for (const [id, d] of nearest) if (d <= AI.neighbourRadius) near.add(id);
+  for (const id of near) if (isRebels(id)) near.delete(id);
+  // An edge faction with nobody near: the nearest factions count, however far.
+  if (near.size === 0) for (const [id] of nearest.slice(0, AI.nearestNeighbours)) near.add(id);
+  return near;
+}
+
+/** Every other faction with a city, the Rebels aside, and how close its nearest city comes to one of ours: nearest first. */
+function byDistance(ctx: GameContext, state: GameState, factionId: FactionId): [FactionId, number][] {
   const own = citiesOf(state, factionId);
-  // How close each other faction's nearest city comes to ours.
   const closest = new Map<FactionId, number>();
   for (const city of Object.values(state.cities)) {
     if (city.owner === factionId || isRebels(city.owner)) continue;
     const d = Math.min(...own.map((c) => ctx.topology.distance(c.tile, city.tile)));
     if (d < (closest.get(city.owner) ?? Infinity)) closest.set(city.owner, d);
   }
-  for (const [id, d] of closest) if (d <= AI.neighbourRadius) near.add(id);
-  for (const id of near) if (isRebels(id)) near.delete(id);
-  // An edge faction with nobody near: the nearest factions count, however far.
-  if (near.size === 0) {
-    const nearest = [...closest].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-    for (const [id] of nearest.slice(0, AI.nearestNeighbours)) near.add(id);
-  }
-  return near;
+  return [...closest].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+}
+
+/**
+ * The factions a faction could fight without breaking faith: its neighbours
+ * with no pact or truce between them. When pacts and truces cover every
+ * neighbour, the AI.nearestNeighbours nearest others instead, however far:
+ * armies march through anyone's land. Without this, a faction ringed by
+ * allies never fought again and saved forever.
+ */
+export function rivalsOf(ctx: GameContext, state: GameState, factionId: FactionId): FactionId[] {
+  const near = [...neighboursOf(ctx, state, factionId)].filter((o) => !breaksFaith(state, factionId, o));
+  if (near.length > 0) return near;
+  const far = byDistance(ctx, state, factionId).map(([id]) => id);
+  return far.filter((o) => !breaksFaith(state, factionId, o)).slice(0, AI.nearestNeighbours);
 }
 
 /** Times the usual soldiers an AI needs before starting a war with a faction it views this way: fewer the worse the view. */
@@ -185,7 +207,7 @@ function grudge(view: number): number {
 
 /**
  * The factions at peace with it that an AI is willing to start a war with: a
- * neighbour (neighboursOf) whose soldiers, with its allies', it outnumbers by
+ * rival (rivalsOf) whose soldiers, with its allies', it outnumbers by
  * DIPLOMACY.strengthToAttack for the wars it's already fighting, times the
  * warStrength of its attitude to them (attitudeTo) and how it views them
  * (grudge). Never an ally or a trade partner, nor a
@@ -201,9 +223,8 @@ export function warTargets(
   const ours = soldiers.get(factionId) ?? 0;
   const needed = DIPLOMACY.strengthToAttack(warsOf(state, factionId).length);
   const targets: FactionId[] = [];
-  for (const other of [...neighboursOf(ctx, state, factionId)].sort()) {
-    if (atWar(state, factionId, other) || allied(state, factionId, other) || trading(state, factionId, other)) continue;
-    if (breaksFaith(state, factionId, other)) continue;
+  for (const other of rivalsOf(ctx, state, factionId).sort()) {
+    if (atWar(state, factionId, other)) continue;
     const theirs = [other, ...alliesOf(state, other)].reduce((sum, id) => sum + (soldiers.get(id) ?? 0), 0);
     if (ours >= theirs * needed * attitudeTo(state, other).warStrength * grudge(viewOf(state, factionId, other))) targets.push(other);
   }
