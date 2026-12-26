@@ -1010,7 +1010,8 @@ so.
   and scout prices above, without / with `--garrison`: militia 39% to 24% / 41% to
   26% of regiments, basic tier 97% to 85% / 96% to 89%, net income 268 to 301 / 311 to
   320, soldiers -10% / -2%, watchtowers 23 to 17 / 25 to 17, factions fallen 3 to 2 /
-  3 to 2, level-3 cities 12 to 12 / 12 to 10. Old regiments still never upgrade.
+  3 to 2, level-3 cities 12 to 12 / 12 to 10. Old regiments still never upgrade
+  (on purpose: see "Retraining never raises a regiment's tier").
 - **An army can't stage an attack from inside one of its own besieged
   cities** (except on the besiegers): marching in shuts it in. This was
   allowed by mistake and only showed once the AI laid sieges.
@@ -1383,6 +1384,12 @@ so.
   dies) is dropped from the queue and refunded immediately.
 - Merging combines only under-strength regiments of the same type.
 
+- **Retraining never raises a regiment's tier (the user's call, 2026-12-25).** Upgrading a
+  regiment to a better tier for the price difference was suggested and turned down. In a
+  culture's roster the tiers are distinct units of one type, with names of their own, not
+  one unit in better arms. Training the cheap one to convert it later would also blur what
+  sets rosters apart: which tiers a culture has. A veteran basic regiment gets better by
+  experience.
 - **Retraining needs the unit's building at the regiment's tier**, as
   training does (militia anywhere). It used to need none, which let any
   city refill elite regiments; the player reported it as a bug.
@@ -2423,9 +2430,9 @@ in detail, and `npm run levers` covers the economy.
     near the target for a second army, bigger armies when rich, other weights for
     distance and for the leader's cities, setting out at even odds, finishing off
     factions with 1 or 2 cities.
-  - *Left as a proposal*: more ready war on the leader, which adds most of the
+  - *Left as a proposal, since retired*: more ready war on the leader, which adds most of the
     difficulty and keeps the biggest AI in check
-    (`docs/proposals/war-on-the-leader.md`).
+    (see "War on the leader, retired").
 
 ## Game structure
 
@@ -2518,7 +2525,7 @@ in detail, and `npm run levers` covers the economy.
     luck: the leader's cities looking easier still (×0.35), neighbours allying sooner
     against it, and refusing it pacts and peace.
   - *Built but unused:* a readier war on the leader, the leader's `warStrength`
-    (`docs/proposals/war-on-the-leader.md`).
+    (see "War on the leader, retired").
 - **Victory: key cities, chosen on a start screen; no time limit.** Being the last
   faction standing needs some 14 factions to fall, at about 2 per 100 turns, so a game
   almost never ended. Two presets: *Conquest* (last standing, as before) and *Key cities*
@@ -2863,6 +2870,14 @@ in detail, and `npm run levers` covers the economy.
     at most; no change at turns 50 and 100 beyond the spread.
     Tried first, and no cure: a training slot per military building, more cities
     training, or more regiments before saving for a government building.
+  - **War on the leader, retired (2026-12-26).** A proposal had neighbours start wars with the
+    faction with the most cities at a quarter of the usual strength (the leader's
+    `warStrength` in `data/difficulty.ts`, still at 1). Opinions now make wars on the leader
+    more common (2.0 to 9.2 a game), and Hard turns the AIs on the player, leading or not.
+    Measured before opinions (40 games of 150 turns), it took the strong stand-in from 17.3
+    cities to 9.7 at turn 150, though it was conquered no more often (17 of 40). Not covered:
+    on Easy a player far ahead is barely slowed (40 cities to 37, within luck). If playing shows that's
+    too easy, try the lever again, measured on top of opinions.
   - **Barely tested by these games:** the AI never breaks faith, so betrayal and its healing
     are for the player to try.
 - **Bribes, on fixed Loyalty (2026-12-11).** A diplomat on or next to another faction's
