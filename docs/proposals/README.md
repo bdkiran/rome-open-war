@@ -32,4 +32,3 @@ a priority.
 | [A leader and his heir](leader-and-heir.md) | Proposed (concept), wanted, not a priority | One general leads the faction: his Authority steadies the others' Loyalty, and his death shakes it |
 | [More to spend gold on](gold-sinks.md) | Proposed (concept), wanted, not a priority | Games for order, repairs after riots and storms, a smith, gold in a treaty |
 | [Wonders](wonders.md) | Proposed | Each key city has a wonder from the start, giving its holder a bonus |
-| [War on the leader](war-on-the-leader.md) | Proposed, measured | Neighbours go to war with whoever holds the most cities, usually the player, at a quarter of the strength they'd normally need |

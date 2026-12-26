@@ -2430,9 +2430,9 @@ in detail, and `npm run levers` covers the economy.
     near the target for a second army, bigger armies when rich, other weights for
     distance and for the leader's cities, setting out at even odds, finishing off
     factions with 1 or 2 cities.
-  - *Left as a proposal*: more ready war on the leader, which adds most of the
+  - *Left as a proposal, since retired*: more ready war on the leader, which adds most of the
     difficulty and keeps the biggest AI in check
-    (`docs/proposals/war-on-the-leader.md`).
+    (see "War on the leader, retired").
 
 ## Game structure
 
@@ -2525,7 +2525,7 @@ in detail, and `npm run levers` covers the economy.
     luck: the leader's cities looking easier still (×0.35), neighbours allying sooner
     against it, and refusing it pacts and peace.
   - *Built but unused:* a readier war on the leader, the leader's `warStrength`
-    (`docs/proposals/war-on-the-leader.md`).
+    (see "War on the leader, retired").
 - **Victory: key cities, chosen on a start screen; no time limit.** Being the last
   faction standing needs some 14 factions to fall, at about 2 per 100 turns, so a game
   almost never ended. Two presets: *Conquest* (last standing, as before) and *Key cities*
@@ -2870,6 +2870,14 @@ in detail, and `npm run levers` covers the economy.
     at most; no change at turns 50 and 100 beyond the spread.
     Tried first, and no cure: a training slot per military building, more cities
     training, or more regiments before saving for a government building.
+  - **War on the leader, retired (2026-12-26).** A proposal had neighbours start wars with the
+    faction with the most cities at a quarter of the usual strength (the leader's
+    `warStrength` in `data/difficulty.ts`, still at 1). Opinions now make wars on the leader
+    more common (2.0 to 9.2 a game), and Hard turns the AIs on the player, leading or not.
+    Measured before opinions (40 games of 150 turns), it took the strong stand-in from 17.3
+    cities to 9.7 at turn 150, though it was conquered no more often (17 of 40). Not covered:
+    on Easy a player far ahead is barely slowed (40 cities to 37, within luck). If playing shows that's
+    too easy, try the lever again, measured on top of opinions.
   - **Barely tested by these games:** the AI never breaks faith, so betrayal and its healing
     are for the player to try.
 - **Bribes, on fixed Loyalty (2026-12-11).** A diplomat on or next to another faction's
