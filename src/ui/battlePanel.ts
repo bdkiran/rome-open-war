@@ -1,12 +1,11 @@
-import { getFaction, type Faction, type FactionId, type GameState, type Regiment } from "@/core/state.js";
+import { getFaction, type FactionId, type GameState } from "@/core/state.js";
+import { STANCE_NAMES, STANCES, type Stance } from "@/data/combat.js";
 import { OPINIONS } from "@/data/opinions.js";
+import { TERRAIN } from "@/data/terrain.js";
+import type { BattlePreview, BattleSide } from "@/systems/combat.js";
 import { breaksFaith, warWith } from "@/systems/diplomacy.js";
-import { COMBAT, STANCE_NAMES, STANCES, type Stance } from "@/data/combat.js";
-import { ALL_UNITS, UNITS } from "@/data/units.js";
-import { generalLine } from "@/ui/generalCard.js";
-import { formatNumber } from "@/render/format.js";
-import { oddsRange, type BattleOdds, type BattlePreview } from "@/systems/combat.js";
 import { escapeHtml } from "@/ui/html.js";
+import { commander, joining, versus } from "@/ui/versus.js";
 
 export interface BattlePanelElements {
   root: HTMLElement;
@@ -22,117 +21,54 @@ const STANCE_TIPS: Record<Stance, string> = {
   skirmish: "Keep your distance. Archers shoot a third round; skirmishers throw twice. Spearmen and swordsmen raise shields against missiles; spearmen guard less, swordsmen strike less. Cavalry screen.",
 };
 
-/** The odds of several battles averaged: a stance's odds over the enemy's three possible replies. */
-function averageOdds(list: readonly BattleOdds[]): BattleOdds {
-  const mean = (pick: (o: BattleOdds) => number) => list.reduce((sum, o) => sum + pick(o), 0) / list.length;
-  return {
-    winChance: mean((o) => o.winChance),
-    lossesIfWin: Math.round(mean((o) => o.lossesIfWin)),
-    defenderLossesIfHold: Math.round(mean((o) => o.defenderLossesIfHold)),
-    lossesIfBeaten: Math.round(mean((o) => o.lossesIfBeaten)),
-    defenderLossesIfBeaten: Math.round(mean((o) => o.defenderLossesIfBeaten)),
-  };
+/** The three stance buttons. The enemy's own pick stays hidden until the battle. */
+function stanceButtons(selected: Stance): string {
+  const buttons = STANCES.map(
+    (stance) => `<button type="button" class="stance${stance === selected ? " stance-selected" : ""}" data-stance="${stance}" aria-pressed="${stance === selected}" title="${escapeHtml(STANCE_TIPS[stance])}">${STANCE_NAMES[stance]}</button>`,
+  ).join("");
+  return `<div class="stances" role="group" aria-label="Stance">${buttons}</div>`;
 }
 
-/** A chance range as a label: "41–59%", or "50%" when the replies don't move it. */
-function rangeLabel(low: number, high: number): string {
-  const lo = Math.round(low * 100);
-  const hi = Math.round(high * 100);
-  return lo === hi ? `${lo}%` : `${lo}–${hi}%`;
+/** What the ground gives the defender, in a line: "Defender's edge: hills, walls". Nothing on open ground. */
+function groundLine(state: GameState, preview: BattlePreview): string {
+  const edges = [
+    preview.terrainBonus > 0 ? TERRAIN[state.tiles[preview.defender.tile].terrain].name.toLowerCase() : "",
+    preview.cityBonus > 0 ? ((preview.field.walls ?? 0) > 0 ? "walls" : "the city") : "",
+  ].filter(Boolean);
+  if (edges.length === 0) return "";
+  const bonus = Math.round((preview.terrainBonus + preview.cityBonus) * 100);
+  return `<p class="battle-ground" title="+${bonus}% to the defender">Defender's edge: ${edges.join(", ")}</p>`;
 }
 
-/** The three stance buttons, each with its chance as a range over the enemy's replies. */
-function stanceButtons(ranges: readonly { low: number; high: number }[], selected: Stance, of: string): string {
-  const buttons = STANCES.map((stance, i) => {
-    const r = ranges[i];
-    return `<button type="button" class="stance${stance === selected ? " stance-selected" : ""}" data-stance="${stance}" aria-pressed="${stance === selected}" title="${escapeHtml(STANCE_TIPS[stance])}">
-      <span class="stance-name">${STANCE_NAMES[stance]}</span><span class="stance-odds odds-${verdictOf((r.low + r.high) / 2)}">${rangeLabel(r.low, r.high)}</span>
-    </button>`;
-  }).join("");
-  return `<div class="stances" role="group" aria-label="Stance" title="${of}, estimated by fighting it out ${COMBAT.previewBattles} times. Their stance is hidden until the battle: each range runs from their best reply to their worst.">${buttons}</div>`;
-}
-
-/** The chance on its own, for a preview with no stances to pick from. */
-function plainOdds(chance: number, of: string): string {
-  return `<div class="odds odds-${verdictOf(chance)}"><strong>${Math.round(chance * 100)}%</strong><span>${of.toLowerCase()}</span></div>`;
-}
-
-/** How good a chance is, for its colour. */
-function verdictOf(chance: number): "good" | "even" | "poor" {
-  return chance >= 0.65 ? "good" : chance >= 0.35 ? "even" : "poor";
-}
-
-/** Likely losses either way, a row for each outcome: what you lose, and what they lose. */
-function outcomeTable(rows: readonly { outcome: string; you: string; they: string }[]): string {
+/** The two sides facing each other, the player's on the left, with the armies joining each. */
+function facing(state: GameState, preview: BattlePreview, playerAttacks: boolean): string {
+  const column = (sides: readonly BattleSide[], canFlee: boolean) =>
+    commander(getFaction(state, sides[0].army.owner), sides[0].regiments, canFlee ? "" : "Nowhere to flee");
+  const attackers = column(preview.attackingSides, preview.attackersCanFlee);
+  // A garrison never flees: only worth saying of an army in the field.
+  const defenders = column(preview.defendingSides, preview.defendersCanFlee || preview.cityBonus > 0);
+  const helpers = [preview.attackingSides, preview.defendingSides].map((sides) => joining(state, sides.slice(1)));
+  const ordered = playerAttacks ? helpers : [helpers[1], helpers[0]];
   return `
-    <table class="outcomes">
-      <thead><tr><td></td><th scope="col">You lose</th><th scope="col">They lose</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr><th scope="row">${r.outcome}</th><td>${escapeHtml(r.you)}</td><td>${escapeHtml(r.they)}</td></tr>`).join("")}</tbody>
-    </table>`;
-}
-
-/** A beaten side's losses: how many fall as it flees, or all of it if it has nowhere to go. */
-function beatenLosses(canFlee: boolean, losses: number, total: number): string {
-  return canFlee ? `${formatNumber(losses)}, flee` : `All ${formatNumber(total)}`;
+    ${playerAttacks ? versus(attackers, defenders) : versus(defenders, attackers)}
+    ${helpers.some(Boolean) ? `<div class="joining">${ordered.map((h) => `<div>${h}</div>`).join("")}</div>` : ""}
+    ${groundLine(state, preview)}`;
 }
 
 /**
  * Fills in and shows the battle panel for one of the player's attacks: the
- * three stances to pick from, each with its odds as a range over the
- * defender's hidden three (BattlePreview.byStance), and the chosen one's likely
- * losses as their average. `stood`: the defender has already chosen to stand.
+ * two armies facing each other and the three stances to pick from. It gives
+ * no odds: the player judges the armies. `stood`: the defender has already
+ * chosen to stand.
  */
-export function showBattlePanel(
-  el: BattlePanelElements,
-  state: GameState,
-  preview: BattlePreview,
-  options: { marchesFirst: boolean; stance: Stance; stood: boolean },
-): void {
-  const attacker = getFaction(state, ownerOfAttack(state, preview));
-  const defender = getFaction(state, preview.defender.owner);
-  const { stance } = options;
-  const rows = preview.byStance;
-  const odds: BattleOdds = rows ? averageOdds(rows[STANCES.indexOf(stance)]) : preview;
-  const ranges = rows ? rows.map((row) => oddsRange(row.map((o) => o.winChance))) : null;
+export function showBattlePanel(el: BattlePanelElements, state: GameState, preview: BattlePreview, options: { stance: Stance; stood: boolean }): void {
+  const attacker = preview.attackingSides[0].army.owner;
   el.title.textContent = preview.cityAtStake ? `Storming ${preview.cityAtStake}` : `Battle ${preview.place}`;
-
-  const yourNotes = [
-    preview.armies > 1 ? `${preview.armies} armies attacking together` : "",
-    options.marchesFirst ? "Marches up to them first" : "",
-  ].filter(Boolean);
-  const theirNotes = [
-    preview.defendingArmies > 1 ? `${preview.defendingArmies} armies defending together` : "",
-    preview.terrainBonus > 0 ? `Terrain +${Math.round(preview.terrainBonus * 100)}%` : "",
-    preview.cityBonus > 0 ? `City walls +${Math.round(preview.cityBonus * 100)}%` : "",
-  ].filter(Boolean);
-
-  const outcomes = outcomeTable([
-    {
-      outcome: "Win",
-      you: formatNumber(odds.lossesIfWin),
-      they: preview.cityAtStake ? "The city" : beatenLosses(preview.defendersCanFlee, odds.defenderLossesIfBeaten, regimentTotal(preview.defenders)),
-    },
-    {
-      outcome: "Lose",
-      you: beatenLosses(preview.attackersCanFlee, odds.lossesIfBeaten, regimentTotal(preview.attackers)),
-      they: formatNumber(odds.defenderLossesIfHold),
-    },
-  ]);
-
-  const mayWithdraw = !options.stood && preview.defendersMayWithdraw
-      ? `<p class="battle-outcome" title="An army that's attacked can fall back ${COMBAT.withdrawTiles} tiles instead of fighting, once until its next turn, which it starts with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left you can follow.">They may withdraw.</p>`
-      : "";
-
   el.body.innerHTML = `
-    ${ranges ? stanceButtons(ranges, stance, "Chance of victory") : plainOdds(preview.winChance, "Chance of victory")}
-    <div class="sides">
-      ${forceSummary("Your forces", attacker, preview.attackers, preview.strength.attacker, yourNotes)}
-      ${forceSummary(preview.cityAtStake ? "The garrison" : "Their forces", defender, preview.defenders, preview.strength.defender, theirNotes)}
-    </div>
-    ${outcomes}
-    ${mayWithdraw}
-    ${warWarning(state, ownerOfAttack(state, preview), preview.defender.owner)}`;
-
+    ${facing(state, preview, true)}
+    ${!options.stood && preview.defendersMayWithdraw ? `<p class="battle-ground">They may withdraw</p>` : ""}
+    ${warWarning(state, attacker, preview.defender.owner)}
+    ${stanceButtons(options.stance)}`;
   el.root.hidden = false;
   el.fight.focus();
 }
@@ -157,92 +93,17 @@ export function warWarningText(state: GameState, attacker: FactionId, target: Fa
   return war + faith;
 }
 
-/**
- * The battle panel from the defender's side, when an enemy attacks one of
- * the player's armies: a stance to pick (each with its chance of holding as
- * a range over the attacker's three), both sides, Fight, and Withdraw where
- * the army may (`fallBack` says where: "to Capua" or "3 tiles"; null if it
- * can't).
- */
-export function showDefencePanel(
-  el: BattlePanelElements,
-  state: GameState,
-  preview: BattlePreview,
-  options: { fallBack: string | null; stance: Stance },
-): void {
-  const attacker = getFaction(state, ownerOfAttack(state, preview));
-  const defender = getFaction(state, preview.defender.owner);
-  const { fallBack, stance } = options;
-  const rows = preview.byStance;
-  const column = (j: number) => rows!.map((row) => row[j]);
-  const odds: BattleOdds = rows ? averageOdds(column(STANCES.indexOf(stance))) : preview;
-  const ranges = rows ? STANCES.map((_, j) => oddsRange(column(j).map((o) => 1 - o.winChance))) : null;
+/** The battle panel from the defender's side, when an enemy attacks one of the player's armies: both armies, and a stance to pick. */
+export function showDefencePanel(el: BattlePanelElements, state: GameState, preview: BattlePreview, options: { stance: Stance }): void {
+  const attacker = getFaction(state, preview.attackingSides[0].army.owner);
   el.title.textContent = `Attack by ${attacker?.shortName ?? "the enemy"} ${preview.place}`;
-  const theirNotes = [preview.armies > 1 ? `${preview.armies} armies attacking together` : ""].filter(Boolean);
-  const yourNotes = [
-    preview.defendingArmies > 1 ? `${preview.defendingArmies} armies defending together` : "",
-    preview.terrainBonus > 0 ? `Terrain +${Math.round(preview.terrainBonus * 100)}%` : "",
-  ].filter(Boolean);
-  const outcomes = outcomeTable([
-    { outcome: "Hold", you: formatNumber(odds.defenderLossesIfHold), they: beatenLosses(preview.attackersCanFlee, odds.lossesIfBeaten, regimentTotal(preview.attackers)) },
-    { outcome: "Beaten", you: beatenLosses(preview.defendersCanFlee, odds.defenderLossesIfBeaten, regimentTotal(preview.defenders)), they: formatNumber(odds.lossesIfWin) },
-  ]);
-  const withdraw = fallBack !== null
-    ? `<p class="battle-outcome" title="Once until your next turn. With movement left, they can follow and force a battle.">Withdraw: ${escapeHtml(fallBack)}, no losses, ${Math.round(COMBAT.withdrawMovement * 100)}% movement next turn.</p>`
-    : "";
-
   el.body.innerHTML = `
-    ${ranges ? stanceButtons(ranges, stance, "Chance of holding") : plainOdds(1 - preview.winChance, "Chance of holding")}
-    <div class="sides">
-      ${forceSummary("The attackers", attacker, preview.attackers, preview.strength.attacker, theirNotes)}
-      ${forceSummary("Your forces", defender, preview.defenders, preview.strength.defender, yourNotes)}
-    </div>
-    ${outcomes}
-    ${withdraw}`;
-
+    ${facing(state, preview, false)}
+    ${stanceButtons(options.stance)}`;
   el.root.hidden = false;
   el.fight.focus();
 }
 
 export function hideBattlePanel(el: BattlePanelElements): void {
   el.root.hidden = true;
-}
-
-/** One side of a fight: its soldiers by unit type, strength if known, its general, and any notes. */
-export function forceSummary(
-  heading: string,
-  side: Pick<Faction, "name" | "color" | "culture"> | undefined,
-  regiments: readonly Regiment[],
-  strength: number | null,
-  notes: string[],
-): string {
-  const name = side?.name ?? "";
-  const color = side?.color ?? "#000";
-  const rows = ALL_UNITS.map((unit) => {
-    const soldiers = regiments.filter((r) => r.unit === unit).reduce((sum, r) => sum + r.soldiers, 0);
-    return soldiers > 0 ? `<dt>${UNITS[unit].name}</dt><dd>${formatNumber(soldiers)}</dd>` : "";
-  }).join("");
-
-  return `
-    <section class="side">
-      <h3>${heading}</h3>
-      <p class="owner"><span class="swatch" style="background:${color}"></span>${escapeHtml(name)}</p>
-      <dl>
-        ${rows}
-        <dt class="total">Soldiers</dt><dd class="total">${formatNumber(regimentTotal(regiments))}</dd>
-        ${strength !== null ? `<dt>Strength</dt><dd>${formatNumber(Math.round(strength))}</dd>` : ""}
-      </dl>
-      ${side ? generalLine(regiments, side.culture, color) : ""}
-      ${notes.map((n) => `<p class="side-note">${escapeHtml(n)}</p>`).join("")}
-    </section>`;
-}
-
-export function regimentTotal(regiments: readonly Regiment[]): number {
-  return regiments.reduce((sum, r) => sum + r.soldiers, 0);
-}
-
-/** The attacking faction: whoever owns the army holding the first attacking regiment. */
-function ownerOfAttack(state: GameState, preview: BattlePreview): string {
-  const id = preview.attackers[0].id;
-  return Object.values(state.armies).find((a) => a.regiments.some((r) => r.id === id))?.owner ?? "";
 }

@@ -1,10 +1,8 @@
 import { isDisloyal } from "@/systems/loyalty.js";
 import { BRIBE } from "@/data/diplomacy.js";
 import type { General, Regiment } from "@/core/state.js";
-import type { Culture } from "@/data/cultures.js";
 import { GENERALS, TRAIT_INFO } from "@/data/generals.js";
-import { portraitSvg } from "@/render/portraits.js";
-import { ageOf, generalMorale, generalOf } from "@/systems/generals.js";
+import { ageOf, generalMorale } from "@/systems/generals.js";
 import { escapeHtml } from "@/ui/html.js";
 
 /** Whether he's been wounded: the next blow in battle may be his last. */
@@ -48,13 +46,4 @@ export function generalTitle(r: Regiment & { general: General }, leads: boolean,
     `refilling ${GENERALS.bodyguardRefill} a turn in your own territory; wages ${GENERALS.wages} gold a turn. Struck down in battle, he's wounded and carried off ${GENERALS.hitPoints - 1 === 1 ? "the first time" : `the first ${GENERALS.hitPoints - 1} times`} and killed after; he dies at once if his bodyguard is wiped out.\n` +
     traitEffects(r.general)
   );
-}
-
-/** "Led by Hanno (Scarred, Swift)" with his portrait, for a side with a general (its leader); nothing without one. */
-export function generalLine(regiments: readonly Regiment[], culture: Culture, color: string): string {
-  const general = generalOf(regiments)?.general;
-  if (!general) return "";
-  const names = traitNames(general);
-  const traits = names ? ` (${escapeHtml(names)})` : "";
-  return `<p class="side-note general-line" title="${escapeHtml(traitEffects(general))}"><span class="general-portrait" style="border-color:${color}">${portraitSvg(general.name, culture, color)}</span><span>Led by ${escapeHtml(general.name)}${traits}</span></p>`;
 }

@@ -358,6 +358,18 @@ so.
   - **Superseded** by the retune under per-unit breaking (above, "Units break on their own"),
     which replaced these stats and took on what was left open here: the full-stack best army
     (82%), the ×1.16 worth spread and militia's value.
+- **The battle screens show no odds (the user's call, 2026-12-28).** The panel gave a
+  chance for each stance, strength scores and a table of likely losses, so the player knew
+  who'd win before fighting. Now two armies face each other (general, men, who
+  joins), with what gives the defender an edge; the siege screen lost its odds too. The
+  result leads with "Close victory" or "Crushing defeat" (`VERDICT` in `data/combat.ts`)
+  and the men lost, and nothing more: troop figures and the round-by-round account were
+  tried and cut as bloat. The AI still judges by the odds
+  (`estimateBattle`). Don't put a chance, a strength score or a balance bar back.
+  - **Still open: battles are lopsided,** so counting men mostly tells who wins. A mixed
+    army 25% bigger wins 95% of the time and one 50% bigger always; the loser loses 70 to
+    80% of its men. Stances move the odds 21 points between equal armies and 1 at 50%
+    bigger (the user kept them).
 - **Battle stances: each unit's own formation** (`FORMATIONS` in `data/combat.ts`,
   `inFormation` and `bestStance` in `systems/combat.ts`; the battles proposal, step 3, built
   first). Playtesting found battles "just a number", and the player's first wish was to make
@@ -496,9 +508,9 @@ so.
 - **Luck is per round and large** (±90% on each side's blows each round):
   luck averages out over rounds, and this gives about the same odds as
   before (a side 10% stronger wins 76% of the time, was 77%; 25% stronger
-  93%, was 97%). The battle panel's odds are an estimate from 200 battles
+  93%, was 97%). The AI's odds are an estimate from 200 battles
   fought with dice seeded from the game state, so the same situation always
-  shows the same odds.
+  gives the same odds. (The battle panel showed them too, until 2026-12-28.)
 - **The AI's strength measure** (`battleStrength`) fights the battle once
   with no luck and reads each side's losses back through the square law, so
   its ratio means what the old one did (attack at 1.2). A formula averaging
