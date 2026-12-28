@@ -941,27 +941,31 @@ button.city-screen-close:hover { background: rgba(192, 138, 82, 0.25); }
 .chronicle-year { display: inline-block; min-width: 56px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
 
 /* Battle panel */
-.battle-card { width: min(600px, 100%); }
+.battle-card { width: min(600px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; }
 .battle-card h2 { font-size: 26px; text-align: center; }
-.odds {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 10px;
-  margin: 0 0 20px;
-}
-.odds strong {
-  font-family: var(--serif);
-  font-size: 52px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.odds span { color: var(--bone-dim); font-size: 16px; }
-.odds-good strong { color: #9ccc6f; }
-.odds-even strong { color: var(--warn); }
-.odds-poor strong { color: #f0806f; }
-.odds-unknown strong { color: var(--bone-dim); }
-/* Battle stances: three buttons above the odds, each with its chance as a range. */
+/* Two armies facing each other across crossed swords. */
+.versus { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: start; margin: 4px 0 16px; }
+.versus-swords { width: 44px; height: 44px; margin-top: 26px; color: var(--bronze); }
+.commander { min-width: 0; text-align: center; }
+.commander h3 { margin: 8px 0 0; font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.15; }
+.commander p { margin: 2px 0 0; }
+.commander-face { display: block; width: 84px; height: 95px; margin: 0 auto; border: 3px solid; border-radius: 4px; background: #d8ccb3; overflow: hidden; }
+.commander-face svg { display: block; width: 100%; height: 100%; }
+.commander-shield { display: flex; justify-content: center; align-items: center; height: 95px; }
+.commander-shield svg { height: 88px; width: auto; }
+.commander-faction, .commander-note { color: var(--bone-dim); font-size: 14px; }
+.commander-stars { color: var(--brass); font-size: 15px; letter-spacing: 0.12em; }
+.commander .commander-men { margin-top: 6px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.commander .commander-lost { margin-top: 6px; color: var(--bone-dim); font-size: 14px; }
+.commander-lost strong { display: block; font-family: var(--serif); font-size: 34px; line-height: 1.1; color: var(--bone); font-variant-numeric: tabular-nums; }
+.joining { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 0 0 14px; font-size: 14px; }
+.joining h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--bone-dim); }
+.joining ul { margin: 0; padding: 0; list-style: none; }
+.joining li { display: flex; align-items: center; gap: 8px; }
+.joining .swatch { width: 10px; height: 10px; border-radius: 2px; }
+.joining-men { margin-left: auto; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
+.battle-ground { margin: 0 0 14px; color: var(--bone-dim); font-size: 14px; text-align: center; }
+/* Battle stances: three buttons. */
 .stances {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -969,11 +973,8 @@ button.city-screen-close:hover { background: rgba(192, 138, 82, 0.25); }
   margin: 0 0 16px;
 }
 button.stance {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
   color: var(--bone);
+  font-weight: 600;
   background: rgba(236, 228, 208, 0.06);
   border: 1px solid rgba(192, 138, 82, 0.35);
 }
@@ -983,12 +984,6 @@ button.stance-selected {
   border-color: var(--bronze);
   box-shadow: inset 0 0 0 1px var(--bronze);
 }
-.stance-name { font-weight: 600; }
-.stance-odds { font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.stance-odds.odds-good { color: #9ccc6f; }
-.stance-odds.odds-even { color: var(--warn); }
-.stance-odds.odds-poor { color: #f0806f; }
-.battle-stances { margin: 0 0 12px; color: var(--bone-dim); font-size: 14px; }
 .game-menu-option { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 /* The siege at a glance: a fact to a row. */
 .siege-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0 0 14px; font-variant-numeric: tabular-nums; }
@@ -1038,78 +1033,7 @@ button.settle-card:focus-visible { background: rgba(192, 138, 82, 0.12); border-
   line-height: 1.45;
   text-align: center;
 }
-.side .loss { color: #f0806f; }
-.side-verdict { margin: 10px 0 0; font-weight: 600; font-size: 14px; }
-.side-won .side-verdict { color: #9ccc6f; }
-.side-lost .side-verdict { color: #f0806f; }
 .battle-result .modal-actions { margin-top: 22px; }
-.battle-events { margin: 18px 0 0; }
-.battle-events h3 { margin: 0 0 6px; font-size: 14px; color: var(--bone-dim); font-weight: 600; }
-.battle-events ol { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.6; }
-.event-round { display: inline-block; min-width: 68px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
-.event-yours { color: #f0b0a4; }
-.event-theirs { color: #bfdc9f; }
-.sides {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.side {
-  padding: 10px 12px;
-  background: rgba(0, 0, 0, 0.18);
-  border: 1px solid rgba(236, 228, 208, 0.12);
-  border-radius: 2px;
-}
-.side h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--bone-dim); }
-.side .owner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  font-weight: 600;
-}
-.side .owner .swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-}
-.side dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 3px 12px;
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.side dt { color: var(--bone-dim); }
-.side dd { margin: 0; text-align: right; }
-.side .total { padding-top: 4px; border-top: 1px solid rgba(236, 228, 208, 0.15); color: var(--bone); font-weight: 600; }
-.side-note { margin: 10px 0 0; font-size: 13px; color: var(--bone); }
-.general-line { display: flex; align-items: center; gap: 10px; }
-.general-portrait {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border: 2px solid;
-  border-radius: 50%;
-  overflow: hidden;
-  background: #d8ccb3;
-}
-.general-portrait svg { display: block; width: 100%; height: 100%; }
-/* What each side would lose, whichever way it goes. */
-.outcomes { width: 100%; margin: 0 0 16px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.outcomes :is(th, td) { padding: 4px 12px; text-align: right; }
-.outcomes thead th { font-size: 12px; font-weight: 600; color: var(--bone-dim); }
-.outcomes tbody th { width: 28%; text-align: left; font-weight: 600; }
-.outcomes tbody tr > * { border-top: 1px solid rgba(236, 228, 208, 0.12); }
-.battle-outcome {
-  margin: 12px 0 14px;
-  color: var(--bone-dim);
-  font-size: 14px;
-  line-height: 1.5;
-  text-align: center;
-}
 .battle-warning {
   margin: 0 0 14px;
   padding: 8px 12px;
@@ -1118,9 +1042,6 @@ button.settle-card:focus-visible { background: rgba(192, 138, 82, 0.12); border-
   color: var(--bone);
   font-size: 14px;
   text-align: center;
-}
-@media (max-width: 600px) {
-  .sides { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {

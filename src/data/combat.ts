@@ -58,7 +58,7 @@ export const COMBAT = {
    * (battleStrength): missiles and the charge count for their share of it.
    */
   typicalRounds: 8,
-  /** Battles fought out, with the dice, to estimate the odds shown before an attack. */
+  /** Battles fought out, with the dice, to estimate the odds the AI attacks and withdraws by. */
   previewBattles: 200,
   /**
    * Extra defense for an army defending a city: 0.1 means +10%. Walls
@@ -68,6 +68,12 @@ export const COMBAT = {
    */
   cityDefenseBonus: 0.1,
 } as const;
+
+/**
+ * What a won battle is called, by the share of its soldiers the winner lost:
+ * close from `close` up, crushing below `crushing`, and plain in between.
+ */
+export const VERDICT = { close: 0.35, crushing: 0.1 } as const;
 
 /**
  * How a side fights a battle, picked by each side when it starts: Steady

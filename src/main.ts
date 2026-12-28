@@ -588,7 +588,7 @@ function openAttack(state: GameState, army: Army, regimentIds: RegimentId[], til
     return;
   }
 
-  const preview = previewBattle(ctx, seen, army.id, regimentIds, tile, via, { stances: true });
+  const preview = previewBattle(ctx, seen, army.id, regimentIds, tile, via);
   if (!preview) {
     order(attack, army.tile, regimentIds);
     return;
@@ -596,7 +596,7 @@ function openAttack(state: GameState, army: Army, regimentIds: RegimentId[], til
   // At peace, the panel comes first: the attack starts a war. Otherwise they answer at once.
   if (humanId && warWarningText(seen, humanId, preview.defender.owner)) {
     pendingAttack = { action: attack, from: army.tile, regimentIds };
-    openBattlePanel(state, preview, Boolean(via && via !== army.tile));
+    openBattlePanel(state, preview);
     return;
   }
   launchAttack(attack, army.tile, regimentIds);
@@ -658,7 +658,7 @@ let siegeCityId: string | null = null;
 
 /**
  * Opens the siege screen for a city, from the point of view of the regiments
- * the player ordered: whether they can storm it now, and the odds.
+ * the player ordered, and whether they can storm it now.
  */
 function openSiegePanel(cityId: string, regimentIds: RegimentId[]): void {
   const state = controller.getState();
@@ -684,11 +684,6 @@ function openSiegePanel(cityId: string, regimentIds: RegimentId[]): void {
   else if (ready.length === 0) stormBlocked = "Your troops have no movement left to storm the walls this turn. You can storm next turn, or let the siege work.";
   stormBlocked ??= humanId ? wallsBlocking(ctx, seen, humanId, city.tile) : null;
 
-  // The odds once the works are finished, to weigh against storming now.
-  const finished = { ...seen, cities: { ...seen.cities, [city.id]: { ...city, siegeWorks: SIEGE.maxWorks } } };
-  const atFullWorks = holder && ready.length > 0 && city.buildings.walls > 0 && city.besiegedBy === humanId
-    ? previewBattle(ctx, finished, holder.id, ready, city.tile)
-    : null;
   const worksPerTurn = humanId ? siegeWorksPerTurn(ctx, seen, humanId, city) : 0;
 
   pendingStorm = holder && ready.length > 0
@@ -696,7 +691,7 @@ function openSiegePanel(cityId: string, regimentIds: RegimentId[]): void {
     : null;
 
   siegeCityId = city.id;
-  showSiegePanel(siegePanel, { state: seen, city, besiegers, garrisonKnown, storm: preview, stormBlocked, atFullWorks, worksPerTurn });
+  showSiegePanel(siegePanel, { state: seen, city, besiegers, garrisonKnown, stormBlocked, worksPerTurn });
 }
 
 function closeSiegePanel(): void {
@@ -1057,7 +1052,7 @@ let defending = false;
 /** The battle panel is asking for the player's stance: the defender of their attack stands. Cancel calls the attack off. */
 let pressing = false;
 /** What the battle panel shows, to redraw it when the player picks another stance. */
-let panelShown: { state: GameState; preview: BattlePreview; marchesFirst: boolean; fallBack: string | null } | null = null;
+let panelShown: { state: GameState; preview: BattlePreview } | null = null;
 /** The stance picked in the battle panel. Steady each time it opens. */
 let panelStance: Stance = "steady";
 
@@ -1070,27 +1065,28 @@ function closeBattlePanel(): void {
   releaseFocus();
 }
 
-/** Opens the battle panel on an attack that starts a war: a stance, the odds, Attack or Cancel. */
-function openBattlePanel(state: GameState, preview: BattlePreview, marchesFirst: boolean): void {
+/** Opens the battle panel on an attack that starts a war: a stance, Attack or Cancel. */
+function openBattlePanel(state: GameState, preview: BattlePreview): void {
   panelStance = "steady";
-  panelShown = { state, preview, marchesFirst, fallBack: null };
+  panelShown = { state, preview };
   setPanelButtons("Attack", "Cancel");
-  showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance, stood: false });
+  showBattlePanel(battlePanel, state, preview, { stance: panelStance, stood: false });
 }
 
-/** The battle panel's two buttons: their labels, and the second hidden when null. */
-function setPanelButtons(fight: string, other: string | null): void {
+/** The battle panel's two buttons: their labels, the second hidden when null, and its tooltip. */
+function setPanelButtons(fight: string, other: string | null, otherTitle = ""): void {
   battlePanel.fight.textContent = fight;
   withdrawButton.textContent = other ?? "";
+  withdrawButton.title = otherTitle;
   withdrawButton.hidden = other === null;
 }
 
 /** Redraws the open battle panel with the stance now picked. */
 function redrawBattlePanel(): void {
   if (!panelShown) return;
-  const { state, preview, marchesFirst, fallBack } = panelShown;
-  if (defending) showDefencePanel(battlePanel, state, preview, { fallBack, stance: panelStance });
-  else showBattlePanel(battlePanel, state, preview, { marchesFirst, stance: panelStance, stood: pressing });
+  const { state, preview } = panelShown;
+  if (defending) showDefencePanel(battlePanel, state, preview, { stance: panelStance });
+  else showBattlePanel(battlePanel, state, preview, { stance: panelStance, stood: pressing });
 }
 
 battlePanel.body.addEventListener("click", (e) => {
@@ -1122,22 +1118,22 @@ function showAttackPrompt(): void {
     controller.dispatch(humanId, nextAction(ctx, state, humanId));
     return;
   }
-  const preview = previewBattle(ctx, state, pending.armyId, pending.regimentIds, pending.target, undefined, { stances: true });
+  const preview = previewBattle(ctx, state, pending.armyId, pending.regimentIds, pending.target);
   if (!preview) return;
   const home = preview.withdrawTo ? cityAt(state, preview.withdrawTo) : undefined;
   const fallBack = preview.defendersMayWithdraw ? (home ? `to ${home.name}` : `${COMBAT.withdrawTiles} tiles`) : null;
   pendingAttack = null;
   defending = true;
   panelStance = "steady";
-  panelShown = { state, preview, marchesFirst: false, fallBack };
-  setPanelButtons("Fight", fallBack === null ? null : "Withdraw");
+  panelShown = { state, preview };
+  setPanelButtons("Fight", fallBack === null ? null : `Withdraw ${fallBack}`, `Falls back without a fight, once until your next turn. Starts that turn with ${Math.round(COMBAT.withdrawMovement * 100)}% of its movement. With movement left, they can follow.`);
   camera.glideTo(topology.tileCenter(pending.target));
-  showDefencePanel(battlePanel, state, preview, { fallBack, stance: panelStance });
+  showDefencePanel(battlePanel, state, preview, { stance: panelStance });
 }
 
 /** The defender of the player's attack stands: the player picks a stance, Steady to start, and fights or calls it off. */
 function showStancePrompt(state: GameState, pending: NonNullable<GameState["pendingAttack"]>): void {
-  const preview = previewBattle(ctx, playerView(state), pending.armyId, pending.regimentIds, pending.target, undefined, { stances: true });
+  const preview = previewBattle(ctx, playerView(state), pending.armyId, pending.regimentIds, pending.target);
   if (!preview) {
     if (humanId) controller.dispatch(humanId, { type: "pressAttack", stance: "steady" });
     return;
@@ -1145,9 +1141,9 @@ function showStancePrompt(state: GameState, pending: NonNullable<GameState["pend
   pendingAttack = null;
   pressing = true;
   panelStance = "steady";
-  panelShown = { state, preview, marchesFirst: false, fallBack: null };
+  panelShown = { state, preview };
   setPanelButtons("Fight", "Cancel");
-  showBattlePanel(battlePanel, state, preview, { marchesFirst: false, stance: panelStance, stood: true });
+  showBattlePanel(battlePanel, state, preview, { stance: panelStance, stood: true });
 }
 
 /** The player's answer to an enemy's attack: the enemy's turn carries on from it. */

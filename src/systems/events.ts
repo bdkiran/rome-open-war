@@ -276,7 +276,7 @@ export function rebelWinChance(state: GameState, army: Army, city: City): number
   if (!garrison || garrison.owner === army.owner) return 1;
   // A garrison stormed in its own city has nowhere to flee, and fights to the last.
   const field = { ...battlefieldAt(state, city.tile), escapes: { attackers: army.regiments.map(() => true), defenders: garrison.regiments.map(() => false) } };
-  return estimateBattle(army.regiments, garrison.regiments, field, state.rngState).winChance;
+  return estimateBattle(army.regiments, garrison.regiments, field, state.rngState);
 }
 
 /**

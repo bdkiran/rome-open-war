@@ -1384,19 +1384,6 @@ export function placeName(state: GameState, tile: TileId): string {
 
 // ---- Preview ------------------------------------------------------------
 
-export interface BattleOdds {
-  /** 0 to 1. */
-  winChance: number;
-  /** Soldiers the attackers lose, on average, in the battles they win. */
-  lossesIfWin: number;
-  /** Soldiers the defenders lose, on average, in the battles they hold. */
-  defenderLossesIfHold: number;
-  /** Soldiers the attackers lose, on average, when beaten: the battle, the rout, and any that can't flee. */
-  lossesIfBeaten: number;
-  /** The same for the defenders. */
-  defenderLossesIfBeaten: number;
-}
-
 /** Which regiments on each side could get away if beaten (see escapes). All of them if not given. */
 export interface Escapes {
   attackers: readonly boolean[];
@@ -1404,63 +1391,16 @@ export interface Escapes {
 }
 
 /**
- * Estimates the odds by fighting the battle out COMBAT.previewBattles times
- * with dice seeded from `seed`, so the same situation always shows the same
- * odds. A beaten side loses its regiments that can't get away, and the rout
- * from the rest. Where one side never wins (or never loses), its losses are
- * taken as the most a winner can lose (or the least a loser can): up to the
- * break point.
+ * The attackers' chance to win, 0 to 1: the battle fought out
+ * COMBAT.previewBattles times with dice seeded from `seed`, so the same
+ * situation always gives the same chance. For the AI and rebels; the player
+ * isn't shown it.
  */
-export function estimateBattle(
-  attackers: readonly Troops[],
-  defenders: readonly Troops[],
-  field: Battlefield,
-  seed: number,
-): BattleOdds {
+export function estimateBattle(attackers: readonly Troops[], defenders: readonly Troops[], field: Battlefield, seed: number): number {
   const rng = createRng(seed ^ 0x5bd1e995);
-  const away = {
-    attackers: field.escapes?.attackers ?? attackers.map(() => true),
-    defenders: field.escapes?.defenders ?? defenders.map(() => true),
-  };
-  /** A beaten side's losses: everyone who can't flee, and the rout from those who do. */
-  const beaten = (side: readonly Troops[], left: readonly number[], free: readonly boolean[], winners: readonly Troops[]) => {
-    const fleeing = side.flatMap((_, i) => (free[i] ? [i] : []));
-    const survivors = fleeing.map((i) => left[i]);
-    const total = survivors.reduce((sum, n) => sum + n, 0);
-    const after = routSpread(fleeing.map((i) => ({ ...side[i], soldiers: left[i] })), routLosses(total, winners, leadershipOf(side).routFactor)).map((n, j) => scatter(side[fleeing[j]], n));
-    const kept = after.reduce((sum, n) => sum + n, 0);
-    return side.reduce((sum, t) => sum + t.soldiers, 0) - kept;
-  };
-  const withSoldiers = (side: readonly Troops[], left: readonly number[]) => side.map((t, i) => ({ ...t, soldiers: left[i] }));
-
   let wins = 0;
-  const sum = { winLosses: 0, holdLosses: 0, beaten: 0, defenderBeaten: 0 };
-  for (let i = 0; i < COMBAT.previewBattles; i++) {
-    const r = resolveBattle(attackers, defenders, field, rng);
-    if (r.attackerWins) {
-      wins++;
-      sum.winLosses += r.attackerLosses;
-      sum.defenderBeaten += beaten(defenders, r.defenderSoldiers, away.defenders, withSoldiers(attackers, r.attackerSoldiers));
-    } else {
-      sum.holdLosses += r.defenderLosses;
-      sum.beaten += beaten(attackers, r.attackerSoldiers, away.attackers, withSoldiers(defenders, r.defenderSoldiers));
-    }
-  }
-  const holds = COMBAT.previewBattles - wins;
-  const mostLost = (side: readonly Troops[]) => Math.round(breakingLosses(side));
-  // Each regiment left with what it has once its side breaks, by its morale.
-  const broken = (side: readonly Troops[]) => side.map((t) => Math.round(t.soldiers * (1 - morale(t.unit, t.tier ?? 1))));
-  return {
-    winChance: wins / COMBAT.previewBattles,
-    lossesIfWin: wins > 0 ? Math.round(sum.winLosses / wins) : mostLost(attackers),
-    defenderLossesIfHold: holds > 0 ? Math.round(sum.holdLosses / holds) : mostLost(defenders),
-    lossesIfBeaten: holds > 0
-      ? Math.round(sum.beaten / holds)
-      : beaten(attackers, broken(attackers), away.attackers, broken(defenders).map((n, i) => ({ ...defenders[i], soldiers: n }))),
-    defenderLossesIfBeaten: wins > 0
-      ? Math.round(sum.defenderBeaten / wins)
-      : beaten(defenders, broken(defenders), away.defenders, broken(attackers).map((n, i) => ({ ...attackers[i], soldiers: n }))),
-  };
+  for (let i = 0; i < COMBAT.previewBattles; i++) if (resolveBattle(attackers, defenders, field, rng).attackerWins) wins++;
+  return wins / COMBAT.previewBattles;
 }
 
 /**
@@ -1507,27 +1447,18 @@ function escapes(
 export interface BattlePreview {
   /** Every regiment of ours that would fight, including armies joining in. */
   attackers: Regiment[];
-  /** How many of our armies would take part. */
-  armies: number;
+  /** Our armies that would take part, the leading one first. */
+  attackingSides: BattleSide[];
   /** The army being attacked. */
   defender: Army;
   /** Every regiment that would defend, including armies joining in. */
   defenders: Regiment[];
-  /** How many of their armies would take part. */
-  defendingArmies: number;
+  /** Their armies that would take part, the one attacked first. */
+  defendingSides: BattleSide[];
   terrainBonus: number;
   cityBonus: number;
-  strength: BattleStrength;
-  /** 0 to 1, estimated by fighting the battle out many times (see estimateBattle). */
+  /** 0 to 1, both sides Steady (see estimateBattle). The AI judges by it; the player isn't shown it. */
   winChance: number;
-  /** Soldiers we'd likely lose if we win. */
-  lossesIfWin: number;
-  /** Soldiers the defender would likely lose if it wins. */
-  defenderLossesIfHold: number;
-  /** Soldiers we'd likely lose if beaten, rout included. */
-  lossesIfBeaten: number;
-  /** Soldiers the defender would likely lose if beaten, rout included. */
-  defenderLossesIfBeaten: number;
   /** Whether any of us could flee if beaten; otherwise we'd fight to the death. */
   attackersCanFlee: boolean;
   /** Whether any of the defenders could flee if beaten. */
@@ -1542,24 +1473,13 @@ export interface BattlePreview {
   field: Battlefield;
   /** Whether winning would take a city. */
   cityAtStake: string | null;
-  /**
-   * The odds for every pair of stances, if asked for: rows the attackers'
-   * stance, columns the defenders', in the order of STANCES. The single odds
-   * above are both sides Steady.
-   */
-  byStance: BattleOdds[][] | null;
-}
-
-/** The lowest and highest of a list of win chances, for showing a stance's odds as a range. */
-export function oddsRange(chances: readonly number[]): { low: number; high: number } {
-  return { low: Math.min(...chances), high: Math.max(...chances) };
 }
 
 /**
  * What would happen if the chosen regiments attacked `target` (marching to
- * `via` first): who would fight, each side's strength, the odds, and the
- * likely losses. Changes nothing. Returns null if there's no army to fight
- * there, or the attack isn't allowed.
+ * `via` first): who would fight, on what ground, and the attackers' chance.
+ * Changes nothing. Returns null if there's no army to fight there, or the
+ * attack isn't allowed.
  */
 export function previewBattle(
   ctx: GameContext,
@@ -1568,7 +1488,6 @@ export function previewBattle(
   regimentIds: readonly RegimentId[],
   target: TileId,
   via?: TileId,
-  options: { stances?: boolean } = {},
 ): BattlePreview | null {
   const army = state.armies[armyId];
   if (!army) return null;
@@ -1595,22 +1514,17 @@ export function previewBattle(
   const cityBonus = city ? cityDefense(city) : 0;
   const field = battlefieldFor(ctx, staged, lead, sides, target);
   const away = field.escapes!;
-  const odds = estimateBattle(attackers, defenders, field, staged.rngState);
-  const byStance = options.stances
-    ? STANCES.map((a) => STANCES.map((d) => estimateBattle(attackers, defenders, { ...field, attackerStance: a, defenderStance: d }, staged.rngState)))
-    : null;
   const withdrawn = withdrawal(ctx, { state: staged, armyId: lead.id, regimentIds: [...fighting], target });
 
   return {
     attackers,
-    armies: sides.attackers.length,
+    attackingSides: sides.attackers,
     defender,
     defenders,
-    defendingArmies: sides.defenders.length,
+    defendingSides: sides.defenders,
     terrainBonus,
     cityBonus,
-    strength: battleStrength(attackers, defenders, field),
-    ...odds,
+    winChance: estimateBattle(attackers, defenders, field, staged.rngState),
     attackersCanFlee: away.attackers.some(Boolean),
     defendersCanFlee: away.defenders.some(Boolean),
     defendersMayWithdraw: withdrawn !== null,
@@ -1618,6 +1532,5 @@ export function previewBattle(
     place: placeName(staged, target),
     field,
     cityAtStake: city && city.owner !== army.owner ? city.name : null,
-    byStance,
   };
 }

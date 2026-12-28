@@ -146,7 +146,7 @@ describe("marching up to attack", () => {
     assert.ok(via, "the relief army can reach the besiegers");
     assert.notEqual(via, city.tile, "it doesn't shut itself in the city");
     const preview = previewBattle(ctx, state, "relief", ["r1", "r2"], besiegerTile, via);
-    assert.equal(preview?.armies, 2);
+    assert.equal(preview?.attackingSides.length, 2);
     assert.equal(preview?.attackers.length, 2 + garrison.regiments.length);
   });
 

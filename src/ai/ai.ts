@@ -270,7 +270,7 @@ function answerAction(ctx: GameContext, real: GameState, seen: GameState): Actio
   return { type: "answerAttack", choice: "fight", stance };
 }
 
-/** Its stance for its own attack whose defender stands, by the battle panel's odds (bestStance). Steady if it can't judge. */
+/** Its stance for its own attack whose defender stands, by what it can see (bestStance). Steady if it can't judge. */
 function pressAction(ctx: GameContext, seen: GameState): Action {
   const pending = seen.pendingAttack!;
   const odds = previewBattle(ctx, seen, pending.armyId, pending.regimentIds, pending.target);
@@ -456,11 +456,11 @@ function strongestThreat(ctx: GameContext, state: GameState, factionId: FactionI
   return best;
 }
 
-/** The chance an army takes a city by storm from these defenders (1 with none), the garrison fighting to the last: the battle panel's odds. */
+/** The chance an army takes a city by storm from these defenders (1 with none), the garrison fighting to the last. */
 function stormOdds(state: GameState, attackers: readonly Regiment[], defenders: readonly Regiment[], cityTile: TileId): number {
   if (defenders.length === 0) return 1;
   const field = { ...battlefieldAt(state, cityTile), escapes: { attackers: attackers.map(() => true), defenders: defenders.map(() => false) } };
-  return estimateBattle(attackers, defenders, field, state.rngState).winChance;
+  return estimateBattle(attackers, defenders, field, state.rngState);
 }
 
 /**

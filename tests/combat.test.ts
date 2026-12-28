@@ -241,11 +241,11 @@ describe("a battle", () => {
   it("estimates the same odds every time, close to the real ones", () => {
     const field = { defenseBonus: 0.1, openGround: false };
     const odds = estimateBattle(armyA, armyB, field, 1234);
-    assert.deepEqual(estimateBattle(armyA, armyB, field, 1234), odds);
+    assert.equal(estimateBattle(armyA, armyB, field, 1234), odds);
     const rng = createRng(99);
     let won = 0;
     for (let i = 0; i < 1000; i++) if (resolveBattle(armyA, armyB, field, rng).attackerWins) won++;
-    assert.ok(Math.abs(odds.winChance - won / 1000) < 0.07, `${odds.winChance} estimated, ${won / 1000} fought`);
+    assert.ok(Math.abs(odds - won / 1000) < 0.07, `${odds} estimated, ${won / 1000} fought`);
   });
 });
 
@@ -339,10 +339,8 @@ describe("morale", () => {
     assert.equal(last.attackerWins, true);
     assert.deepEqual(last.defenderSoldiers, [0, 0]);
     assert.ok(last.attackerLosses > free.attackerLosses, `${last.attackerLosses} against ${free.attackerLosses}`);
-    // And the odds the AI and the battle panel use price it in.
-    const freeOdds = estimateBattle(swords(8), defenders, ROUGH, 1);
-    const lastOdds = estimateBattle(swords(8), defenders, trapped, 1);
-    assert.ok(lastOdds.lossesIfWin > freeOdds.lossesIfWin);
+    // And the odds the AI uses price it in.
+    assert.ok(estimateBattle(swords(1.5), defenders, trapped, 1) < estimateBattle(swords(1.5), defenders, ROUGH, 1));
   });
   describe("the battle's account", () => {
     const told = (r: ReturnType<typeof resolveBattle>) => r.events.map((e) => `${e.side} ${e.unit} ${e.what}`);
@@ -400,7 +398,7 @@ describe("battle stances", () => {
     // The odds for each pair of stances, with the dice (1,000 battles over five seeds, so no one
     // seed's luck hides a close cell); each side picks the stance with the best worst case.
     const odds = (u: UnitType, v: UnitType, f: Battlefield) =>
-      [11, 23, 37, 51, 77].reduce((sum, seed) => sum + estimateBattle(regiment(u), regiment(v), f, seed).winChance, 0) / 5;
+      [11, 23, 37, 51, 77].reduce((sum, seed) => sum + estimateBattle(regiment(u), regiment(v), f, seed), 0) / 5;
     const grid = (u: UnitType, v: UnitType, base: Battlefield) => STANCES.map((a) => STANCES.map((d) => odds(u, v, field(a, d, base))));
     for (const base of [OPEN, { defenseBonus: 0.075, openGround: false }]) {
       for (const u of all) for (const v of all) {

@@ -151,7 +151,7 @@ to look at the map, but no more orders go through, or play again.
   right-click a highlighted tile to move there or a red tile to attack it. Red
   tiles include enemies the army can march up to this turn; it marches up
   first. The defender answers at once: if it withdraws you're told so; if it
-  stands, the battle panel opens with the odds as seen from there: pick a
+  stands, the battle panel opens: pick a
   stance, then Fight or Cancel (Escape also cancels). Attacking a faction
   you're at peace with opens the panel first, since it starts a war. Right-clicking an enemy
   city lays siege to it (marching up first if needed) and opens the siege
@@ -983,10 +983,6 @@ A battle is fought in **rounds**:
    with nowhere to go) never break: they fight until the last of them
    falls or the enemy runs.
 
-The battle result tells **how it went**, round by round: each unit that
-broke, ran early because it was shaken, or was cut down to the last man, and
-any general wounded or fallen.
-
 **Routs.** A beaten army **flees** up to 3 tiles **toward home**: to its
 nearest own city in reach, or else to a tile nearer to one, as far from the
 enemy as it can get. Cut off from home, it flees wherever it can, but never
@@ -1038,9 +1034,7 @@ Steady is the battle as it always was. Range decides how long the missiles
 last, so Aggressive archers shorten that phase and Skirmish archers lengthen
 it. The right stance depends on both armies: archers facing slow infantry
 want Skirmish, which Aggressive answers; spearmen facing cavalry are best
-Steady. The battle panel shows each stance's chance as a range, from the
-enemy's best reply to its worst, and the likely losses averaged over their
-three replies. The AI picks the stance whose worst case is best, attacking
+Steady. The AI picks the stance whose worst case is best, attacking
 or defending, from what it can see; it never sees yours. Rebels always fight
 Steady.
 
@@ -1067,25 +1061,24 @@ Overview's Game tab can let the AI answer every attack for you. The AI withdraws
 Rebels never withdraw, and their attacks are always fought, Steady.
 
 When you attack an army, the defender answers first: if it withdraws, you're
-told so and there's no battle. If it stands, the **battle panel** shows the
-three stances, each with your chance of victory as a range over their hidden
-replies (estimated by fighting the battle out 200 times for each), who would
-fight, each side's strength, the defender's bonuses, and what each side would
-likely lose if you win and if you lose, and whether the loser could flee. Pick a
+told so and there's no battle. If it stands, the **battle panel** shows the two
+armies face to face: who leads them, their men (hover for the troops),
+the armies joining each side, what gives the defender an edge, and an army with
+nowhere to flee. It gives no odds: that's for you to judge. Pick a
 stance, then Fight or Cancel: cancelling calls the attack off with nothing
 lost. Attacking a faction you're at peace with opens the panel before they
 answer, with the war it starts; your stance is then set before they
 answer. After any battle you take part in, including
-an AI's attack on you, a **result screen** shows who won, both stances, and
-what each side lost.
+an AI's attack on you, a **result screen** shows who won and what each side
+lost. A win is *close* if the winner lost 35% of its men or more, and
+*crushing* if it lost under 10%.
 
 ## Sieges
 
 Right-click an enemy city with an army selected, and the army marches up to
 it and lays siege (declaring the siege uses no movement). The siege screen
-shows when the city surrenders, your siege works, when you can storm, the odds
-at full works, its garrison and your forces around it. Once you can storm, it
-leads with the odds of doing so now:
+shows your forces facing the garrison, when the city surrenders, your siege
+works, and why you can't storm yet:
 
 - **Continue the siege** keeps the siege going.
 - **Storm the city** opens the battle panel. A walled city with a garrison
@@ -1124,7 +1117,7 @@ the siege is laid, your soldiers next to the city build 1 point per 1,000
 soldiers (horsemen count half), up to 5: ladders, rams, a siege tower, two
 towers, full siege works. Each whole point takes 20% off the walls' bonus, so
 at 5 they add nothing; the city's own +10% and the terrain stay. More works
-mean better odds, and the siege screen shows the odds now and at full works.
+mean better odds.
 All works are lost when the siege ends for any reason.
 
 | Besiegers | Works a turn | Palisade | Stone walls | Great walls | Full works |
