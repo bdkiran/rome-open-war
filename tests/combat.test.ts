@@ -91,19 +91,26 @@ describe("skirmishers", () => {
 });
 
 describe("stats", () => {
-  it("makes an advanced or elite regiment fight like at least 1.3 or 1.6 times as many basic soldiers (more, for its morale)", () => {
+  it("makes an advanced or elite regiment fight like at least 1.3 or 1.6 times as many basic soldiers (more, for its morale and as extra men strike less)", () => {
     for (const [tier, times] of [[2, 1.3], [3, 1.6]] as const) {
       for (const unit of ["spearmen", "cavalry"] as const) {
         const vsDrilled = soldiersToBeat(unit, regiment(unit, tier));
         const vsMore = soldiersToBeat(unit, regiments(unit, Math.round(regimentSize(unit) * times)));
-        assert.ok(vsDrilled / vsMore > 0.97 && vsDrilled / vsMore < 1.15, `${unit} tier ${tier}: ${vsDrilled} against ${vsMore}`);
+        assert.ok(vsDrilled / vsMore > 0.97 && vsDrilled / vsMore < 1.5, `${unit} tier ${tier}: ${vsDrilled} against ${vsMore}`);
       }
     }
   });
 
-  it("makes a +50% defense bonus worth 1.5 times the defenders", () => {
+  it("makes a +50% defense bonus worth nearly twice the defenders", () => {
     const needed = soldiersToBeat("spearmen", regiment("spearmen"), { defenseBonus: 0.5, openGround: false });
-    assert.ok(Math.abs(needed / 180 / 1.5 - 1) < 0.03, `${needed}`);
+    assert.ok(needed / 180 > 1.7 && needed / 180 < 2, `${needed}`);
+  });
+
+  it("makes a bigger army pay for its win, as men beyond the enemy's number strike less", () => {
+    // Half as many again: it would lose about 23% if every man struck.
+    const won = resolveBattle(regiments("spearmen", 1500), regiments("spearmen", 1000), ROUGH, null);
+    assert.equal(won.attackerWins, true);
+    assert.ok(won.attackerLosses / 1500 > 0.27, `${won.attackerLosses}`);
   });
 
   it("lets cavalry charge only when attacking on open ground", () => {
@@ -443,7 +450,7 @@ describe("battle stances", () => {
   });
 
   it("sends cavalry charging into shooters screened by spearmen", () => {
-    const cavalry = [...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("spearmen")];
+    const cavalry = [...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("spearmen")];
     const archers = [...regiment("archers"), ...regiment("archers"), ...regiment("archers"), ...regiment("spearmen")];
     assert.equal(bestStance(cavalry, archers, OPEN, "attacker"), "aggressive");
   });

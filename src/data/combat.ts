@@ -7,6 +7,14 @@ export const COMBAT = {
    */
   killRate: 0.06,
   /**
+   * How much each soldier a side has beyond the enemy's number adds to its
+   * melee blows: 0.25 means a quarter of one, as few find someone to fight; 1
+   * would be every soldier striking. They still count in full for how much
+   * the side can lose, and missiles fly from all of them. Near 0, battles
+   * against a last stand never end.
+   */
+  extraMen: 0.25,
+  /**
    * What armor-piercing blows and missiles strike against when the target
    * wears more (a lighter target is struck at its own armor), so piercing is
    * never worse than a plain blow and is worth more the heavier the target's
@@ -64,7 +72,7 @@ export const COMBAT = {
    * Extra defense for an army defending a city: 0.1 means +10%. Walls
    * (data/buildings.ts) and the terrain bonus are added on top. The defender
    * deals that much more and takes that much less, so +50% makes a garrison
-   * fight like one 1.5 times its size.
+   * fight like one nearly twice its size (extraMen helps it too).
    */
   cityDefenseBonus: 0.1,
 } as const;
