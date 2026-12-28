@@ -268,6 +268,17 @@ function dealt(from: readonly Kind[], to: readonly Kind[], round: number, phase:
   return losses;
 }
 
+/**
+ * The share of a side's soldiers who can strike in melee: all of them, unless
+ * it outnumbers the enemy, whose number is then how many find someone to
+ * fight, plus COMBAT.extraMen of the rest.
+ */
+function striking(side: readonly Kind[], enemy: readonly Kind[]): number {
+  const count = (kinds: readonly Kind[]) => kinds.reduce((sum, k) => (onLine(k) ? sum + k.soldiers : sum), 0);
+  const [ours, theirs] = [count(side), count(enemy)];
+  return ours <= theirs ? 1 : (theirs + COMBAT.extraMen * (ours - theirs)) / ours;
+}
+
 /** What each of a side's kinds deals to the enemy as a whole in one round, before the kill rate's side-wide factors. */
 function dealtBy(from: readonly Kind[], to: readonly Kind[], round: number, phase: number, charging: boolean): number[] {
   const shares = targetShares(to);
@@ -381,13 +392,15 @@ export function resolveBattle(
     // with the units left, until the round is over or a side has none.
     let left = 1;
     while (left > 1e-9) {
-      const toDefenders = dealt(a.kinds, d.kinds, round, phase, field.openGround).map((n) => n * attackFactor);
-      const toAttackers = dealt(d.kinds, a.kinds, round, phase, false).map((n) => n * defendFactor);
+      const attackBlows = attackFactor * (melee ? striking(a.kinds, d.kinds) : 1);
+      const defendBlows = defendFactor * (melee ? striking(d.kinds, a.kinds) : 1);
+      const toDefenders = dealt(a.kinds, d.kinds, round, phase, field.openGround).map((n) => n * attackBlows);
+      const toAttackers = dealt(d.kinds, a.kinds, round, phase, false).map((n) => n * defendBlows);
       const byAttackers = dealtBy(a.kinds, d.kinds, round, phase, field.openGround);
       const byDefenders = dealtBy(d.kinds, a.kinds, round, phase, false);
       const lasts = Math.min(left, nextBreak(attackLine, toAttackers), nextBreak(defendLine, toDefenders));
-      byAttackers.forEach((n, i) => (attackerDealt[i] += n * attackFactor * lasts));
-      byDefenders.forEach((n, i) => (defenderDealt[i] += n * defendFactor * lasts));
+      byAttackers.forEach((n, i) => (attackerDealt[i] += n * attackBlows * lasts));
+      byDefenders.forEach((n, i) => (defenderDealt[i] += n * defendBlows * lasts));
       d.kinds.forEach((k, i) => (k.soldiers = Math.max(0, k.soldiers - toDefenders[i] * lasts)));
       a.kinds.forEach((k, i) => (k.soldiers = Math.max(0, k.soldiers - toAttackers[i] * lasts)));
       left -= lasts;

@@ -961,7 +961,10 @@ A battle is fought in **rounds**:
    (10), so it's worth more the heavier the target's armor: it's how
    swordsmen cut through armored lines. Attacking cavalry add their charge
    in the first melee round, on open ground (plains or desert) and never
-   against a city.
+   against a city. **Extra men strike less:** each soldier a side has beyond
+   the enemy's number adds only a quarter of a soldier's blows, since few of
+   them find someone to fight. They still make the army harder to wear down,
+   so the bigger army usually wins, but it pays for it.
 3. Each regiment's blows are spread over the enemy's regiments by size, and
    each round has a large element of luck.
 4. **Units break one by one.** A side's regiments of one type fight as one
@@ -1004,7 +1007,7 @@ The defender gets its terrain's defense bonus (forest +7.5%, hills +11.25%,
 mountains +18.75%), plus 10% in a city and its walls (+15%, +30% or +50%).
 They're all added, so a hill city with stone walls defends at
 11.25% + 10% + 30% = +51.25%. The defenders deal that much more and take that much
-less, so +50% makes a garrison fight like one half as big again.
+less, so +50% makes a garrison fight like one nearly twice its size.
 
 **Joint battles.** Every army on a tile next to the attacker or the
 defender joins the battle on its own side (two armies can fight across a sea

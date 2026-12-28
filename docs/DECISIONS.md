@@ -493,6 +493,31 @@ so.
 - **A side breaks partway through a round** when its losses reach the break
   point. Judging at the end of the round let a side overshoot and skewed
   close fights.
+- **Extra men strike less (2026-12-28).** The user found battles super lopsided. Every soldier
+  struck every round, so a bigger army hit harder *and* lasted longer: strength grew with
+  the square of numbers. Now each soldier beyond the enemy's number adds only
+  `COMBAT.extraMen` (0.25) of his melee blows, regiments together; missiles are untouched.
+  Mixed basic armies, no terrain (attacker's soldiers, chance to win / share the winner loses):
+
+  | `extraMen` | 1.25 to 1 | 1.5 to 1 | 2 to 1 | Men needed to storm stone walls | Elite is worth |
+  |---|---|---|---|---|---|
+  | 1 (before) | 94% / 34% | 100% / 23% | 100% / 13% | ×1.56 | ×1.67 |
+  | 0.5 | 94% / 40% | 100% / 28% | 100% / 15% | ×1.74 | ×1.83 |
+  | **0.25** | **90% / 42%** | **99% / 30%** | **100% / 19%** | **×1.92** | **×2.03** |
+  | 0 | 86% / 47% | 97% / 36% | 100% / 25% | ×2.41 | ×2.55 |
+
+  - **Why not 0,** the user's first pick: the fewer defenders were left in a last stand, the
+    fewer attackers struck, so 48% of battles in whole games hit the 30-round limit (2% at
+    0.25, under 0.1% before), and elites outgrew their ×2.1 price.
+  - **Whole games** (12 even seeds, 100 turns, before → after): the winner's losses in battles
+    of over 500 a side 29% → 37%, the loser's 82% → 73%, median rounds 6 → 10, cities
+    changing hands 112 → 103, factions fallen 8.1 → 8.3, largest faction 20 → 19 cities. No
+    invalid orders or stuck turns.
+  - **Knock-ons:** quality and bonuses count for more, so militia are worth less in a field
+    army (0.31 → 0.10 per 100 gold at 1,500 gold), archers and skirmishers a little less
+    than other line units, and walls hold better.
+  - **Not solved:** 25% more men still win 9 times in 10, and the loser still loses about 70%
+    (morale). Making troops break sooner made wins cheap again; more luck only brought upsets.
 - **Luck is per round and large** (±90% on each side's blows each round):
   luck averages out over rounds, and this gives about the same odds as
   before (a side 10% stronger wins 76% of the time, was 77%; 25% stronger
@@ -500,7 +525,8 @@ so.
   fought with dice seeded from the game state, so the same situation always
   shows the same odds.
 - **The AI's strength measure** (`battleStrength`) fights the battle once
-  with no luck and reads each side's losses back through the square law, so
+  with no luck and reads each side's losses back through the square law (close enough since
+  extra men strike less: a ratio of 1.1 to 1.2 still wins 89% in the field), so
   its ratio means what the old one did (attack at 1.2). A formula averaging
   the stats over a typical battle misjudged short fights (archers can break
   militia in the volleys alone); it's still used to choose what to train
