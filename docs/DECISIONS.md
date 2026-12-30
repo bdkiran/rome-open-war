@@ -1101,6 +1101,8 @@ so.
   shrinks back as it already does. A dismissed scout at home adds its one person, the
   same rule. The AI doesn't disband (the proposal had it disband to stay out of debt; left out
   at the player's choice).
+  - **Later: Disband is on the unit's own details, not in the bottom bar** (the player's
+    call), so it's one regiment at a time, seen in full before it goes.
 
 - **Mercenaries: gold into regiments at once, hired in the land.** A city trains one
   regiment a turn and each soldier costs a person, so gold couldn't become an army quickly

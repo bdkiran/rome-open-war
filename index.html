@@ -46,6 +46,14 @@
   <nav id="report-stack" class="report-stack" aria-label="Reports"></nav>
   <div id="report-screen" class="report-screen" hidden></div>
 
+  <div id="detail" class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" hidden>
+    <div class="modal-card detail-card">
+      <button id="detail-close" type="button" class="dock-popup-close" aria-label="Close" title="Close (Esc)">&times;</button>
+      <h2 id="detail-title"></h2>
+      <div id="detail-body"></div>
+    </div>
+  </div>
+
   <!-- Lets the browser resolve "@/..." imports, matching "paths" in tsconfig.json. -->
   <div id="battle" class="modal" role="dialog" aria-modal="true" aria-labelledby="battle-title" hidden>
     <div class="modal-card battle-card">

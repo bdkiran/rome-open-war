@@ -106,7 +106,7 @@ src/
                selected, Army / Town slots, order buttons, popups),
                infoPanel (the city screen and its tabs), buildingGains (what a
                building's next level adds), turnPanel
-               (gold and End turn in the bar), battlePanel, battleResult, versus (two armies face to face),
+               (gold and End turn in the bar), battlePanel, battleResult, detailPanel (a unit or general in full), versus (two armies face to face),
                siegePanel, settlementPanel, reports (the stack of report tokens and the report screen), gameOver,
                startScreen (how the game is won), saveMenu (the
                autosave, slots and files: Continue, Load, the Overview's Game tab),

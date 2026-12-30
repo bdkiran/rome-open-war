@@ -20,8 +20,8 @@ export function statLine(general: General): string {
   return `Cmd ${general.command} · Auth ${general.authority} · Loy ${general.loyalty}`;
 }
 
-/** What his stats do, one per line: for tooltips. */
-function statEffects(general: General): string[] {
+/** What his Command, Authority and Loyalty each do, in that order: for tooltips. */
+export function statEffects(general: General): string[] {
   const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
   const drill = Math.floor(general.authority / GENERALS.authorityPerDrill);
   return [
