@@ -1,5 +1,6 @@
 import type { Action } from "@/core/actions.js";
 import type { GameContext } from "@/core/context.js";
+import { createRng, mix } from "@/core/rng.js";
 import {
   allArmiesOf,
   armiesOf,
@@ -56,7 +57,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { reachableScoutTiles, scoutsOf } from "@/systems/scouts.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { canBuildWatchtower, towersOf } from "@/systems/watchtowers.js";
-import { battlefieldAt, battlefieldFor, battleSides, battleStrength, bestStance, canWithdraw, estimateBattle, holdsSiege, previewBattle } from "@/systems/combat.js";
+import { battlefieldAt, battlefieldFor, battleSides, battleStrength, canWithdraw, estimateBattle, holdsSiege, pickStance, previewBattle } from "@/systems/combat.js";
 import { canBesiege } from "@/systems/siege.js";
 import { buildingAvailable, canBuild, nextLevel } from "@/systems/buildings.js";
 import { unsettledCities } from "@/systems/conquest.js";
@@ -255,9 +256,9 @@ function mergeAction(state: GameState, factionId: FactionId): Action | null {
 /**
  * The answer to an attack on one of its armies: withdraw, where it may, when
  * its chance of holding, by the battle panel's odds from its side and what it
- * can see, is under AI.withdrawBelow. Otherwise it fights, in the stance with
- * the best worst case against the attacker's three (bestStance): it never
- * looks at the stance the attacker picked. Steady if it can't judge the odds.
+ * can see, is under AI.withdrawBelow. Otherwise it fights, in a stance rolled
+ * by how often each should be used (pickStance): it never looks at the stance
+ * the attacker picked. Steady if it can't judge the odds.
  */
 function answerAction(ctx: GameContext, real: GameState, seen: GameState): Action {
   const pending = seen.pendingAttack!;
@@ -266,15 +267,24 @@ function answerAction(ctx: GameContext, real: GameState, seen: GameState): Actio
   // Whether it may withdraw is a rule, checked on the real map, as moves are.
   const mayWithdraw = canWithdraw(ctx, { state: real, armyId: pending.armyId, regimentIds: pending.regimentIds, target: pending.target });
   if (mayWithdraw && 1 - odds.winChance < AI.withdrawBelow) return { type: "answerAttack", choice: "withdraw" };
-  const stance = bestStance(odds.attackers, odds.defenders, odds.field, "defender");
+  const stance = pickStance(odds.attackers, odds.defenders, odds.field, "defender", stanceRoll(seen, "defender"));
   return { type: "answerAttack", choice: "fight", stance };
 }
 
-/** Its stance for its own attack whose defender stands, by what it can see (bestStance). Steady if it can't judge. */
+/** Its stance for its own attack whose defender stands, by what it can see (pickStance). Steady if it can't judge. */
 function pressAction(ctx: GameContext, seen: GameState): Action {
   const pending = seen.pendingAttack!;
   const odds = previewBattle(ctx, seen, pending.armyId, pending.regimentIds, pending.target);
-  return { type: "pressAttack", stance: odds ? bestStance(odds.attackers, odds.defenders, odds.field, "attacker") : "steady" };
+  return { type: "pressAttack", stance: odds ? pickStance(odds.attackers, odds.defenders, odds.field, "attacker", stanceRoll(seen, "attacker")) : "steady" };
+}
+
+/**
+ * The roll the AI picks a stance by, from 0 to 1: made from the game's dice
+ * without using them up, and apart for each side, so an attacker's pick says
+ * nothing about the defender's.
+ */
+function stanceRoll(state: GameState, side: "attacker" | "defender"): number {
+  return createRng(mix(state.seed, state.rngState, side === "attacker" ? 1 : 2)).next();
 }
 
 // ---- 1. Attack ----------------------------------------------------------
@@ -330,11 +340,12 @@ function attackAction(
       );
       // Whether to attack is judged with both sides Steady; then it picks its stance.
       if (strength.attacker > strength.defender * attackMarginFor(ctx, state, factionId, army, target)) {
-        const stance = bestStance(
+        const stance = pickStance(
           sides.attackers.flatMap((s) => s.regiments),
           sides.defenders.flatMap((s) => s.regiments),
           field,
           "attacker",
+          stanceRoll(state, "attacker"),
         );
         return { type: "attack", armyId: army.id, regimentIds, target, via, stance };
       }

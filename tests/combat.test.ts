@@ -9,7 +9,7 @@ import { GENERALS } from "@/data/generals.js";
 import { generalMorale } from "@/systems/generals.js";
 import { COMBAT, STANCE_RULES, STANCES, type Stance } from "@/data/combat.js";
 import { LINE_UNITS, morale, regimentSize, UNITS, unitStats, type Tier, type UnitType } from "@/data/units.js";
-import { battleStrength, bestStance, breakingLosses, estimateBattle, meleeBlow, missileBlow, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
+import { battleStrength, breakingLosses, estimateBattle, meleeBlow, missileBlow, pickStance, resolveBattle, stanceShares, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const OPEN: Battlefield = { defenseBonus: 0, openGround: true };
 const ROUGH: Battlefield = { defenseBonus: 0, openGround: false };
@@ -466,10 +466,11 @@ describe("battle stances", () => {
     }
   });
 
-  it("sends cavalry charging into shooters screened by spearmen", () => {
+  it("has cavalry often charge shooters screened by spearmen, and never hang back", () => {
     const cavalry = [...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("spearmen")];
     const archers = [...regiment("archers"), ...regiment("archers"), ...regiment("archers"), ...regiment("spearmen")];
-    assert.equal(bestStance(cavalry, archers, OPEN, "attacker"), "aggressive");
+    const shares = stanceShares(cavalry, archers, OPEN, "attacker");
+    assert.ok(shares.aggressive > 0.25 && shares.skirmish < 0.05, JSON.stringify(shares));
   });
 
   it("lets archers gain by keeping their distance from a Steady line, and spearmen hold the line against cavalry", () => {
@@ -478,7 +479,18 @@ describe("battle stances", () => {
     assert.ok(odds(archers, swords, field("skirmish", "steady")) > odds(archers, swords, field("steady", "steady")) + 0.1);
     const cavalry = [...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("spearmen")];
     const spears = [...regiment("spearmen"), ...regiment("spearmen"), ...regiment("spearmen"), ...regiment("archers")];
-    assert.equal(bestStance(cavalry, spears, OPEN, "defender"), "steady");
+    const shares = stanceShares(cavalry, spears, OPEN, "defender");
+    assert.ok(shares.steady >= Math.max(shares.aggressive, shares.skirmish), JSON.stringify(shares));
+  });
+
+  it("mixes the AI's stances, by the roll, so none can always be countered", () => {
+    const army = [...regiment("spearmen"), ...regiment("spearmen"), ...regiment("swordsmen"), ...regiment("archers")];
+    const shares = stanceShares(army, army, ROUGH, "defender");
+    assert.ok(Math.abs(shares.steady + shares.aggressive + shares.skirmish - 1) < 1e-6);
+    for (const stance of STANCES) assert.ok(shares[stance] > 0.05 && shares[stance] < 0.8, JSON.stringify(shares));
+    const picked = new Set([0, 0.25, 0.5, 0.75, 0.999].map((roll) => pickStance(army, army, ROUGH, "defender", roll)));
+    assert.ok(picked.size > 1);
+    assert.equal(pickStance(army, army, ROUGH, "defender", 0.4), pickStance(army, army, ROUGH, "defender", 0.4));
   });
 
   it("gives shooters a round more when a side Skirmishes, and one fewer when a side is Aggressive", () => {

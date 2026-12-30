@@ -1029,9 +1029,10 @@ attack, then the attacker; neither sees the other's until the battle is fought.
 | **Aggressive**: spread wide, close fast | your extra men strike at three quarters each, not a quarter; every shooter on both sides loses a round, down to one | Skirmish |
 | **Skirmish**: keep your distance | every shooter on both sides gains a round, unless the enemy is Aggressive | Steady |
 
-The side whose stance beats the other's deals 10% more in melee. The AI picks the stance whose worst case is best, attacking
-or defending, from what it can see; it never sees yours. Rebels always fight
-Steady.
+The side whose stance beats the other's deals 10% more in melee. The AI
+weighs both armies, from what it can see, and varies its pick: the stances
+that suit it come up more often, but it never sees yours, and you can't be
+sure of its. Rebels always fight Steady.
 
 **Withdrawing.** An army that's attacked may **withdraw** instead of
 fighting: it falls back 3 tiles toward home, the way a beaten army flees,

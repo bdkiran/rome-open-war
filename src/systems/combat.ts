@@ -644,30 +644,62 @@ export function battleStrength(
 const MAX_STRENGTH_RATIO = 10;
 
 /**
- * The stance with the best worst case for one side: each of its stances is
- * fought, without luck, against each of the other side's, and the one whose
- * poorest result is best wins. Ties go to the earlier stance (Steady first).
- * The AI picks its stance this way, attacking and defending alike.
+ * How often one side should fight in each stance (shares adding up to 1), so
+ * that no answer beats it for long: each stance beats another, so always
+ * taking the same one is easily countered. Each pair of stances is fought
+ * without luck, then both sides play the table against each other, each time
+ * answering what the other has done so far, which settles on the shares.
  */
-export function bestStance(
+export function stanceShares(
   attackers: readonly Troops[],
   defenders: readonly Troops[],
   field: Battlefield,
   side: "attacker" | "defender",
-): Stance {
-  if (attackers.length === 0 || defenders.length === 0) return "steady";
-  // The attacker's edge: its strength over the defender's.
-  const edge = (attacker: Stance, defender: Stance) => {
-    const s = battleStrength(attackers, defenders, { ...field, attackerStance: attacker, defenderStance: defender });
-    return s.attacker / s.defender;
-  };
-  const grid = STANCES.map((a) => STANCES.map((d) => edge(a, d)));
-  if (side === "attacker") {
-    const worst = grid.map((row) => Math.min(...row));
-    return STANCES[worst.indexOf(Math.max(...worst))];
+): Record<Stance, number> {
+  const shares: Record<Stance, number> = { steady: 0, aggressive: 0, skirmish: 0 };
+  if (attackers.length === 0 || defenders.length === 0) return { ...shares, steady: 1 };
+  // What this side gains in each pairing: its strength over the enemy's (own stance, then the enemy's).
+  const gains = STANCES.map((own) =>
+    STANCES.map((theirs) => {
+      const [attackerStance, defenderStance] = side === "attacker" ? [own, theirs] : [theirs, own];
+      const s = battleStrength(attackers, defenders, { ...field, attackerStance, defenderStance });
+      return Math.log(side === "attacker" ? s.attacker / s.defender : s.defender / s.attacker);
+    }),
+  );
+  const ours = STANCES.map(() => 0);
+  const theirs = STANCES.map(() => 0);
+  let own = 0;
+  let enemy = 0;
+  for (let i = 0; i < STANCE_ROUNDS; i++) {
+    shares[STANCES[own]] += 1 / STANCE_ROUNDS;
+    for (let k = 0; k < STANCES.length; k++) {
+      ours[k] += gains[k][enemy];
+      theirs[k] += gains[own][k];
+    }
+    own = ours.indexOf(Math.max(...ours));
+    enemy = theirs.indexOf(Math.min(...theirs));
   }
-  const worst = STANCES.map((_, j) => Math.max(...grid.map((row) => row[j])));
-  return STANCES[worst.indexOf(Math.min(...worst))];
+  return shares;
+}
+
+/** Times both sides play the stances against each other to settle their shares: enough to be within a few points. */
+const STANCE_ROUNDS = 1000;
+
+/** One side's stance, by its shares (stanceShares) and a roll from 0 to 1. The AI picks its stance this way. */
+export function pickStance(
+  attackers: readonly Troops[],
+  defenders: readonly Troops[],
+  field: Battlefield,
+  side: "attacker" | "defender",
+  roll: number,
+): Stance {
+  const shares = stanceShares(attackers, defenders, field, side);
+  let left = roll;
+  for (const stance of STANCES) {
+    left -= shares[stance];
+    if (left < 0) return stance;
+  }
+  return "steady";
 }
 
 /** The battlefield on a tile: its defense bonus, and whether it's open ground (never in a city). */
