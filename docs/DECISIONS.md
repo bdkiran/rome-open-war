@@ -304,6 +304,38 @@ so.
     optimistic. Cavalry attacking screened archers now pick Skirmish, not Aggressive (a
     near-tie: the spearmen's shield at 0.01 instead of 0 flips it back). Real AI battles
     use Skirmish less (22 → 12% of attacks) and Aggressive more (54 → 65%).
+- **Stances are how the lines meet, not stat changes (2026-12-30).** `STANCE_RULES` in
+  `data/combat.ts` replaces the per-unit table (`FORMATIONS`, about 25 numbers; the entries
+  below). The user found stances didn't matter, and asked for them to be about more than
+  stats now that how many men strike is a rule. Steady was nearly always right. Now each
+  beats one other (10% more dealt in melee), Aggressive lets more of your extra men strike
+  and costs everyone a round of missiles, Skirmish gives everyone one more, and a Steady
+  line stops both of Aggressive's.
+  Measured on 49 army matchups made even at Steady (before → after, attacker's chance):
+  one stance nearly always right in 43 → 8; Steady against Aggressive 61% → 63%, Aggressive
+  against Skirmish 66% → 70%, Skirmish against Steady 24% → 60%. With 25% more men, the
+  worst pick against the best still wins 66% (was 59%). No regiment matchup changes winner
+  when both pick well.
+  - **The lines alone weren't enough:** with no edge for the counter, one stance was still
+    nearly always right in 35 of 49. At a 20% edge a wrong guess made a 25% bigger army a
+    coin flip.
+  - **Tried and dropped:** both sides dealing 30% less in melee under Skirmish, and only a
+    tenth of a soldier's blows from extra men against Steady: together 13% of battles in
+    whole games hit the 30-round limit. Aggressive costing a Steady side's archers a round:
+    spearmen then beat archers.
+  - **Size barely changes the best pick:** Steady cancels most of what going wide gives.
+  - **Whole games** (12 even seeds, 100 turns): cities changing hands 103 → 105, factions
+    fallen 8.3 → 8.3, winner's losses 37% → 35%, loser's 73% → 75%, limit reached in 2% of
+    battles before and after.
+  - **The AI rolls its stance** (`stanceShares`, `pickStance`), by how often each should be
+    used so that no answer beats it for long. With the best worst case it had always taken
+    (the entry on each unit's own formation, below), it was Steady in 82% of its picks and
+    Skirmish in 2%, so the player's choice was hardly tested. Now 56 / 22 / 22% (12 games).
+    In even battles the player wins 51 / 45 / 44% always picking Steady / Aggressive /
+    Skirmish. The roll comes from the game's seed and dice without using them up, apart for
+    each side, so replaying the same moment gives the same pick. Whole games (Steady-heavy
+    AI → mixed): cities changing hands 105 → 108, factions fallen 8.3 → 7.8, winner's losses
+    35% → 34%, loser's 75% → 82%.
 - **Stances tuned by search; unit stats tuned around them** (`FORMATIONS` in `data/combat.ts`,
   `UNITS` in `data/units.ts`; replaces the formation numbers in the entry below). The agreed
   goal: picking a stance is a real decision, the best one depends on your army and on what

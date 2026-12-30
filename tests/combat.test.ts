@@ -7,9 +7,9 @@ import { describe, it } from "node:test";
 import { createRng, type Rng } from "@/core/rng.js";
 import { GENERALS } from "@/data/generals.js";
 import { generalMorale } from "@/systems/generals.js";
-import { COMBAT, FORMATIONS, STANCES, type Stance } from "@/data/combat.js";
+import { COMBAT, STANCE_RULES, STANCES, type Stance } from "@/data/combat.js";
 import { LINE_UNITS, morale, regimentSize, UNITS, unitStats, type Tier, type UnitType } from "@/data/units.js";
-import { battleStrength, bestStance, breakingLosses, estimateBattle, inFormation, meleeBlow, missileBlow, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
+import { battleStrength, breakingLosses, estimateBattle, meleeBlow, missileBlow, pickStance, resolveBattle, stanceShares, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const OPEN: Battlefield = { defenseBonus: 0, openGround: true };
 const ROUGH: Battlefield = { defenseBonus: 0, openGround: false };
@@ -347,7 +347,7 @@ describe("morale", () => {
     assert.deepEqual(last.defenderSoldiers, [0, 0]);
     assert.ok(last.attackerLosses > free.attackerLosses, `${last.attackerLosses} against ${free.attackerLosses}`);
     // And the odds the AI uses price it in.
-    assert.ok(estimateBattle(swords(1.5), defenders, trapped, 1) < estimateBattle(swords(1.5), defenders, ROUGH, 1));
+    assert.ok(estimateBattle(swords(1.25), defenders, trapped, 1) < estimateBattle(swords(1.25), defenders, ROUGH, 1));
   });
   describe("the battle's account", () => {
     const told = (r: ReturnType<typeof resolveBattle>) => r.events.map((e) => `${e.side} ${e.unit} ${e.what}`);
@@ -395,18 +395,32 @@ describe("battle stances", () => {
     }
   });
 
-  it("gives militia no formation, and a general's bodyguard the cavalry's", () => {
-    for (const stance of STANCES) assert.deepEqual(inFormation("militia", unitStats("militia", 1), stance), unitStats("militia", 1));
-    const charge = inFormation("bodyguard", unitStats("bodyguard", 1), "aggressive").charge;
-    assert.equal(charge, unitStats("bodyguard", 1).charge * FORMATIONS.aggressive.cavalry!.charge!);
+  /** The odds over a thousand battles, so one seed's luck doesn't decide a test. */
+  const odds = (a: Troops[], d: Troops[], f: Battlefield) =>
+    [11, 23, 37, 51, 77].reduce((sum, seed) => sum + estimateBattle(a, d, f, seed), 0) / 5;
+
+  it("gives each stance the better of one other, between equal armies", () => {
+    const army = [...regiment("spearmen"), ...regiment("swordsmen"), ...regiment("cavalry")];
+    const even = odds(army, army, field("steady", "steady", ROUGH));
+    for (const own of STANCES) {
+      const beaten = STANCE_RULES.beats[own];
+      assert.ok(odds(army, army, field(own, beaten, ROUGH)) > even + 0.05, `${own} against ${beaten}`);
+      assert.ok(odds(army, army, field(beaten, own, ROUGH)) < even - 0.05, `${beaten} against ${own}`);
+    }
+  });
+
+  it("lets more of an Aggressive side's extra men strike, unless the enemy is Steady", () => {
+    const [many, few] = [regiments("spearmen", 1500), regiments("spearmen", 1000)];
+    // The bigger side's losses: the fewer of its men strike, the longer it takes and the more it loses.
+    const lost = (a: Stance, d: Stance) => resolveBattle(many, few, field(a, d, ROUGH), null).attackerLosses;
+    assert.ok(lost("aggressive", "aggressive") < lost("steady", "steady"));
+    assert.ok(lost("aggressive", "steady") >= lost("steady", "steady"));
   });
 
   it("keeps every regiment matchup's winner when both sides pick their best stance", () => {
     // The odds for each pair of stances, with the dice (1,000 battles over five seeds, so no one
     // seed's luck hides a close cell); each side picks the stance with the best worst case.
-    const odds = (u: UnitType, v: UnitType, f: Battlefield) =>
-      [11, 23, 37, 51, 77].reduce((sum, seed) => sum + estimateBattle(regiment(u), regiment(v), f, seed), 0) / 5;
-    const grid = (u: UnitType, v: UnitType, base: Battlefield) => STANCES.map((a) => STANCES.map((d) => odds(u, v, field(a, d, base))));
+    const grid = (u: UnitType, v: UnitType, base: Battlefield) => STANCES.map((a) => STANCES.map((d) => odds(regiment(u), regiment(v), field(a, d, base))));
     for (const base of [OPEN, { defenseBonus: 0.075, openGround: false }]) {
       for (const u of all) for (const v of all) {
         if (u === v) continue;
@@ -422,54 +436,73 @@ describe("battle stances", () => {
     }
   });
 
-  it("makes every stance some army's best pick, for every unit", () => {
-    // Four regiments of each unit against four of every unit, in the open, in rough ground and
-    // at a city, attacking and defending: the other side sized so that Steady against Steady
-    // is even. Each stance must be the unit's best pick in at least 4 of these 36 battles.
+  it("makes every stance the best answer to another, for every unit", () => {
+    // Four regiments of each unit against four of every unit, attacking in the open and in rough
+    // ground, the other side sized so that Steady against Steady is even. Against each stance the
+    // enemy may take, which of ours does best? Each must be the answer in at least 4 of the 36.
     const FOREST: Battlefield = { defenseBonus: 0.075, openGround: false };
-    const CITY: Battlefield = { defenseBonus: 0.4, openGround: false };
     const four = (unit: UnitType, k = 1): Troops[] =>
       Array.from({ length: 4 }, () => ({ unit, soldiers: Math.max(1, Math.round(regimentSize(unit) * k)), tier: 1 as Tier }));
-    /** The size (as a share of full regiments) at which `stronger(k)` stops holding. */
-    const evenAt = (stronger: (k: number) => boolean) => {
-      let lo = 0.1, hi = 10;
-      for (let i = 0; i < 16; i++) { const m = Math.sqrt(lo * hi); if (stronger(m)) lo = m; else hi = m; }
-      return Math.sqrt(lo * hi);
-    };
     for (const unit of LINE_UNITS) {
-      const picks: Record<Stance, number> = { steady: 0, aggressive: 0, skirmish: 0 };
+      const answers: Record<Stance, number> = { steady: 0, aggressive: 0, skirmish: 0 };
       const mine = four(unit);
-      for (const enemy of all) for (const base of [OPEN, FOREST, CITY]) {
-        const defenders = four(enemy, evenAt((k) => { const s = battleStrength(mine, four(enemy, k), base); return s.attacker > s.defender; }));
-        picks[bestStance(mine, defenders, base, "attacker")]++;
-        const attackers = four(enemy, evenAt((k) => { const s = battleStrength(four(enemy, k), mine, base); return s.attacker <= s.defender; }));
-        picks[bestStance(attackers, mine, base, "defender")]++;
+      for (const enemy of all) for (const base of [OPEN, FOREST]) {
+        let lo = 0.1, hi = 10;
+        for (let i = 0; i < 16; i++) {
+          const m = Math.sqrt(lo * hi);
+          const s = battleStrength(mine, four(enemy, m), base);
+          if (s.attacker > s.defender) lo = m; else hi = m;
+        }
+        const defenders = four(enemy, Math.sqrt(lo * hi));
+        for (const theirs of STANCES) {
+          const edges = STANCES.map((own) => {
+            const s = battleStrength(mine, defenders, field(own, theirs, base));
+            return s.attacker / s.defender;
+          });
+          answers[STANCES[edges.indexOf(Math.max(...edges))]]++;
+        }
       }
-      for (const stance of STANCES) assert.ok(picks[stance] >= 4, `${unit}: ${JSON.stringify(picks)}`);
+      for (const stance of STANCES) assert.ok(answers[stance] >= 4, `${unit}: ${JSON.stringify(answers)}`);
     }
   });
 
-  it("sends cavalry charging into shooters screened by spearmen", () => {
+  it("has cavalry often charge shooters screened by spearmen, and never hang back", () => {
     const cavalry = [...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("spearmen")];
     const archers = [...regiment("archers"), ...regiment("archers"), ...regiment("archers"), ...regiment("spearmen")];
-    assert.equal(bestStance(cavalry, archers, OPEN, "attacker"), "aggressive");
+    const shares = stanceShares(cavalry, archers, OPEN, "attacker");
+    assert.ok(shares.aggressive > 0.25 && shares.skirmish < 0.05, JSON.stringify(shares));
   });
 
-  it("lets archers keep their distance from swordsmen, and spearmen hold the line against cavalry", () => {
+  it("lets archers gain by keeping their distance from a Steady line, and spearmen hold the line against cavalry", () => {
     const archers = [...regiment("archers"), ...regiment("archers"), ...regiment("archers"), ...regiment("spearmen")];
-    const swords = [...regiment("swordsmen"), ...regiment("swordsmen"), ...regiment("swordsmen"), ...regiment("spearmen")];
-    assert.equal(bestStance(archers, swords, OPEN, "attacker"), "skirmish");
+    const swords = [...regiment("swordsmen"), ...regiment("swordsmen"), ...regiment("swordsmen"), ...regiment("swordsmen"), ...regiment("swordsmen"), ...regiment("spearmen")];
+    assert.ok(odds(archers, swords, field("skirmish", "steady")) > odds(archers, swords, field("steady", "steady")) + 0.1);
     const cavalry = [...regiment("cavalry"), ...regiment("cavalry"), ...regiment("cavalry"), ...regiment("spearmen")];
     const spears = [...regiment("spearmen"), ...regiment("spearmen"), ...regiment("spearmen"), ...regiment("archers")];
-    assert.equal(bestStance(cavalry, spears, OPEN, "defender"), "steady");
+    const shares = stanceShares(cavalry, spears, OPEN, "defender");
+    assert.ok(shares.steady >= Math.max(shares.aggressive, shares.skirmish), JSON.stringify(shares));
   });
 
-  it("gives archers a third round of arrows under Skirmish, and only one under Aggressive", () => {
-    assert.equal(inFormation("archers", unitStats("archers", 1), "skirmish").range, 3);
-    assert.equal(inFormation("archers", unitStats("archers", 1), "aggressive").range, 1);
-    const volley = (stance: Stance, round: number) =>
-      missileBlow(inFormation("archers", unitStats("archers", 1), stance), unitStats("spearmen", 1), round);
-    assert.ok(volley("skirmish", 2) > 0 && volley("steady", 2) === 0);
-    assert.ok(volley("aggressive", 1) === 0 && volley("aggressive", 0) > volley("steady", 0));
+  it("mixes the AI's stances, by the roll, so none can always be countered", () => {
+    const army = [...regiment("spearmen"), ...regiment("spearmen"), ...regiment("swordsmen"), ...regiment("archers")];
+    const shares = stanceShares(army, army, ROUGH, "defender");
+    assert.ok(Math.abs(shares.steady + shares.aggressive + shares.skirmish - 1) < 1e-6);
+    for (const stance of STANCES) assert.ok(shares[stance] > 0.05 && shares[stance] < 0.8, JSON.stringify(shares));
+    const picked = new Set([0, 0.25, 0.5, 0.75, 0.999].map((roll) => pickStance(army, army, ROUGH, "defender", roll)));
+    assert.ok(picked.size > 1);
+    assert.equal(pickStance(army, army, ROUGH, "defender", 0.4), pickStance(army, army, ROUGH, "defender", 0.4));
+  });
+
+  it("gives shooters a round more when a side Skirmishes, and one fewer when a side is Aggressive", () => {
+    // A few archers against a crowd: nearly all they deal is their arrows.
+    const rounds = (a: Stance, d: Stance) => {
+      const r = resolveBattle(regiments("archers", 10), regiments("spearmen", 100000), field(a, d, ROUGH), null);
+      return r.defenderLosses;
+    };
+    assert.ok(rounds("skirmish", "steady") > rounds("steady", "steady"));
+    assert.ok(rounds("aggressive", "aggressive") < rounds("steady", "steady"));
+    assert.ok(rounds("aggressive", "skirmish") < rounds("steady", "steady"), "Aggressive closes on a side that Skirmishes");
+    assert.ok(rounds("skirmish", "aggressive") < rounds("steady", "steady"));
+    assert.ok(Math.abs(rounds("aggressive", "steady") / rounds("steady", "steady") - 1) < 0.05, "a Steady line isn't rushed");
   });
 });

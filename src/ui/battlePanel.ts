@@ -16,9 +16,9 @@ export interface BattlePanelElements {
 
 /** What each stance does, for its button's tooltip. */
 const STANCE_TIPS: Record<Stance, string> = {
-  steady: "Hold the line: everyone fights as usual.",
-  aggressive: "Close fast. Archers loose one harder round, then the lines meet. Swordsmen, spearmen, skirmishers and cavalry hit harder and guard less.",
-  skirmish: "Keep your distance. Archers shoot a third round; skirmishers throw twice. Spearmen and swordsmen raise shields against missiles; spearmen guard less, swordsmen strike less. Cavalry screen.",
+  steady: "Hold a tight line: the enemy can't spread around it or rush it. Beats Aggressive.",
+  aggressive: "Spread wide and close fast: more of your extra men strike, and there's less shooting. Beats Skirmish.",
+  skirmish: "Keep your distance: more shooting. Beats Steady.",
 };
 
 /** The three stance buttons. The enemy's own pick stays hidden until the battle. */

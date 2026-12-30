@@ -12,7 +12,7 @@
  * Options: --armies N (the field, default 300), --opponents N (each army's
  * sample of the field, default 30), --battles N (dice per side, default 6),
  * --tier 1|2|3 (militia always basic), --terrain plains|forest|city, --seed N,
- * --stances (each side fights in the stance the AI would pick: bestStance;
+ * --stances (each side fights in the stance the AI would use most: stanceShares;
  * otherwise both are Steady).
  *
  * 1. Each unit's worth: a logistic fit of every battle in the field on the
@@ -33,7 +33,8 @@ import { COMBAT } from "@/data/combat.js";
 import { TERRAIN } from "@/data/terrain.js";
 import { ARMY_RULES, TIERS, UNIT_TYPES, UNITS, type Tier, type UnitType } from "@/data/units.js";
 import { trainingCost } from "@/systems/armies.js";
-import { bestStance, resolveBattle, type Battlefield, type Troops } from "@/systems/combat.js";
+import { STANCES } from "@/data/combat.js";
+import { resolveBattle, stanceShares, type Battlefield, type Troops } from "@/systems/combat.js";
 
 const args = process.argv.slice(2);
 const option = (name: string): string | undefined => {
@@ -147,13 +148,17 @@ function share(a: Army, b: Army, rng: Rng, battles = BATTLES): number {
   return wins / (2 * battles);
 }
 
-/** The battlefield with each side's stance: what the AI would pick with --stances, otherwise Steady. */
+/** The battlefield with each side's stance: what the AI would use most with --stances, otherwise Steady. */
 function fieldFor(attackers: Troops[], defenders: Troops[]): Battlefield {
   if (!STANCES_ON || attackers.length === 0 || defenders.length === 0) return FIELD;
+  const likeliest = (side: "attacker" | "defender") => {
+    const shares = stanceShares(attackers, defenders, FIELD, side);
+    return STANCES.reduce((most, stance) => (shares[stance] > shares[most] ? stance : most));
+  };
   return {
     ...FIELD,
-    attackerStance: bestStance(attackers, defenders, FIELD, "attacker"),
-    defenderStance: bestStance(attackers, defenders, FIELD, "defender"),
+    attackerStance: likeliest("attacker"),
+    defenderStance: likeliest("defender"),
   };
 }
 

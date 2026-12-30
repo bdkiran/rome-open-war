@@ -1019,27 +1019,20 @@ again with what's left, while taking a city or fleeing ends its move. An army th
 to attack fights alongside it. If the attackers win a battle for a city, the leading army marches
 in and captures it.
 
-**Battle stances.** Each side picks a **stance** before a battle, and
-each unit takes its own formation under it. The defender picks first, when it
-answers the attack, then the attacker; neither sees the other's until the
-battle is fought.
+**Battle stances.** Each side picks a **stance** before a battle, which
+decides how the two lines meet. The defender picks first, when it answers the
+attack, then the attacker; neither sees the other's until the battle is fought.
 
-| Unit | **Steady**: hold the line | **Aggressive**: close fast | **Skirmish**: keep your distance |
-|---|---|---|---|
-| Spearmen | as usual | attack ×1.1, bonus against mounted ×0.51 | shields +15%, armor ×0.55 |
-| Swordsmen | as usual | attack ×1.1, armor-piercing +10%, armor ×0.65 | shields +41%, attack ×0.64 |
-| Archers | as usual | range 1 (one round), arrows ×1.3 | range 3 (three rounds), armor ×0.55 |
-| Skirmishers | as usual | javelins ×1.3, armor ×0.75 | range 2 (two throws), javelins ×0.65, attack ×0.8 |
-| Cavalry and bodyguards | as usual | charge ×2.3, attack ×1.13, armor ×0.8 | armor ×1.24, charge ×0.3, attack ×0.78 |
-| Militia | as usual | as usual | as usual |
+| Stance | What it does | Beats |
+|---|---|---|
+| **Steady**: hold a tight line | an Aggressive enemy gets nothing from its stance | Aggressive |
+| **Aggressive**: spread wide, close fast | your extra men strike at three quarters each, not a quarter; every shooter on both sides loses a round, down to one | Skirmish |
+| **Skirmish**: keep your distance | every shooter on both sides gains a round, unless the enemy is Aggressive | Steady |
 
-Steady is the battle as it always was. Range decides how long the missiles
-last, so Aggressive archers shorten that phase and Skirmish archers lengthen
-it. The right stance depends on both armies: archers facing slow infantry
-want Skirmish, which Aggressive answers; spearmen facing cavalry are best
-Steady. The AI picks the stance whose worst case is best, attacking
-or defending, from what it can see; it never sees yours. Rebels always fight
-Steady.
+The side whose stance beats the other's deals 10% more in melee. The AI
+weighs both armies, from what it can see, and varies its pick: the stances
+that suit it come up more often, but it never sees yours, and you can't be
+sure of its. Rebels always fight Steady.
 
 **Withdrawing.** An army that's attacked may **withdraw** instead of
 fighting: it falls back 3 tiles toward home, the way a beaten army flees,
