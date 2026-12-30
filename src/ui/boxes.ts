@@ -7,6 +7,7 @@ import { formatNumber } from "@/render/format.js";
 import type { Culture } from "@/data/cultures.js";
 import { figureSvg } from "@/render/figures.js";
 import { portraitSvg } from "@/render/portraits.js";
+import { regimentDetail } from "@/ui/detailPanel.js";
 import { escapeHtml } from "@/ui/html.js";
 
 /** A regiment as a box: its figure (a general's portrait for his bodyguard), soldiers, a strength bar, and a status line. */
@@ -20,7 +21,7 @@ export function regimentBox(
   const tag = opts.attr ? "button" : "div";
   const pressed = opts.pressed === null ? "" : `aria-pressed="${opts.pressed}"`;
   return `
-    <${tag} ${tag === "button" ? 'type="button"' : ""} class="reg-box${opts.dim ? " dim" : ""}" ${opts.attr} ${pressed} title="${escapeHtml(opts.title)}">
+    <${tag} ${tag === "button" ? 'type="button"' : ""} class="reg-box${opts.dim ? " dim" : ""}" ${opts.attr} ${regimentDetail(r.id)} ${pressed} title="${escapeHtml(opts.title)}">
       ${tierMark(r.tier)}
       ${r.mercenary ? mercenaryMark() : ""}
       ${r.general ? (isDisloyal(r.general) ? `<span class="general-mark disloyal" aria-hidden="true">&#9888;</span>` : `<span class="general-mark" aria-hidden="true">&#10070;</span>`) : ""}

@@ -28,19 +28,19 @@ function trim(n: number): string {
 }
 
 /** A stat as shown to the player: at most one decimal, e.g. 30, 39, 48. */
-function stat(n: number): string {
+export function formatStat(n: number): string {
   return String(Math.round(n * 10) / 10);
 }
 
 /** A unit's missiles: "Missiles 60, range 2". */
 function missiles(s: UnitStats): string {
-  return `Missiles ${stat(s.missiles)}, range ${s.range}`;
+  return `Missiles ${formatStat(s.missiles)}, range ${s.range}`;
 }
 
 /** "Attack 30 · Armor 30 · Morale 50%" for a unit at a tier: morale is the share of its soldiers it loses before it runs. */
 export function describeAttackArmor(unit: UnitType, tier: Tier, level = 0): string {
   const s = unitStats(unit, tier, level);
-  return `Attack ${stat(s.attack)} · Armor ${stat(s.armor)} · Morale ${Math.round(morale(unit, tier) * 100)}%`;
+  return `Attack ${formatStat(s.attack)} · Armor ${formatStat(s.armor)} · Morale ${Math.round(morale(unit, tier) * 100)}%`;
 }
 
 /**
@@ -52,9 +52,9 @@ export function describeSpecials(unit: UnitType, tier: Tier): string {
   return [
     s.missiles > 0 ? missiles(s) : "",
     s.armorPiercing > 0 ? `Armor-piercing ${Math.round(s.armorPiercing * 100)}%` : "",
-    s.charge > 0 ? `Charge +${stat(s.charge)}` : "",
-    s.bonusVsMounted > 0 ? `+${stat(s.bonusVsMounted)} against mounted` : "",
-    s.bonusVsInfantry > 0 ? `+${stat(s.bonusVsInfantry)} against infantry` : "",
+    s.charge > 0 ? `Charge +${formatStat(s.charge)}` : "",
+    s.bonusVsMounted > 0 ? `+${formatStat(s.bonusVsMounted)} against mounted` : "",
+    s.bonusVsInfantry > 0 ? `+${formatStat(s.bonusVsInfantry)} against infantry` : "",
     s.shield > 0 ? `Shields block ${Math.round(s.shield * 100)}% of missiles` : "",
   ].filter(Boolean).join(" · ");
 }
