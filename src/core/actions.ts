@@ -53,6 +53,7 @@ import {
 } from "@/systems/recruitment.js";
 import { canHire, canTopUp, hire, topUp } from "@/systems/mercenaries.js";
 import { canMoveScout, dismissScout, moveScout } from "@/systems/scouts.js";
+import { agentOf, canSendAgent, haltAgent, sendAgent, type AgentKind } from "@/systems/travel.js";
 import { canMoveDiplomat, dismissDiplomat, moveDiplomat } from "@/systems/diplomats.js";
 import { bribe, canBribe } from "@/systems/bribes.js";
 import { answer, canAnswer, canEndPact, canPropose, endPact, propose, startWar } from "@/systems/diplomacy.js";
@@ -107,6 +108,10 @@ export type Action =
   | { type: "trainScout"; cityId: CityId }
   /** Moves a scout. */
   | { type: "moveScout"; scoutId: ScoutId; to: TileId }
+  /** Sends a scout or diplomat to a tile over as many turns as it takes. */
+  | { type: "sendAgent"; agent: AgentKind; id: string; destination: TileId }
+  /** Stops a scout's or diplomat's journey. */
+  | { type: "haltAgent"; agent: AgentKind; id: string }
   /** Sends a scout home for good, ending its upkeep. */
   | { type: "dismissScout"; scoutId: ScoutId }
   /** Queues a diplomat for training in a city. */
@@ -409,6 +414,17 @@ function perform(ctx: GameContext, state: GameState, factionId: FactionId, actio
       const check = canLand(ctx, state, factionId, action.fleetId, action.to);
       if (!check.ok) return check;
       return { ok: true, state: land(state, action.fleetId, action.to) };
+    }
+
+    case "sendAgent": {
+      const check = canSendAgent(ctx, state, factionId, action.agent, action.id, action.destination);
+      if (!check.ok) return check;
+      return { ok: true, state: sendAgent(ctx, state, action.agent, action.id, action.destination) };
+    }
+
+    case "haltAgent": {
+      if (agentOf(state, action.agent, action.id)?.owner !== factionId) return { ok: false, reason: `That ${action.agent} isn't yours.` };
+      return { ok: true, state: haltAgent(state, action.agent, action.id) };
     }
 
     case "dismissScout": {

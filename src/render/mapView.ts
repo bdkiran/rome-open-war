@@ -14,7 +14,7 @@ export interface ViewState {
   activeFaction: string | null;
   /** Tiles the player can see; others are dimmed and enemy armies there are hidden. Null shows everything. */
   visible: ReadonlySet<TileId> | null;
-  /** The selected army's march route, ending at its destination. */
+  /** The selected army's march route, or scout's or diplomat's journey, ending at its destination. */
   route: readonly TileId[];
   /** For each tile of the route, the turn it's reached on (0 = this turn). */
   routeTurns: readonly number[];

@@ -42,6 +42,7 @@ import { renderCityScreen, type CityTab } from "@/ui/infoPanel.js";
 import { renderDock, renderDockPopup, type DockPopup, type DockTab } from "@/ui/dock.js";
 import { patchHtml } from "@/ui/patchHtml.js";
 import { hideBattlePanel, showBattlePanel, showDefencePanel, warWarningText } from "@/ui/battlePanel.js";
+import { agentOf, travelRoute, type AgentKind } from "@/systems/travel.js";
 import { hideDetailPanel, showDetailPanel } from "@/ui/detailPanel.js";
 import { hideTreatyPanel, showTreatyPanel } from "@/ui/treatyPanel.js";
 import { hideSiegePanel, showSiegePanel } from "@/ui/siegePanel.js";
@@ -376,8 +377,9 @@ function refreshHighlights(state: GameState): void {
   const scout = selectedScout(state);
   const diplomat = selectedDiplomat(state);
   if (scout || diplomat) {
-    view.route = [];
-    view.routeTurns = [];
+    const travel = travelRoute(ctx, state, scout ? "scout" : "diplomat", scout ?? diplomat!);
+    view.route = travel.route;
+    view.routeTurns = travel.turns;
     attackVia = new Map();
     const reach = scout ? reachableScoutTiles(ctx, state, scout) : reachableDiplomatTiles(ctx, state, diplomat!);
     view.reachable = isPlayerTurn() ? new Set(reach.keys()) : new Set();
@@ -743,7 +745,7 @@ function order(action: Action, from: TileId, regimentIds: RegimentId[]): boolean
 }
 
 /**
- * A right click gives the selected army its orders: move there if it's in
+ * A right click sends the selected scout or diplomat there, however far, and gives the selected army its orders: move there if it's in
  * reach this turn, attack if it's a red tile (an enemy city is besieged),
  * otherwise march there over the coming turns.
  */
@@ -752,11 +754,13 @@ function handleRightClick(tile: TileId | null): void {
   const scout = selectedScout(state);
   const diplomat = selectedDiplomat(state);
   if (scout || diplomat) {
-    const move: Action = scout ? { type: "moveScout", scoutId: scout.id, to: tile ?? "" } : { type: "moveDiplomat", diplomatId: diplomat!.id, to: tile ?? "" };
-    if (tile && isPlayerTurn() && view.reachable.has(tile) && dispatch(move)) {
-      view.selected = tile;
+    const kind = scout ? "scout" : "diplomat";
+    const { id, tile: from } = scout ?? diplomat!;
+    if (tile && tile !== from && isPlayerTurn() && dispatch({ type: "sendAgent", agent: kind, id, destination: tile })) {
+      const at = agentOf(controller.getState(), kind, id)!.tile;
+      view.selected = at;
       barTab = "agents";
-      barTabFor = tile;
+      barTabFor = at;
       refreshAll(controller.getState());
     }
     return;
@@ -1416,6 +1420,8 @@ function handlePanelClick(e: MouseEvent): void {
     }
   } else if (target.dataset.watchtower) {
     dispatch({ type: "buildWatchtower", tile: target.dataset.watchtower });
+  } else if (target.dataset.haltAgent) {
+    if (dispatch({ type: "haltAgent", agent: target.dataset.agent as AgentKind, id: target.dataset.haltAgent })) refreshAll(controller.getState());
   } else if (target.dataset.cancelMarch) {
     dispatch({ type: "cancelMarch", armyId: target.dataset.cancelMarch });
   } else if (target.dataset.besiege) {

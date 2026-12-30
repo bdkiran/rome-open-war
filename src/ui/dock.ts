@@ -32,6 +32,7 @@ import { besiegeTargets, maxSupplies } from "@/systems/siege.js";
 import { canBuildWatchtower, towerOwner, towerSighter } from "@/systems/watchtowers.js";
 import { buildingSvg } from "@/ui/buildingArt.js";
 import { levelPips, regimentBox } from "@/ui/boxes.js";
+import type { AgentKind } from "@/systems/travel.js";
 import { regimentDetail } from "@/ui/detailPanel.js";
 import { generalTitle, statLine, traitEffects } from "@/ui/generalCard.js";
 import { isDisloyal } from "@/systems/loyalty.js";
@@ -248,13 +249,14 @@ function armyStatus(input: InfoPanelInput, army: Army): string {
 function scoutFacts(input: InfoPanelInput, scout: Scout): string {
   const owner = getFaction(input.state, scout.owner);
   return `
-    <div class="dock-heading" title="Right-click a highlighted tile to move it."><h2>Scout</h2></div>
+    <div class="dock-heading" title="Right-click a tile to send it there."><h2>Scout</h2></div>
     ${ownerChip(owner, placeName(input.state, scout.tile))}
     ${facts([
       ["Moves", `${scout.movementLeft}/${SCOUT.movement}`],
       ["Sight", String(VISION.scout)],
       ["Upkeep", `−${SCOUT.upkeep}`],
-    ])}`;
+    ])}
+    ${travelStatus(input, scout)}`;
 }
 
 /** The player's diplomat: where he is, his moves and upkeep, and where the faction whose land he's in stands with you. */
@@ -268,9 +270,21 @@ function diplomatFacts(input: InfoPanelInput, diplomat: Diplomat): string {
   ];
   if (host && host.id !== diplomat.owner) rows.push(["In", `${host.shortName}: ${standing(state, diplomat.owner, host.id)}`]);
   return `
-    <div class="dock-heading" title="Right-click a highlighted tile to move him. In another faction's land, he can offer it a treaty; next to an army led by a general, a bribe."><h2>Diplomat</h2></div>
+    <div class="dock-heading" title="Right-click a tile to send him there. In another faction's land, he can offer it a treaty; next to an army led by a general, a bribe."><h2>Diplomat</h2></div>
     ${ownerChip(owner, placeName(state, diplomat.tile))}
-    ${facts(rows)}`;
+    ${facts(rows)}
+    ${travelStatus(input, diplomat)}`;
+}
+
+/** Where a scout or diplomat on a journey is going. */
+function travelStatus(input: InfoPanelInput, agent: Scout | Diplomat): string {
+  return agent.destination ? `<p class="dock-status">Travelling to ${escapeHtml(placeName(input.state, agent.destination))}.</p>` : "";
+}
+
+/** Stops a scout's or diplomat's journey: an empty slot unless he's on one. */
+function haltButton(input: InfoPanelInput, kind: AgentKind, agent: Scout | Diplomat): string {
+  if (!agent.destination) return emptySlots(1);
+  return orderButton({ icon: "cancel", label: "Cancel journey", sub: placeName(input.state, agent.destination), attr: `data-halt-agent="${agent.id}" data-agent="${kind}"`, title: input.playerTurn ? `Stop this ${kind}'s journey` : "Not your turn", enabled: input.playerTurn });
 }
 
 /** Where two factions stand, in a word or two: "War", "Peace", "Ally", with "trade" if they have a pact. */
@@ -597,7 +611,8 @@ function scoutOrders(input: InfoPanelInput, scout: Scout): string {
   }
   return (
     orderButton({ icon: "cancel", label: "Dismiss", sub: "No refund", attr: "data-ask-dismiss", title: `Send this scout home for good, ending its ${SCOUT.upkeep} gold upkeep. No refund.`, enabled: true }) +
-    emptySlots(3)
+    haltButton(input, "scout", scout) +
+    emptySlots(2)
   );
 }
 
@@ -623,7 +638,7 @@ function diplomatOrders(input: InfoPanelInput, diplomat: Diplomat): string {
   const bribeWhy = !input.playerTurn ? "Not your turn" : armies.length === 0 ? "Stand next to another faction's army led by a general to offer him gold." : null;
   const bribeButton = orderButton({ icon: "hire", label: "Bribe", sub: armies.length > 0 ? `${armies.length} nearby` : "A general", attr: `data-dock-popup="bribe"`, title: bribeWhy ?? "Offer a general gold to bring his army over to you", enabled: bribeWhy === null });
   const dismiss = orderButton({ icon: "cancel", label: "Dismiss", sub: "No refund", attr: "data-ask-dismiss", title: `Send this diplomat home for good, ending his ${DIPLOMAT.upkeep} gold upkeep. No refund.`, enabled: input.playerTurn });
-  return treaty + bribeButton + dismiss + emptySlots(1);
+  return treaty + bribeButton + dismiss + haltButton(input, "diplomat", diplomat);
 }
 
 /** Other factions' armies led by a general on or next to the diplomat's tile: the ones he could offer gold. */

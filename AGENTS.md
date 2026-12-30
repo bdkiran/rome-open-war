@@ -80,7 +80,7 @@ src/
                scouts (moving them), watchtowers (building them, who sees
                through them), diplomacy (war and peace, alliances, trade
                pacts, offers, ending pacts, breaking faith), opinions (what each
-               faction thinks of each other one, reputation, the leader), diplomats (moving them), bribes (buying an
+               faction thinks of each other one, reputation, the leader), diplomats (moving them), travel (scouts' and diplomats' journeys of several turns), bribes (buying an
                enemy general's army),
                boats (fleets: sailing, boarding, landing, launching),
                turn (start/end of each faction's turn), victory (last standing,
@@ -121,7 +121,7 @@ tests/         simulation.test.ts (whole games: invalid orders, debt, state
                siege.test.ts, buildings.test.ts, trade.test.ts, recruitment.test.ts,
                victory.test.ts, capital.test.ts, rebels.test.ts,
                mercenaries.test.ts, disband.test.ts,
-               watchtowers.test.ts, scouts.test.ts, experience.test.ts, combat.test.ts,
+               watchtowers.test.ts, scouts.test.ts, travel.test.ts, experience.test.ts, combat.test.ts,
                flight.test.ts, crossings.test.ts, order.test.ts,
                controller.test.ts, playbackBanner.test.ts, aiGovernment.test.ts,
                movement.test.ts, playerFaction.test.ts, chronicle.test.ts,

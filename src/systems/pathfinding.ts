@@ -123,7 +123,11 @@ export function costToTarget(ctx: GameContext, state: GameState, target: TileId,
   for (const army of Object.values(state.armies)) if (army.owner !== owner) blocked.add(army.tile);
   for (const city of Object.values(state.cities)) if (city.owner !== owner || city.besiegedBy) blocked.add(city.tile);
   blocked.delete(target);
+  return costsTo(ctx, state, target, blocked);
+}
 
+/** Movement cost from every tile to `target`, over passable land and around `blocked`. Tiles with no route are missing. */
+export function costsTo(ctx: GameContext, state: GameState, target: TileId, blocked: ReadonlySet<TileId>): Map<TileId, number> {
   const dist = new Map<TileId, number>([[target, 0]]);
   const heap = new MinHeap<TileId>();
   heap.push(target, 0);
@@ -143,6 +147,51 @@ export function costToTarget(ctx: GameContext, state: GameState, target: TileId,
     }
   }
   return dist;
+}
+
+/**
+ * The route from a tile to `destination`, as a list of tiles from the next one
+ * on, following the cheapest path in `cost` (from costsTo). Empty if there's no route.
+ */
+export function routeAlong(ctx: GameContext, cost: ReadonlyMap<TileId, number>, from: TileId, destination: TileId): TileId[] {
+  const route: TileId[] = [];
+  let here = from;
+  if (!cost.has(here)) return route;
+  while (here !== destination && route.length < 500) {
+    let best: TileId | null = null;
+    let bestCost = cost.get(here)!;
+    for (const n of ctx.topology.neighbors(here)) {
+      const c = cost.get(n);
+      if (c !== undefined && c < bestCost) {
+        best = n;
+        bestCost = c;
+      }
+    }
+    if (!best) break;
+    route.push(best);
+    here = best;
+  }
+  return route;
+}
+
+/**
+ * For each tile of a route, the turn it's reached on: 0 for this turn, with
+ * `left` movement, then `full` each turn, spent tile by tile. A turn started
+ * `fresh` always allows one step, however rough the ground.
+ */
+export function scheduleAlong(state: GameState, route: readonly TileId[], left: number, full: number, fresh: boolean): number[] {
+  let turn = 0;
+  return route.map((tile) => {
+    const cost = enterCost(state, tile);
+    if (cost > left && !fresh) {
+      turn++;
+      left = full;
+      fresh = true;
+    }
+    left = Math.max(0, left - cost);
+    fresh = false;
+    return turn;
+  });
 }
 
 const landmassCache = new WeakMap<TileDataMap, Map<TileId, number>>();

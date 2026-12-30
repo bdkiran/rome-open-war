@@ -22,8 +22,12 @@ export function diplomatAt(state: GameState, tile: TileId, factionId: FactionId)
  */
 export function reachableDiplomatTiles(ctx: GameContext, state: GameState, diplomat: Diplomat): Map<TileId, number> {
   const taken = diplomatsOf(state, diplomat.owner).map((d) => d.tile);
-  const foreignCities = new Set(Object.values(state.cities).filter((c) => c.owner !== diplomat.owner).map((c) => c.tile));
-  return reachableAgentTiles(ctx, state, diplomat.tile, diplomat.movementLeft, taken, foreignCities);
+  return reachableAgentTiles(ctx, state, diplomat.tile, diplomat.movementLeft, taken, foreignCityTiles(state, diplomat.owner));
+}
+
+/** The tiles of other factions' cities, which a faction's diplomats never enter. */
+export function foreignCityTiles(state: GameState, factionId: FactionId): Set<TileId> {
+  return new Set(Object.values(state.cities).filter((c) => c.owner !== factionId).map((c) => c.tile));
 }
 
 /** Whether a faction's diplomat can move to a tile now. */
@@ -34,11 +38,12 @@ export function canMoveDiplomat(ctx: GameContext, state: GameState, factionId: F
   return { ok: true };
 }
 
-/** Moves a diplomat. Call canMoveDiplomat first. */
+/** Moves a diplomat, ending any longer journey he was on. Call canMoveDiplomat first. */
 export function moveDiplomat(ctx: GameContext, state: GameState, diplomatId: DiplomatId, to: TileId): GameState {
   const diplomat = state.diplomats[diplomatId];
   const movementLeft = reachableDiplomatTiles(ctx, state, diplomat).get(to)!;
-  return { ...state, diplomats: { ...state.diplomats, [diplomatId]: { ...diplomat, tile: to, movementLeft } } };
+  const { destination: _, ...rest } = diplomat;
+  return { ...state, diplomats: { ...state.diplomats, [diplomatId]: { ...rest, tile: to, movementLeft } } };
 }
 
 /**

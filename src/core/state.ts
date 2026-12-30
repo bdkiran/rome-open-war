@@ -218,6 +218,8 @@ export interface Scout {
   tile: TileId;
   /** Movement points left this turn. Refilled at the start of the owner's turn. */
   movementLeft: number;
+  /** Where it's travelling to over several turns (see systems/travel.ts); absent when it has no such order. */
+  destination?: TileId;
 }
 
 /**
@@ -230,6 +232,8 @@ export interface Diplomat {
   tile: TileId;
   /** Movement points left this turn. Refilled at the start of the owner's turn. */
   movementLeft: number;
+  /** Where it's travelling to over several turns (see systems/travel.ts); absent when it has no such order. */
+  destination?: TileId;
 }
 
 /**

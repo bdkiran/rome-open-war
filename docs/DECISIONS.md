@@ -94,6 +94,10 @@ so.
   probably does; that isn't proven. Known edge: in 1 of 48 games a faction fell
   while in debt (−19, its last city besieged, mostly army upkeep), against 0 of 48
   before; no living faction ended in debt.
+  - **Later: scouts and diplomats travel over several turns** (`systems/travel.ts`), as
+    armies march: the player sends them far and was ordering every turn by hand. It was
+    left out at first, not ruled out. Only the player uses it: the AI still moves its
+    agents a turn at a time, so its games don't change.
 - **`cityTiles` remembers its result** per territory object. It scanned the whole
   map on every AI action and was 28% of game time; games now run in 30 s (36
   before scouts), and the numbers don't change.
