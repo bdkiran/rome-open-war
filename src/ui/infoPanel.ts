@@ -50,6 +50,7 @@ import { SCOUT } from "@/data/scouts.js";
 import { VISION } from "@/data/vision.js";
 import { WATCHTOWER } from "@/data/watchtowers.js";
 import { levelPips, regimentBox, tierMark } from "@/ui/boxes.js";
+import { troopDetail } from "@/ui/detailPanel.js";
 import { escapeHtml, signed } from "@/ui/html.js";
 
 /** Which tab of the city panel is showing. Kept between redraws. */
@@ -79,8 +80,6 @@ export interface InfoPanelInput {
   orderedDiplomat: DiplomatId | null;
   /** Dismiss was clicked once: the panel asks to confirm it. */
   confirmDismiss: boolean;
-  /** Disband was clicked once for the ticked regiments: the bar asks to confirm it. */
-  confirmDisband: boolean;
 }
 
 /** A warning line for a besieged city. */
@@ -425,7 +424,7 @@ function recruitmentTab(input: InfoPanelInput, city: City): string {
     // Name and price on the tile; the rest (soldiers, people, upkeep, movement, stats, or why it's blocked) in the tooltip.
     const info = `${name}${name === plain ? "" : ` (${plain.toLowerCase()})`}: ${regimentSize(unit)} soldiers, ${cost.gold} gold, ${cost.population} people, upkeep ${formatUpkeep(upkeepFor(unit, regimentSize(unit), tier))} a turn. Move ${def.movement}. ${stats}${drilled}`;
     return `
-      <button type="button" class="unit-box" data-train="${unit}" data-tier="${tier}" ${check.ok ? "" : "disabled"}
+      <button type="button" class="unit-box" data-train="${unit}" data-tier="${tier}" ${troopDetail(unit, tier)} ${check.ok ? "" : "disabled"}
         title="${escapeHtml(`${info} ${check.ok ? "Click to queue a regiment." : check.reason}`)}">
         ${tierMark(tier)}
         ${figureSvg(unit, color, tier, culture)}
@@ -507,7 +506,7 @@ export function mercenarySection(input: InfoPanelInput, tile: TileId): string {
     const upkeep = upkeepFor(unit, regimentSize(unit), tier, true);
     const check = canHire(state, humanId, tile, unit);
     return `
-      <button type="button" class="unit-box" data-hire="${unit}" ${check.ok ? "" : "disabled"}
+      <button type="button" class="unit-box" data-hire="${unit}" ${troopDetail(unit, tier, territory.land)} ${check.ok ? "" : "disabled"}
         title="${escapeHtml(check.ok ? `Hire ${name} (${plainUnitName(unit, tier).toLowerCase()}) now: ${gold} gold, no people, upkeep ${formatUpkeep(upkeep)} a turn.${army ? "" : " They can't move until next turn."}` : check.reason)}">
         ${tierMark(tier)}
         <span class="merc-mark">&#9679;</span>

@@ -43,6 +43,7 @@ import { renderDock, renderDockPopup, type DockPopup, type DockTab } from "@/ui/
 import { patchHtml } from "@/ui/patchHtml.js";
 import { hideBattlePanel, showBattlePanel, showDefencePanel, warWarningText } from "@/ui/battlePanel.js";
 import { agentOf, travelRoute, type AgentKind } from "@/systems/travel.js";
+import { hideDetailPanel, showDetailPanel } from "@/ui/detailPanel.js";
 import { hideTreatyPanel, showTreatyPanel } from "@/ui/treatyPanel.js";
 import { hideSiegePanel, showSiegePanel } from "@/ui/siegePanel.js";
 import { hideBattleResult, showBattleResult } from "@/ui/battleResult.js";
@@ -162,6 +163,12 @@ const treatyPanel = {
   title: byId<HTMLElement>("treaty-title"),
   body: byId<HTMLElement>("treaty-body"),
 };
+const detailPanel = {
+  root: byId<HTMLElement>("detail"),
+  title: byId<HTMLElement>("detail-title"),
+  body: byId<HTMLElement>("detail-body"),
+};
+const detailClose = byId<HTMLButtonElement>("detail-close");
 const siegePanel = {
   root: byId<HTMLElement>("siege"),
   title: byId<HTMLElement>("siege-title"),
@@ -216,11 +223,6 @@ let agentPicked = true;
 let agentKind: "scout" | "diplomat" = "scout";
 /** Dismiss was clicked once for the selected scout or diplomat: the bar asks to confirm it. */
 let confirmDismiss = false;
-/**
- * Disband was clicked once: the army and ticked regiments it was clicked for.
- * The bar asks to confirm only while the selection and ticks still match.
- */
-let confirmDisband: string | null = null;
 let barTabFor: TileId | null = null;
 /** Regiments queued for retraining, and the city they're queued in. */
 let retrainQueue = new Set<RegimentId>();
@@ -1047,6 +1049,52 @@ treatyPanel.root.addEventListener("click", (e) => {
   dispatch({ type: "proposeTreaty", diplomatId: diplomat, to, kind: propose as TreatyKind });
 });
 
+// ---- Unit and general details --------------------------------------------
+
+function closeDetailPanel(): void {
+  hideDetailPanel(detailPanel);
+  releaseFocus();
+  promptOffer();
+}
+
+/** Shows a card's details, asking to confirm a disbanding if `confirming`. */
+function drawDetail(detail: string, confirming = false): boolean {
+  const seen = playerView(controller.getState());
+  return showDetailPanel(detailPanel, seen, detail, humanId ? getFaction(seen, humanId) : undefined, { canOrder: isPlayerTurn(), confirming });
+}
+
+/** Opens the details of the unit or general whose card is under the event, if any. */
+function openDetail(e: MouseEvent): boolean {
+  const card = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-detail]") : null;
+  if (!card) return false;
+  if (!drawDetail(card.dataset.detail!)) return false;
+  detailClose.focus({ preventScroll: true });
+  return true;
+}
+
+for (const panel of [dockMain, dockPopup, cityScreen]) {
+  // Right-click any card for its details; a card that takes no orders opens them on a click too.
+  panel.addEventListener("contextmenu", (e) => {
+    if (openDetail(e)) e.preventDefault();
+  });
+  panel.addEventListener("click", (e) => {
+    if (e.target instanceof Element && !e.target.closest("button")) openDetail(e);
+  });
+}
+
+detailClose.addEventListener("click", closeDetailPanel);
+detailPanel.root.addEventListener("click", (e) => {
+  if (e.target === detailPanel.root) return closeDetailPanel();
+  const button = e.target instanceof Element ? e.target.closest<HTMLElement>("button") : null;
+  if (button?.dataset.askDisband) drawDetail(button.dataset.askDisband, true);
+  else if (button?.dataset.keepRegiment) drawDetail(button.dataset.keepRegiment);
+  else if (button?.dataset.disband && button.dataset.army) {
+    const { disband, army } = button.dataset;
+    closeDetailPanel();
+    dispatch({ type: "disbandRegiments", armyId: army, regimentIds: [disband] });
+  }
+});
+
 // ---- Battle panel -------------------------------------------------------
 
 /** The attack waiting on the player's choice in the battle panel. */
@@ -1203,6 +1251,7 @@ window.addEventListener(
     else if (!siegePanel.root.hidden) closeSiegePanel();
     else if (!treatyPanel.root.hidden) closeTreatyPanel();
     else if (!battleResult.root.hidden) closeBattleResult();
+    else if (!detailPanel.root.hidden) closeDetailPanel();
     else if (cityScreenOpen) closeCityScreen();
     else if (popup) {
       popup = null;
@@ -1224,6 +1273,7 @@ function modalOpen(): boolean {
     !battlePanel.root.hidden ||
     !siegePanel.root.hidden ||
     !treatyPanel.root.hidden ||
+    !detailPanel.root.hidden ||
     !battleResult.root.hidden ||
     !settlement.root.hidden ||
     !gameOver.root.hidden
@@ -1340,23 +1390,11 @@ function handlePanelClick(e: MouseEvent): void {
     dispatch({ type: "setTaxRate", cityId: city.id, rate: target.dataset.tax as TaxRate });
   } else if (target.dataset.merge) {
     dispatch({ type: "mergeRegiments", armyId: target.dataset.merge });
-  } else if (target.dataset.askDisband !== undefined) {
-    confirmDisband = disbandKey(state);
-    renderInfo(state);
-  } else if (target.dataset.keepArmy !== undefined) {
-    confirmDisband = null;
-    renderInfo(state);
-  } else if (target.dataset.disband) {
-    confirmDisband = null;
-    const army = state.armies[target.dataset.disband];
-    const ids = army ? army.regiments.filter((r) => chosen.has(r.id)).map((r) => r.id) : [];
-    dispatch({ type: "disbandRegiments", armyId: target.dataset.disband, regimentIds: ids });
   } else if (target.dataset.regiment) {
     // A regiment box in the army panel: tick or untick it.
     const id = target.dataset.regiment;
     if (chosen.has(id)) chosen.delete(id);
     else chosen.add(id);
-    confirmDisband = null;
     refreshHighlights(state);
     renderInfo(state);
     requestRedraw();
@@ -1419,15 +1457,7 @@ function infoInput(state: GameState) {
     orderedScout: selectedScout(state)?.id ?? null,
     orderedDiplomat: selectedDiplomat(state)?.id ?? null,
     confirmDismiss,
-    confirmDisband: confirmDisband !== null && confirmDisband === disbandKey(state),
   };
-}
-
-/** The selected army and its ticked regiments, as one string: what a Disband click was for. */
-function disbandKey(state: GameState): string | null {
-  const army = selectedArmy(state);
-  if (!army) return null;
-  return `${army.id}:${army.regiments.filter((r) => chosen.has(r.id)).map((r) => r.id).join(",")}`;
 }
 
 /** A newly selected tile opens the bar on its first tab. */
@@ -1438,7 +1468,6 @@ function syncBarTab(): void {
     agentPicked = true;
     agentKind = firstAgentKind(controller.getState(), view.selected);
     confirmDismiss = false;
-    confirmDisband = null;
     popup = null;
   }
 }
@@ -1880,6 +1909,7 @@ function loadGame(state: GameState): void {
   pendingStorm = null;
   hideSiegePanel(siegePanel);
   hideBattleResult(battleResult);
+  hideDetailPanel(detailPanel);
   hideSettlement(settlement);
   gameOver.root.hidden = true;
   gameOverDismissed = false;
