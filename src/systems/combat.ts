@@ -20,7 +20,7 @@ import {
   type RegimentId,
 } from "@/core/state.js";
 import { BUILDING_EFFECTS } from "@/data/buildings.js";
-import { COMBAT, FORMATIONS, MAX_SHIELD, STANCES, type Stance } from "@/data/combat.js";
+import { COMBAT, STANCE_RULES, STANCES, type Stance } from "@/data/combat.js";
 import { EXPERIENCE, experienceLevel, MAX_EXPERIENCE } from "@/data/experience.js";
 import { GENERALS } from "@/data/generals.js";
 import { isRebels } from "@/data/rebels.js";
@@ -62,9 +62,10 @@ import { generalMorale, leadershipOf, noteBattle, noteWithdrawal, reportFallen, 
 // spread over the enemy's kinds by their soldiers.
 //
 // Each side fights in the stance it picked (Battlefield.attackerStance and
-// defenderStance): each unit then takes its formation's stats (inFormation,
-// data/combat.ts FORMATIONS), so Aggressive archers shoot one round and
-// Skirmish archers three. Steady changes nothing.
+// defenderStance), which decides how the lines meet (data/combat.ts,
+// STANCE_RULES): how many of the bigger side's extra men strike (striking),
+// how many rounds of missiles there are (missileRounds), and which side has
+// the better of the melee (meeting).
 //
 // The defender deals (1 + defense bonus) times the losses and takes that much
 // less. Each side's general, if it has one, adds his traits (systems/generals.ts).
@@ -97,7 +98,7 @@ export interface Battlefield {
   openGround: boolean;
   /** The walls' share of the defense bonus, which a Besieger general cuts. None if not given. */
   walls?: number;
-  /** How the attackers fight (see FORMATIONS). Steady if not given. */
+  /** How the attackers fight (see STANCE_RULES). Steady if not given. */
   attackerStance?: Stance;
   /** How the defenders fight. Steady if not given. */
   defenderStance?: Stance;
@@ -116,26 +117,17 @@ export interface Stances {
 }
 
 /**
- * A unit's stats in the formation it takes under a stance (data/combat.ts,
- * FORMATIONS). Steady, and militia in any stance, change nothing; a general's
- * bodyguard fights as cavalry do.
+ * Rounds of missiles the stances add or take away, for both sides' shooters:
+ * an Aggressive side closes the distance unless the enemy holds Steady.
  */
-export function inFormation(unit: UnitType, stats: UnitStats, stance: Stance = "steady"): UnitStats {
-  if (stance === "steady") return stats;
-  const formation = FORMATIONS[stance][unit === "bodyguard" ? "cavalry" : (unit as keyof (typeof FORMATIONS)["aggressive"])];
-  if (!formation) return stats;
-  return {
-    ...stats,
-    attack: stats.attack * (formation.attack ?? 1),
-    armor: stats.armor * (formation.armor ?? 1),
-    bonusVsMounted: stats.bonusVsMounted * (formation.bonusVsMounted ?? 1),
-    charge: stats.charge * (formation.charge ?? 1),
-    missiles: stats.missiles * (formation.missiles ?? 1),
-    armorPiercing: Math.min(1, stats.armorPiercing + (formation.armorPiercing ?? 0)),
-    shield: Math.min(MAX_SHIELD, stats.shield + (formation.shield ?? 0)),
-    range: formation.range ?? stats.range,
-  };
+function missileRounds(attacker: Stance, defender: Stance): number {
+  const either = (stance: Stance) => attacker === stance || defender === stance;
+  if (either("aggressive")) return either("steady") ? 0 : -STANCE_RULES.roundsLost;
+  return either("skirmish") ? STANCE_RULES.roundsGained : 0;
 }
+
+/** What a side's melee blows are multiplied by for how its stance meets the enemy's. */
+const meeting = (own: Stance, enemy: Stance) => (STANCE_RULES.beats[own] === enemy ? 1 + STANCE_RULES.counterEdge : 1);
 
 /** One kind of troops on a side, a unit at a tier and level, with its soldiers pooled: they all fight alike. */
 interface Kind {
@@ -167,7 +159,7 @@ interface Kind {
 }
 
 /** Pools a side's troops into kinds, and which kind each troop belongs to. */
-function kindsOf(side: readonly Troops[], stance: Stance = "steady", free?: readonly boolean[]): { kinds: Kind[]; kindOf: number[] } {
+function kindsOf(side: readonly Troops[], extraRounds = 0, free?: readonly boolean[]): { kinds: Kind[]; kindOf: number[] } {
   const keys: string[] = [];
   const kinds: Kind[] = [];
   const kindOf = side.map((t, index) => {
@@ -178,8 +170,9 @@ function kindsOf(side: readonly Troops[], stance: Stance = "steady", free?: read
     let i = keys.indexOf(key);
     if (i < 0) {
       i = keys.push(key) - 1;
+      const stats = unitStats(t.unit, tier, level);
       kinds.push({
-        unit: t.unit, stats: inFormation(t.unit, unitStats(t.unit, tier, level), stance), drill: TIERS[tier].stats,
+        unit: t.unit, stats: stats.missiles > 0 ? { ...stats, range: Math.max(1, stats.range + extraRounds) } : stats, drill: TIERS[tier].stats,
         soldiers: 0, start: 0, morale: morale(t.unit, tier), general: Boolean(t.general), command: t.general?.command ?? 0, out: false, fallen: false, wounded: false, wounds: t.general?.wounds ?? 0, trapped,
         ...(t.general ? { name: t.general.name } : {}),
       });
@@ -271,12 +264,14 @@ function dealt(from: readonly Kind[], to: readonly Kind[], round: number, phase:
 /**
  * The share of a side's soldiers who can strike in melee: all of them, unless
  * it outnumbers the enemy, whose number is then how many find someone to
- * fight, plus COMBAT.extraMen of the rest.
+ * fight, plus a share of the rest: COMBAT.extraMen, or more for an
+ * Aggressive side the enemy isn't holding Steady against.
  */
-function striking(side: readonly Kind[], enemy: readonly Kind[]): number {
+function striking(side: readonly Kind[], enemy: readonly Kind[], own: Stance, theirStance: Stance): number {
   const count = (kinds: readonly Kind[]) => kinds.reduce((sum, k) => (onLine(k) ? sum + k.soldiers : sum), 0);
   const [ours, theirs] = [count(side), count(enemy)];
-  return ours <= theirs ? 1 : (theirs + COMBAT.extraMen * (ours - theirs)) / ours;
+  const extra = own === "aggressive" && theirStance !== "steady" ? STANCE_RULES.extraMenAggressive : COMBAT.extraMen;
+  return ours <= theirs ? 1 : (theirs + extra * (ours - theirs)) / ours;
 }
 
 /** What each of a side's kinds deals to the enemy as a whole in one round, before the kill rate's side-wide factors. */
@@ -325,8 +320,11 @@ export function resolveBattle(
   field: Battlefield,
   rng: Rng | null,
 ): BattleResult {
-  const a = kindsOf(attackers, field.attackerStance, field.escapes?.attackers);
-  const d = kindsOf(defenders, field.defenderStance, field.escapes?.defenders);
+  const attackerStance = field.attackerStance ?? "steady";
+  const defenderStance = field.defenderStance ?? "steady";
+  const extraRounds = missileRounds(attackerStance, defenderStance);
+  const a = kindsOf(attackers, extraRounds, field.escapes?.attackers);
+  const d = kindsOf(defenders, extraRounds, field.escapes?.defenders);
   const attackerStart = soldiersIn(a.kinds);
   const defenderStart = soldiersIn(d.kinds);
   const luck = () => (rng ? 1 + (rng.next() * 2 - 1) * COMBAT.roundRandomness : 1);
@@ -392,8 +390,8 @@ export function resolveBattle(
     // with the units left, until the round is over or a side has none.
     let left = 1;
     while (left > 1e-9) {
-      const attackBlows = attackFactor * (melee ? striking(a.kinds, d.kinds) : 1);
-      const defendBlows = defendFactor * (melee ? striking(d.kinds, a.kinds) : 1);
+      const attackBlows = attackFactor * (melee ? striking(a.kinds, d.kinds, attackerStance, defenderStance) * meeting(attackerStance, defenderStance) : 1);
+      const defendBlows = defendFactor * (melee ? striking(d.kinds, a.kinds, defenderStance, attackerStance) * meeting(defenderStance, attackerStance) : 1);
       const toDefenders = dealt(a.kinds, d.kinds, round, phase, field.openGround).map((n) => n * attackBlows);
       const toAttackers = dealt(d.kinds, a.kinds, round, phase, false).map((n) => n * defendBlows);
       const byAttackers = dealtBy(a.kinds, d.kinds, round, phase, field.openGround);

@@ -390,7 +390,7 @@ export interface BattleReport {
   rounds: number;
   /** The city taken, if the attackers won a battle for one. */
   cityCaptured: string | null;
-  /** How each side fought (data/combat.ts, FORMATIONS). */
+  /** How each side fought (data/combat.ts, STANCE_RULES). */
   attackerStance: Stance;
   defenderStance: Stance;
   /** Units breaking and generals falling, in the order they happened. */
