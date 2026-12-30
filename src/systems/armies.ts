@@ -31,7 +31,7 @@ import { ARMY_RULES, MERCENARIES, TIERS, UNITS, regimentSize, type Tier, type Un
 import type { TileId } from "@/map/topology.js";
 import { refreshFleets } from "@/systems/boats.js";
 import { freshMovement, hasTrait, isGeneral } from "@/systems/generals.js";
-import { costToTarget, enterCost } from "@/systems/pathfinding.js";
+import { costToTarget, enterCost, routeAlong, scheduleAlong } from "@/systems/pathfinding.js";
 import { fogged, visibleTiles } from "@/systems/vision.js";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -491,20 +491,9 @@ export function march(
 export function marchSchedule(state: GameState, army: Army, route: readonly TileId[]): number[] {
   const swift = hasTrait(army.regiments, "swift");
   const full = Math.min(...army.regiments.map((r) => freshMovement(r, swift)));
-  let left = Math.min(...army.regiments.map((r) => r.movementLeft));
-  let turn = 0;
-  let fresh = army.regiments.every((r) => r.movementLeft >= UNITS[r.unit].movement);
-  return route.map((tile) => {
-    const cost = enterCost(state, tile);
-    if (cost > left && !fresh) {
-      turn++;
-      left = full;
-      fresh = true;
-    }
-    left = Math.max(0, left - cost);
-    fresh = false;
-    return turn;
-  });
+  const left = Math.min(...army.regiments.map((r) => r.movementLeft));
+  const fresh = army.regiments.every((r) => r.movementLeft >= UNITS[r.unit].movement);
+  return scheduleAlong(state, route, left, full, fresh);
 }
 
 /** Stops an army's march. */
@@ -579,25 +568,7 @@ function marchStep(
  * Empty if there's no route.
  */
 export function marchRoute(ctx: GameContext, state: GameState, army: Army, destination: TileId): TileId[] {
-  const cost = costToTarget(ctx, state, destination, army.owner);
-  const route: TileId[] = [];
-  let here = army.tile;
-  if (!cost.has(here)) return route;
-  while (here !== destination && route.length < 500) {
-    let best: TileId | null = null;
-    let bestCost = cost.get(here)!;
-    for (const n of ctx.topology.neighbors(here)) {
-      const c = cost.get(n);
-      if (c !== undefined && c < bestCost) {
-        best = n;
-        bestCost = c;
-      }
-    }
-    if (!best) break;
-    route.push(best);
-    here = best;
-  }
-  return route;
+  return routeAlong(ctx, costToTarget(ctx, state, destination, army.owner), army.tile, destination);
 }
 
 /** Whether every regiment in the army has used up its movement. */

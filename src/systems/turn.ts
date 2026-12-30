@@ -1,5 +1,6 @@
 import type { GameContext } from "@/core/context.js";
 import { currentFaction, type FactionId, type GameState } from "@/core/state.js";
+import { continueTravels } from "@/systems/travel.js";
 import { continueMarches, payUpkeep, refreshMovement } from "@/systems/armies.js";
 import { progressConstruction } from "@/systems/buildings.js";
 import { replenishBodyguards, turnDeeds } from "@/systems/generals.js";
@@ -47,7 +48,7 @@ export function endTurn(ctx: GameContext, state: GameState): GameState {
 }
 
 /**
- * Runs as a faction ends its turn: its marching armies move, and its cities pay income, grow, build and recruit,
+ * Runs as a faction ends its turn: its marching armies and travelling agents move, and its cities pay income, grow, build and recruit,
  * its sieges tighten (or lift, if it has walked away), its cities may have a
  * good or poor harvest, cities in Unrest
  * riot or revolt, its generals may hold a triumph or rebel, its army is paid, and
@@ -58,6 +59,7 @@ export function endTurn(ctx: GameContext, state: GameState): GameState {
 function endFactionTurn(ctx: GameContext, state: GameState, factionId: FactionId): GameState {
   // Marching armies take their step first, with whatever movement they have left.
   let next = continueMarches(ctx, state, factionId);
+  next = continueTravels(ctx, next, factionId);
   next = processCities(ctx, next, factionId);
   next = progressConstruction(next, factionId);
   next = processRecruitment(ctx, next, factionId);

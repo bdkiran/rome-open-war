@@ -68,11 +68,12 @@ export function canMoveScout(ctx: GameContext, state: GameState, factionId: Fact
   return { ok: true };
 }
 
-/** Moves a scout. Call canMoveScout first. */
+/** Moves a scout, ending any longer journey it was on. Call canMoveScout first. */
 export function moveScout(ctx: GameContext, state: GameState, scoutId: ScoutId, to: TileId): GameState {
   const scout = state.scouts[scoutId];
   const movementLeft = reachableScoutTiles(ctx, state, scout).get(to)!;
-  return { ...state, scouts: { ...state.scouts, [scoutId]: { ...scout, tile: to, movementLeft } } };
+  const { destination: _, ...rest } = scout;
+  return { ...state, scouts: { ...state.scouts, [scoutId]: { ...rest, tile: to, movementLeft } } };
 }
 
 /**
